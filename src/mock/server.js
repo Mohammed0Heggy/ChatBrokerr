@@ -15,11 +15,9 @@ import { backend } from "../App";
 // categories the bundled images cannot cover. Every product name,
 // description and category matches its image.
 const IMG_COOKWARE = require("../assets/prod3.png");
-const IMG_SHOPPING = require("../assets/prod4.png");
 const IMG_HAIRCARE = require("../assets/slider1.png");
 const IMG_PHONES = require("../assets/slider4.png");
 const IMG_VILLA = require("../assets/villa.png");
-const IMG_CAFE = require("../assets/villa2.png");
 const IMG_VILLA_POOL = require("../assets/villa3.png");
 const IMG_AVATAR = require("../assets/avatar.png");
 
@@ -35,7 +33,6 @@ const IMG_BIKE = unsplash("photo-1485965120184-e220f721d03e");
 const IMG_GYM = unsplash("photo-1517836357463-d25dfeac3438");
 const IMG_HEADPHONES = unsplash("photo-1505740420928-5e560c06d30e");
 const IMG_LAPTOP = unsplash("photo-1496181133206-80ce9b88a853");
-const IMG_WATCH = unsplash("photo-1523275335684-37898b6baf30");
 const IMG_APARTMENT = unsplash("photo-1522708323590-d24dbb6b0267");
 const IMG_BEACH = unsplash("photo-1507525428034-b723cf961d3e");
 const IMG_KITCHEN = unsplash("photo-1556911220-bff31c812dba");

@@ -8,7 +8,7 @@ import { memo, useState } from "react";
 import Modal from "../../UI/Modal";
 
 const Auth = (props) => {
-  const [alert, setAlert] = useState({ error: false, message: "" });
+  const [, setAlert] = useState({ error: false, message: "" });
   const [params, setParams] = useSearchParams();
 
   return (
