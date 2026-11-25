@@ -1,0 +1,7 @@
+@media (min-width: 576px) {
+  .head {
+    width: 150px !important;
+    min-width: 150px !important;
+    border-radius: 0 0.75rem 0.75rem 0 !important;
+  }
+}

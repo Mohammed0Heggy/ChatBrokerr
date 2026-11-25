@@ -1,0 +1,82 @@
+.chatbot {
+  top: 100%;
+  z-index: 999;
+}
+.chatbot > button {
+  background-color: var(--main-color);
+  transform: rotate(30deg);
+  box-shadow: 1px 2px 10px #08324b64;
+  bottom: 30px;
+  transition: 0.2s;
+}
+.active {
+  transform: rotate(0deg) !important;
+  background-color: var(--secondary-color) !important;
+}
+.box {
+  box-shadow: 1px 2px 10px rgba(0, 0, 0, 0.171);
+  transform-origin: 0 100%;
+  animation: 0.15s popup;
+  bottom: calc(100% + 90px);
+}
+.hide {
+  animation: 0.15s popdown !important;
+}
+@keyframes popup {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes popdown {
+  100% {
+    transform: scale(0);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.box > button {
+  width: 30px;
+  height: 30px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.171);
+  color: var(--main-color);
+}
+.box > div {
+  min-width: 450px;
+  min-height: 400px;
+}
+@media (max-width: 767.9px) {
+  .box > div {
+    min-height: 350px;
+  }
+}
+@media (max-width: 575.9px) {
+  .box img {
+    width: 150px;
+  }
+  .box > div {
+    min-width: calc(100vw - 100px);
+  }
+}
+.bullet {
+  width: 20px;
+  height: 20px;
+  background-color: var(--pink-color);
+}
+.send {
+  transform: rotateY(180deg);
+  color: var(--main-color);
+}
+.form {
+  transition: 0.2s;
+}
+.form:has(input:focus) {
+  border-color: var(--secondary-color) !important;
+}
