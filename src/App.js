@@ -39,6 +39,15 @@ function App() {
     }, 200);
   }, [setParams]);
 
+  const [showDemo, setShowDemo] = useState(true);
+  const [copied, setCopied] = useState("");
+
+  const copyHandler = (label, value) => {
+    navigator.clipboard?.writeText(value);
+    setCopied(label);
+    setTimeout(() => setCopied(""), 1500);
+  };
+
   useEffect(() => {
     const user = getCookie("userData");
     if (user) dispatch(authenticateUser(JSON.parse(user)));
@@ -52,6 +61,90 @@ function App() {
 
   return (
     <div className="App d-flex flex-column">
+      {showDemo && (
+        <div
+          onClick={() => setShowDemo(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 2000,
+            background: "rgba(8, 50, 75, 0.55)",
+            backdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+            animation: "demoFade 0.35s ease",
+          }}
+        >
+          <style>{`
+            @keyframes demoFade { from { opacity: 0 } to { opacity: 1 } }
+            @keyframes demoPop { from { opacity: 0; transform: translateY(24px) scale(0.92) } to { opacity: 1; transform: none } }
+          `}</style>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 400,
+              borderRadius: 24,
+              padding: "2rem 1.5rem 1.5rem",
+              color: "#fff",
+              textAlign: "center",
+              background: "linear-gradient(135deg, var(--main-color) 0%, #0d4a6e 100%)",
+              boxShadow: "0 25px 60px rgba(8, 50, 75, 0.55)",
+              animation: "demoPop 0.45s cubic-bezier(.2,.9,.3,1.2)",
+            }}
+          >
+            <div style={{ fontSize: "2.5rem" }}>👋</div>
+            <h4 style={{ fontWeight: 800, margin: "0.5rem 0 0.25rem" }}>
+              Welcome to Chat Broker
+            </h4>
+            <p style={{ opacity: 0.9, marginBottom: "1.25rem" }}>
+              Try the app with this demo account
+            </p>
+            {[
+              ["Email", "demo@chatbroker.com"],
+              ["Password", "Demo1234"],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                onClick={() => copyHandler(label, value)}
+                style={{
+                  cursor: "pointer",
+                  background: "rgba(239, 223, 206, 0.12)",
+                  border: "1px solid var(--secondary-color)",
+                  borderRadius: 14,
+                  padding: "0.7rem 1rem",
+                  marginBottom: "0.75rem",
+                  textAlign: "left",
+                }}
+              >
+                <div style={{ fontSize: "0.7rem", opacity: 0.9, color: "var(--pink-color)", textTransform: "uppercase", letterSpacing: 1 }}>
+                  {label} {copied === label ? "· copied ✓" : "· tap to copy"}
+                </div>
+                <div style={{ fontWeight: 700, fontFamily: "monospace", fontSize: "1.05rem" }}>
+                  {value}
+                </div>
+              </div>
+            ))}
+            <button
+              onClick={() => setShowDemo(false)}
+              style={{
+                width: "100%",
+                marginTop: "0.5rem",
+                border: 0,
+                borderRadius: 14,
+                padding: "0.8rem",
+                fontWeight: 800,
+                color: "#fff",
+                background: "var(--secondary-color)",
+              }}
+            >
+              Let's go
+            </button>
+          </div>
+        </div>
+      )}
       {!authedUser && params.get("auth") && (
         <Auth closing={authClosing} onClick={closeAuthHandler} />
       )}

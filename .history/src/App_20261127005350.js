@@ -1,0 +1,187 @@
+import "bootstrap/dist/css/bootstrap.min.css";
+import "bootstrap/dist/js/bootstrap.min.js";
+import "./App.css";
+import { Route, Routes, useSearchParams } from "react-router-dom";
+import Home from "./pages/Home";
+import { useCallback, useEffect, useState } from "react";
+import Header from "./components/Header/Header";
+import MobileHeader from "./components/Header/MobileHeader";
+import Footer from "./components/Footer";
+import Offers from "./pages/Offers";
+import SingleCategory from "./pages/SingleCategory";
+import Favorites from "./pages/Favorites";
+import SingleProduct from "./pages/SingleProduct";
+import Auth from "./components/Auth/Auth";
+import NewProduct from "./pages/NewProduct";
+import { useDispatch, useSelector } from "react-redux";
+import Profile from "./pages/Profile";
+import { getCookie } from "./utils/general";
+import { authenticateUser } from "./store/auth-slice";
+import Chat from "./pages/Chat";
+
+export const backend = "https://chat-broker-api.azurewebsites.net/api/v1";
+
+function App() {
+  const [screenSize, setScreenSize] = useState(window.innerWidth);
+  const authedUser = useSelector((state) => state.auth.user);
+  const [params, setParams] = useSearchParams();
+  const dispatch = useDispatch();
+  const [authClosing, setAuthClosing] = useState(false);
+
+  const closeAuthHandler = useCallback(() => {
+    setAuthClosing(true);
+    setTimeout(() => {
+      setParams((prev) => {
+        prev.delete("auth");
+        return prev;
+      });
+      setAuthClosing(false);
+    }, 200);
+  }, [setParams]);
+
+  const [showDemo, setShowDemo] = useState(true);
+  const [copied, setCopied] = useState("");
+
+  const copyHandler = (label, value) => {
+    navigator.clipboard?.writeText(value);
+    setCopied(label);
+    setTimeout(() => setCopied(""), 1500);
+  };
+
+  useEffect(() => {
+    const user = getCookie("userData");
+    if (user) dispatch(authenticateUser(JSON.parse(user)));
+  }, [dispatch]);
+
+  useEffect(() => {
+    const changeSize = () => setScreenSize(window.innerWidth);
+    window.addEventListener("resize", changeSize);
+    return () => window.removeEventListener("resize", changeSize);
+  }, []);
+
+  return (
+    <div className="App d-flex flex-column">
+      {showDemo && (
+        <div
+          onClick={() => setShowDemo(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 2000,
+            background: "rgba(10, 12, 30, 0.65)",
+            backdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+            animation: "demoFade 0.35s ease",
+          }}
+        >
+          <style>{`
+            @keyframes demoFade { from { opacity: 0 } to { opacity: 1 } }
+            @keyframes demoPop { from { opacity: 0; transform: translateY(24px) scale(0.92) } to { opacity: 1; transform: none } }
+          `}</style>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 400,
+              borderRadius: 24,
+              padding: "2rem 1.5rem 1.5rem",
+              color: "#fff",
+              textAlign: "center",
+              background: "linear-gradient(135deg, #4f46e5 0%, #9333ea 55%, #ec4899 100%)",
+              boxShadow: "0 25px 60px rgba(79, 70, 229, 0.55)",
+              animation: "demoPop 0.45s cubic-bezier(.2,.9,.3,1.2)",
+            }}
+          >
+            <div style={{ fontSize: "2.5rem" }}>👋</div>
+            <h4 style={{ fontWeight: 800, margin: "0.5rem 0 0.25rem" }}>
+              Welcome to Chat Broker
+            </h4>
+            <p style={{ opacity: 0.9, marginBottom: "1.25rem" }}>
+              Try the app with this demo account
+            </p>
+            {[
+              ["Email", "demo@chatbroker.com"],
+              ["Password", "Demo1234"],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                onClick={() => copyHandler(label, value)}
+                style={{
+                  cursor: "pointer",
+                  background: "rgba(255, 255, 255, 0.18)",
+                  border: "1px solid rgba(255, 255, 255, 0.35)",
+                  borderRadius: 14,
+                  padding: "0.7rem 1rem",
+                  marginBottom: "0.75rem",
+                  textAlign: "left",
+                }}
+              >
+                <div style={{ fontSize: "0.7rem", opacity: 0.8, textTransform: "uppercase", letterSpacing: 1 }}>
+                  {label} {copied === label ? "· copied ✓" : "· tap to copy"}
+                </div>
+                <div style={{ fontWeight: 700, fontFamily: "monospace", fontSize: "1.05rem" }}>
+                  {value}
+                </div>
+              </div>
+            ))}
+            <button
+              onClick={() => setShowDemo(false)}
+              style={{
+                width: "100%",
+                marginTop: "0.5rem",
+                border: 0,
+                borderRadius: 14,
+                padding: "0.8rem",
+                fontWeight: 800,
+                color: "#4f46e5",
+                background: "#fff",
+              }}
+            >
+              Let's go
+            </button>
+          </div>
+        </div>
+      )}
+      {!authedUser && params.get("auth") && (
+        <Auth closing={authClosing} onClick={closeAuthHandler} />
+      )}
+      {screenSize < 768 ? <MobileHeader /> : <Header />}
+      <Routes>
+        <Route path="/" element={<Home />} />
+        {authedUser && (
+          <>
+            <Route path="/profile/*" element={<Profile />} />
+            <Route path="/chat" element={<Chat />} />
+            <Route path="/favorites" element={<Favorites />} />
+            <Route
+              path="/cart"
+              element={
+                <main>
+                  <h2>Cart</h2>
+                </main>
+              }
+            />
+            <Route path="/new-product" element={<NewProduct />} />
+          </>
+        )}
+        <Route path="/offers" element={<Offers />} />
+        <Route path="/product/:productId" element={<SingleProduct />} />
+        <Route path="/category/:categoryId" element={<SingleCategory />} />
+        <Route
+          path="/*"
+          element={
+            <main>
+              <h2 className="text-center my-3">Page not found</h2>
+            </main>
+          }
+        />
+      </Routes>
+      <Footer />
+    </div>
+  );
+}
+
+export default App;
