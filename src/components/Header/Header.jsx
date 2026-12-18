@@ -158,6 +158,14 @@ const Header = () => {
           <span>{authedUser ? authedUser.name : "حسابي"}</span>
           <FontAwesomeIcon icon={faUser} className="fs-5" />
         </Link>
+        {authedUser && authedUser.isAdmin && (
+          <Link
+            to="/admin"
+            className={`px-2 py-1 text-decoration-none text-nowrap fw-semibold ${classes.button}`}
+          >
+            الإدارة
+          </Link>
+        )}
         {authedUser && (
           <button
             type="button"

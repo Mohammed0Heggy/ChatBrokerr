@@ -65,8 +65,14 @@ const NUM_CTX = Number(env(() => process.env.REACT_APP_LLM_NUM_CTX, "2048")) || 
 const TEMPERATURE =
   Number(env(() => process.env.REACT_APP_LLM_TEMPERATURE, "0.75")) || 0.75;
 
+// The proxy is a Supabase Edge Function that holds the real key server side.
+// When it is set it always wins: no secret of ours ever reaches the bundle.
+const PROXY_URL = env(() => process.env.REACT_APP_LLM_PROXY_URL).replace(/\/+$/, "");
+const SUPABASE_ANON = env(() => process.env.REACT_APP_SUPABASE_ANON_KEY);
+
 const provider = () => {
   if (PROVIDER === "off") return null;
+  if (PROXY_URL) return "proxy";
   if (PROVIDER === "api") return API_URL && API_KEY ? "api" : null;
   if (PROVIDER === "ollama") return "ollama";
   if (API_URL && API_KEY) return "api";
@@ -122,6 +128,25 @@ const ollamaIsUp = async () => {
 const chat = async (messages) => {
   const kind = provider();
   if (!kind) return null;
+
+  if (kind === "proxy") {
+    const data = await request(PROXY_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON,
+        Authorization: `Bearer ${SUPABASE_ANON}`,
+      },
+      body: JSON.stringify({
+        model: API_MODEL,
+        messages,
+        temperature: TEMPERATURE,
+        max_tokens: MAX_TOKENS,
+      }),
+    });
+    const choice = data && data.choices && data.choices[0];
+    return choice && choice.message ? choice.message.content : null;
+  }
 
   if (kind === "api") {
     const data = await request(`${API_URL}/chat/completions`, {

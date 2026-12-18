@@ -300,7 +300,7 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
   const found = await rest(
     `profiles?auth_id=eq.${encodeURIComponent(
       user.id
-    )}&select=id,name,email,phone_number,image,image_key`
+    )}&select=id,name,email,phone_number,image,image_key,is_admin`
   );
   let row = (found.data || [])[0];
 
@@ -330,6 +330,7 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
     // The real picture, or null: the profile page falls back to its own
     // placeholder, and an upload replaces this.
     image: row.image || null,
+    isAdmin: Boolean(row.is_admin),
   };
   cachedAuthId = user.id;
   cachedProfile = { authId: user.id, profile };
@@ -509,6 +510,7 @@ const signIn = async (body) => {
       email: profile.email,
       phone_number: profile.phone_number,
       image: profile.image,
+      isAdmin: Boolean(profile.isAdmin),
     },
   };
 };
@@ -1025,6 +1027,130 @@ const signOut = async () => {
   return { success: true, message: "تم تسجيل الخروج" };
 };
 
+// ------------------------------------------------- reviews and reports ----
+
+const REVIEW_REASONS = [
+  "إعلان مكرر",
+  "محتوى غير لائق",
+  "سعر مضلل",
+  "منتج مش موجود",
+  "نصب أو احتيال",
+  "حاجة تانية",
+];
+
+// One review per person per product: a second one edits the first.
+const saveReview = async (productId, body) => {
+  const profile = await currentProfile({ create: true });
+  const rate = Math.round(Number(body.rate) || 0);
+  if (rate < 1 || rate > 5) throw new BackendError("اختار من نجمة لخمس نجوم", 400);
+
+  const payload = {
+    product_id: Number(productId),
+    author_id: profile.id,
+    author_name: profile.name,
+    rate,
+    title: String(body.title || "").slice(0, 120),
+    description: String(body.description || "").slice(0, 1000),
+  };
+
+  const { data: found } = await rest(
+    `reviews?product_id=eq.${encodeURIComponent(
+      productId
+    )}&author_id=eq.${profile.id}&select=id`
+  );
+  const existing = (found || [])[0];
+
+  if (existing) {
+    await rest(`reviews?id=eq.${existing.id}`, {
+      method: "PATCH",
+      body: { rate, title: payload.title, description: payload.description },
+      prefer: "return=minimal",
+    });
+  } else {
+    await rest("reviews", {
+      method: "POST",
+      body: [payload],
+      prefer: "return=minimal",
+    });
+  }
+  return { success: true, message: "تم حفظ تقييمك" };
+};
+
+const fileReport = async (body) => {
+  const profile = await currentProfile({ create: true });
+  const productId = Number(body.product_id);
+  const reason = String(body.reason || "").trim();
+  if (!productId) throw new BackendError("مفيش إعلان في الطلب", 400);
+  if (!REVIEW_REASONS.includes(reason)) {
+    throw new BackendError("اختار سبب البلاغ", 400);
+  }
+  await rest("reports", {
+    method: "POST",
+    body: [
+      {
+        product_id: productId,
+        reporter_id: profile.id,
+        reason,
+        details: String(body.details || "").slice(0, 1000),
+      },
+    ],
+    prefer: "return=minimal",
+  });
+  return { success: true, message: "وصلنا البلاغ، شكراً" };
+};
+
+// ---------------------------------------------------------------- admin ----
+
+const requireAdmin = async () => {
+  const profile = await currentProfile({ create: true });
+  if (!profile.isAdmin) throw new BackendError("الصفحة دي للمشرف بس", 403);
+  return profile;
+};
+
+const listReports = async () => {
+  await requireAdmin();
+  const { data } = await rest(
+    `reports?select=id,reason,details,status,created_at,product:products!reports_product_id_fkey(id,title,image,image_key,user_id),reporter:profiles!reports_reporter_id_fkey(id,name,image,image_key)&order=created_at.desc&limit=100`
+  );
+  return {
+    data: (data || []).map((row) => ({
+      id: row.id,
+      reason: row.reason,
+      details: row.details || "",
+      status: row.status,
+      at: row.created_at,
+      product: row.product
+        ? {
+            id: row.product.id,
+            title: row.product.title,
+            image: imageFor(row.product),
+          }
+        : null,
+      reporter: row.reporter ? personOf(row.reporter) : null,
+    })),
+    reasons: REVIEW_REASONS,
+  };
+};
+
+const closeReport = async (id) => {
+  await requireAdmin();
+  await rest(`reports?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: { status: "closed", closed_at: new Date().toISOString() },
+    prefer: "return=minimal",
+  });
+  return { success: true };
+};
+
+const adminDeleteProduct = async (id) => {
+  await requireAdmin();
+  await rest(`products?id=eq.${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    prefer: "return=minimal",
+  });
+  return { success: true, message: "الإعلان اتشال" };
+};
+
 // --------------------------------------------------------------- reads -----
 
 const answer = async (endpoint, init = {}) => {
@@ -1047,11 +1173,29 @@ const answer = async (endpoint, init = {}) => {
   }
   if (path.startsWith("users/get_user_profile")) {
     const id = path.split("/").pop();
+    // Only the public columns: an email or a phone number is not something
+    // every visitor gets to read.
     const { data } = await rest(
-      `profiles?id=eq.${encodeURIComponent(id)}&select=*`
+      `profiles?id=eq.${encodeURIComponent(
+        id
+      )}&select=id,name,image,image_key,auth_id,created_at`
     );
     const row = Array.isArray(data) ? data[0] : null;
     if (!row) return { data: null, payload: null, user: null };
+    // The owner sees their own contact details; everybody else does not.
+    const isMine = Boolean(
+      session && session.user && String(row.auth_id) === String(session.user.id)
+    );
+    if (isMine) {
+      const { data: own } = await rest(
+        `profiles?id=eq.${encodeURIComponent(
+          id
+        )}&select=email,phone_number`
+      );
+      const extra = (own || [])[0] || {};
+      row.email = extra.email;
+      row.phone_number = extra.phone_number;
+    }
     const mine = await rest(
       `products?user_id=eq.${encodeURIComponent(row.id)}&select=${PRODUCT_COLUMNS}&order=id`
     );
@@ -1092,6 +1236,22 @@ const answer = async (endpoint, init = {}) => {
     return readNotification(notificationMatch[1]);
   }
 
+  // ---- reports and the admin ----
+  if (path === "reports" && method === "POST") {
+    return fileReport(parseBody(init.body));
+  }
+  if (path === "admin/reports" && method === "GET") {
+    return listReports();
+  }
+  const closeMatch = path.match(/^admin\/reports\/(\d+)\/close$/);
+  if (closeMatch && method === "POST") {
+    return closeReport(closeMatch[1]);
+  }
+  const adminProductMatch = path.match(/^admin\/products\/(\d+)$/);
+  if (adminProductMatch && method === "DELETE") {
+    return adminDeleteProduct(adminProductMatch[1]);
+  }
+
   // ---- chat ----
   if (path === "conversations") {
     if (method === "POST") return openConversation(parseBody(init.body));
@@ -1110,6 +1270,11 @@ const answer = async (endpoint, init = {}) => {
   // ---- posting a product ----
   if ((path === "products/store" || path === "products") && method === "POST") {
     return createProduct(parseBody(init.body));
+  }
+
+  const reviewMatch = path.match(/^products\/(\d+)\/reviews$/);
+  if (reviewMatch && method === "POST") {
+    return saveReview(reviewMatch[1], parseBody(init.body));
   }
 
   // ---- a single product ----

@@ -11,6 +11,7 @@ import Offers from "./pages/Offers";
 import SingleCategory from "./pages/SingleCategory";
 import Favorites from "./pages/Favorites";
 import Cart from "./pages/Cart";
+import Admin from "./pages/Admin";
 import SingleProduct from "./pages/SingleProduct";
 import Auth from "./components/Auth/Auth";
 import NewProduct from "./pages/NewProduct";
@@ -185,6 +186,7 @@ function App() {
             <Route path="/chat" element={<Chat />} />
             <Route path="/favorites" element={<Favorites />} />
             <Route path="/cart" element={<Cart />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/new-product" element={<NewProduct />} />
           </>
         )}

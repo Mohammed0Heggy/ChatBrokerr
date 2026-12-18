@@ -10,9 +10,14 @@ import { memo, useMemo, useState } from "react";
 import SingleReview from "./SingleReview";
 import Spinner from "../../UI/Spinner";
 import AddToCartButton from "../Cart/AddToCartButton";
+import { backend } from "../../App";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { faHeart as faHeartSolid } from "@fortawesome/free-solid-svg-icons";
+import {
+  faHeart as faHeartSolid,
+  faStar as faStarSolid,
+  faFlag,
+} from "@fortawesome/free-solid-svg-icons";
 import {
   addFavorite,
   deleteFavorite,
@@ -94,6 +99,17 @@ const ProductDetails = ({ className, details, error, loading }) => {
   const authedUser = useSelector((state) => state.auth.user);
   const favoritesList = useSelector((state) => state.favorites.list);
   const [favoriteError, setFavoriteError] = useState("");
+  const [myReviews, setMyReviews] = useState([]);
+  const [reviewRate, setReviewRate] = useState(0);
+  const [reviewText, setReviewText] = useState("");
+  const [reviewSending, setReviewSending] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+  const [reviewSent, setReviewSent] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportError, setReportError] = useState("");
+  const [reportSent, setReportSent] = useState(false);
   const productId = details?.productId ?? details?.id;
   const isFavorite =
     Boolean(productId) &&
@@ -122,13 +138,71 @@ const ProductDetails = ({ className, details, error, loading }) => {
         .catch((err) => setFavoriteError(err.message || "المفضلة مش شغالة"));
     }
   };
+  const allReviews = useMemo(
+    () => [...(details?.reviews || []), ...myReviews],
+    [details, myReviews]
+  );
   const averageRate =
     useMemo(
-      () =>
-        details?.reviews.reduce((prev, cur) => prev + cur.rate, 0) /
-        details?.reviews.length,
-      [details]
+      () => allReviews.reduce((prev, cur) => prev + cur.rate, 0) / allReviews.length,
+      [allReviews]
     ) || 0;
+
+  const submitReview = async () => {
+    if (!reviewRate || reviewSending) return;
+    setReviewSending(true);
+    setReviewError("");
+    setReviewSent(false);
+    try {
+      const res = await fetch(`${backend}/products/${productId}/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rate: reviewRate, description: reviewText }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "التقييم ماحصلش");
+      setMyReviews((prev) => [
+        ...prev.filter((item) => item.mine !== true),
+        {
+          authorName: "أنت",
+          rate: reviewRate,
+          title: "",
+          description: reviewText,
+          mine: true,
+        },
+      ]);
+      setReviewSent(true);
+      setReviewText("");
+    } catch (err) {
+      setReviewError(err.message || "التقييم ماحصلش");
+    }
+    setReviewSending(false);
+  };
+
+  const submitReport = async () => {
+    if (!reportReason) {
+      setReportError("اختار سبب البلاغ");
+      return;
+    }
+    setReportError("");
+    try {
+      const res = await fetch(`${backend}/reports`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          product_id: productId,
+          reason: reportReason,
+          details: reportDetails,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "البلاغ مابعتش");
+      setReportSent(true);
+      setReportOpen(false);
+    } catch (err) {
+      setReportError(err.message || "البلاغ مابعتش");
+    }
+  };
   return (
     <div className={className}>
       {loading ? (
@@ -158,10 +232,83 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   <FontAwesomeIcon icon={isFavorite ? faHeartSolid : faHeart} />
                 </button>
               </div>
-              <button className="border-0 bg-sec text-white rounded-pill py-1 px-4">
-                {details.available ? "متاح" : "غير متاح"}
-              </button>
+              <div className="d-flex align-items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportOpen((prev) => !prev);
+                    setReportError("");
+                  }}
+                  className="border-0 bg-transparent text-danger fw-semibold d-flex align-items-center gap-1"
+                  style={{ fontSize: "0.8rem" }}
+                >
+                  <FontAwesomeIcon icon={faFlag} />
+                  بلّغ عن الإعلان
+                </button>
+                <button className="border-0 bg-sec text-white rounded-pill py-1 px-4">
+                  {details.available ? "متاح" : "غير متاح"}
+                </button>
+              </div>
             </div>
+            {reportOpen && (
+              <div
+                className="p-3 my-3 rounded-3"
+                style={{ backgroundColor: "#FFF1E1" }}
+              >
+                <h6 className="text-main mb-2">إيه المشكلة في الإعلان ده؟</h6>
+                <select
+                  className="d-block w-100 p-2 rounded-2 border mb-2"
+                  value={reportReason}
+                  onChange={(event) => setReportReason(event.target.value)}
+                >
+                  <option value="">اختار السبب</option>
+                  {[
+                    "إعلان مكرر",
+                    "محتوى غير لائق",
+                    "سعر مضلل",
+                    "منتج مش موجود",
+                    "نصب أو احتيال",
+                    "حاجة تانية",
+                  ].map((reason) => (
+                    <option key={reason} value={reason}>
+                      {reason}
+                    </option>
+                  ))}
+                </select>
+                <textarea
+                  className="d-block w-100 p-2 rounded-2 border mb-2"
+                  rows={3}
+                  placeholder="تفاصيل إضافية (اختياري)"
+                  value={reportDetails}
+                  onChange={(event) => setReportDetails(event.target.value)}
+                />
+                {reportError && (
+                  <p className="text-danger fw-semibold mb-2">{reportError}</p>
+                )}
+                <div className="d-flex gap-2">
+                  <button
+                    type="button"
+                    onClick={submitReport}
+                    className="border-0 rounded-2 py-2 px-4 fw-semibold text-white"
+                    style={{ backgroundColor: "#d00" }}
+                  >
+                    ابعت البلاغ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReportOpen(false)}
+                    className="border-0 rounded-2 py-2 px-4 fw-semibold bg-white"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )}
+            {reportSent && (
+              <p className="text-success fw-semibold mb-0">
+                وصلنا البلاغ، شكراً — هنراجعه.
+              </p>
+            )}
             {favoriteError && (
               <p
                 style={{ fontSize: "0.8rem" }}
@@ -253,18 +400,71 @@ const ProductDetails = ({ className, details, error, loading }) => {
                 </span>
               </div>
               <div>
-                {details.reviews
+                {allReviews
                   .slice(0, page * itemsPerPage)
                   .map((review, i) => (
                     <SingleReview key={i} review={review} />
                   ))}
-                {!details?.reviews.length && (
+                {!allReviews.length && (
                   <p className="text-center text-danger my-3 fw-semibold">
                     لا توجد مراجعات!
                   </p>
                 )}
               </div>
-              {page < Math.ceil(details.reviews.length / itemsPerPage) && (
+              {authedUser ? (
+                <div
+                  className="p-3 my-4 rounded-3"
+                  style={{ backgroundColor: "#FFF1E1" }}
+                >
+                  <h6 className="text-main mb-2">قيّم المنتج</h6>
+                  <div className="d-flex gap-1 mb-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRate(star)}
+                        className="border-0 bg-transparent p-0"
+                        style={{
+                          fontSize: "1.4rem",
+                          color: star <= reviewRate ? "#f5a623" : "#c9c9c9",
+                        }}
+                        aria-label={`${star} نجوم`}
+                      >
+                        <FontAwesomeIcon icon={faStarSolid} />
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    className="d-block w-100 p-2 rounded-2 border mb-2"
+                    rows={3}
+                    placeholder="اكتب رأيك (اختياري)"
+                    value={reviewText}
+                    onChange={(event) => setReviewText(event.target.value)}
+                  />
+                  {reviewError && (
+                    <p className="text-danger fw-semibold mb-2">{reviewError}</p>
+                  )}
+                  {reviewSent && (
+                    <p className="text-success fw-semibold mb-2">
+                      تم حفظ تقييمك، شكراً.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={submitReview}
+                    disabled={!reviewRate || reviewSending}
+                    className="border-0 rounded-2 py-2 px-4 fw-semibold text-white"
+                    style={{ backgroundColor: "var(--main-color)" }}
+                  >
+                    {reviewSending ? "بيتحفظ..." : "احفظ التقييم"}
+                  </button>
+                </div>
+              ) : (
+                <p className="text-sec fw-semibold text-center my-3">
+                  سجّل الدخول علشان تقيّم المنتج.
+                </p>
+              )}
+              {page < Math.ceil(allReviews.length / itemsPerPage) && (
                 <button
                   onClick={() => setPage((prev) => prev + 1)}
                   className={`btn text-main d-block border-0 mx-auto my-5 fw-semibold`}

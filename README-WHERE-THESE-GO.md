@@ -160,3 +160,44 @@
 - منطق `dealsOf`، الاختيار المتعدد، وتحويل `deal` قبل الحفظ اتجربوا كدوال لوحدهم.
 
 **اللي مش قادر أجرّبه:** تسجيل دخول حقيقي على مشروعك، وإدخال منتج فعلي في الداتابيز.
+
+---
+
+## Security & admin update (v3)
+
+### 1) Run the SQL (once)
+Open Supabase → SQL Editor → paste **`supabase/security.sql`** → Run.
+It adds:
+- `profiles.is_admin` + `is_admin()` function
+- RLS on `products` and `product_images` (only the owner can write their own listing)
+- Reviews: one review per person per product, and `refresh_product_rate()` keeps `rate` / `rate_count` correct
+- `reports` table + its RLS, plus a trigger that notifies every admin on a new report
+
+### 2) Make your account the superadmin (once)
+Replace the email and run it in the SQL Editor:
+
+```sql
+update public.profiles
+set is_admin = true
+where email = 'YOUR_EMAIL_HERE';
+```
+
+That flag is the whole "superadmin": anyone with `is_admin = true` sees `/admin`,
+gets a notification for every new report, can close a report, delete any product,
+and read every report. You can promote more than one account.
+
+### 3) Deploy the LLM proxy (so the API key leaves the browser)
+```bash
+supabase functions deploy chat
+supabase secrets set OPENAI_API_KEY=sk-...
+```
+Then in `.env` (and in Vercel → Environment Variables):
+```
+REACT_APP_LLM_PROXY_URL=https://<project-ref>.supabase.co/functions/v1/chat
+```
+Without that variable the app falls back to the old browser-side key path.
+
+### 4) New page
+`/admin` lists reports (product, reporter, reason, details, time) with
+**اقفل البلاغ** and **احذف الإعلان**. The header shows an **الإدارة** link only
+for admin accounts.
