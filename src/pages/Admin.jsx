@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFlag, faTrashCan, faCheck } from "@fortawesome/free-solid-svg-icons";
+import {
+  faFlag,
+  faTrashCan,
+  faCheck,
+  faBan,
+} from "@fortawesome/free-solid-svg-icons";
 import Spinner from "../UI/Spinner";
 import { backend } from "../App";
 
@@ -61,6 +66,29 @@ const Admin = () => {
       prev.map((item) =>
         item.id === reportId
           ? { ...item, status: "closed", product: null }
+          : item
+      )
+    );
+    setBusy(null);
+  };
+
+  const toggleBlock = async (owner, reportId) => {
+    if (!owner) return;
+    setBusy(reportId);
+    const action = owner.isBlocked ? "unblock" : "block";
+    await fetch(`${backend}/admin/users/${owner.id}/${action}`, {
+      method: "POST",
+    }).catch(() => {});
+    setReports((prev) =>
+      prev.map((item) =>
+        item.product && item.product.owner && item.product.owner.id === owner.id
+          ? {
+              ...item,
+              product: {
+                ...item.product,
+                owner: { ...item.product.owner, isBlocked: !owner.isBlocked },
+              },
+            }
           : item
       )
     );
@@ -147,6 +175,12 @@ const Admin = () => {
                     className="mb-0"
                     style={{ fontSize: "0.75rem", color: "var(--address-color)" }}
                   >
+                    {report.product && report.product.owner && (
+                      <span>
+                        صاحب الإعلان: {report.product.owner.name}
+                        {report.product.owner.isBlocked ? " (محظور)" : ""} —{" "}
+                      </span>
+                    )}
                     من {report.reporter ? report.reporter.name : "مستخدم"} —{" "}
                     {new Date(report.at).toLocaleString("ar-EG")}
                   </p>
@@ -174,6 +208,29 @@ const Admin = () => {
                         >
                           <FontAwesomeIcon icon={faTrashCan} className="ms-1" />
                           احذف الإعلان
+                        </button>
+                      )}
+                      {report.product && report.product.owner && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleBlock(report.product.owner, report.id)
+                          }
+                          disabled={busy === report.id}
+                          className="border-0 rounded-2 py-2 px-3 fw-semibold"
+                          style={{
+                            backgroundColor: report.product.owner.isBlocked
+                              ? "#eee"
+                              : "#4a2c2a",
+                            color: report.product.owner.isBlocked
+                              ? "#333"
+                              : "#fff",
+                          }}
+                        >
+                          <FontAwesomeIcon icon={faBan} className="ms-1" />
+                          {report.product.owner.isBlocked
+                            ? "شيل الحظر"
+                            : "حظر المستخدم"}
                         </button>
                       )}
                     </>

@@ -300,7 +300,7 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
   const found = await rest(
     `profiles?auth_id=eq.${encodeURIComponent(
       user.id
-    )}&select=id,name,email,phone_number,image,image_key,is_admin`
+    )}&select=id,name,email,phone_number,image,image_key,is_admin,is_blocked`
   );
   let row = (found.data || [])[0];
 
@@ -331,6 +331,7 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
     // placeholder, and an upload replaces this.
     image: row.image || null,
     isAdmin: Boolean(row.is_admin),
+    isBlocked: Boolean(row.is_blocked),
   };
   cachedAuthId = user.id;
   cachedProfile = { authId: user.id, profile };
@@ -511,6 +512,7 @@ const signIn = async (body) => {
       phone_number: profile.phone_number,
       image: profile.image,
       isAdmin: Boolean(profile.isAdmin),
+      isBlocked: Boolean(profile.isBlocked),
     },
   };
 };
@@ -1110,7 +1112,7 @@ const requireAdmin = async () => {
 const listReports = async () => {
   await requireAdmin();
   const { data } = await rest(
-    `reports?select=id,reason,details,status,created_at,product:products!reports_product_id_fkey(id,title,image,image_key,user_id),reporter:profiles!reports_reporter_id_fkey(id,name,image,image_key)&order=created_at.desc&limit=100`
+    `reports?select=id,reason,details,status,created_at,product:products!reports_product_id_fkey(id,title,image,image_key,user_id,owner:profiles!products_user_id_fkey(id,name,is_blocked)),reporter:profiles!reports_reporter_id_fkey(id,name,image,image_key)&order=created_at.desc&limit=100`
   );
   return {
     data: (data || []).map((row) => ({
@@ -1124,6 +1126,13 @@ const listReports = async () => {
             id: row.product.id,
             title: row.product.title,
             image: imageFor(row.product),
+            owner: row.product.owner
+              ? {
+                  id: row.product.owner.id,
+                  name: row.product.owner.name,
+                  isBlocked: Boolean(row.product.owner.is_blocked),
+                }
+              : null,
           }
         : null,
       reporter: row.reporter ? personOf(row.reporter) : null,
@@ -1149,6 +1158,21 @@ const adminDeleteProduct = async (id) => {
     prefer: "return=minimal",
   });
   return { success: true, message: "الإعلان اتشال" };
+};
+
+const setBlocked = async (profileId, blocked) => {
+  await requireAdmin();
+  const id = Number(profileId);
+  if (!id) throw new BackendError("مفيش مستخدم في الطلب", 400);
+  await rest(`profiles?id=eq.${id}`, {
+    method: "PATCH",
+    body: { is_blocked: Boolean(blocked) },
+    prefer: "return=minimal",
+  });
+  return {
+    success: true,
+    message: blocked ? "المستخدم اتحظر" : "الحظر اتشال",
+  };
 };
 
 // --------------------------------------------------------------- reads -----
@@ -1246,6 +1270,10 @@ const answer = async (endpoint, init = {}) => {
   const closeMatch = path.match(/^admin\/reports\/(\d+)\/close$/);
   if (closeMatch && method === "POST") {
     return closeReport(closeMatch[1]);
+  }
+  const blockMatch = path.match(/^admin\/users\/(\d+)\/(block|unblock)$/);
+  if (blockMatch && method === "POST") {
+    return setBlocked(blockMatch[1], blockMatch[2] === "block");
   }
   const adminProductMatch = path.match(/^admin\/products\/(\d+)$/);
   if (adminProductMatch && method === "DELETE") {

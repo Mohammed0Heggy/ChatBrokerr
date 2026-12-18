@@ -209,3 +209,73 @@ drop trigger if exists profiles_guard_is_admin on public.profiles;
 create trigger profiles_guard_is_admin
   before update on public.profiles
   for each row execute function public.guard_is_admin();
+
+-- ------------------------------------------------------------- blocking ----
+-- An admin can block a person: they can't add listings, file reports or write
+-- reviews, and their existing listings disappear from the site (admins still
+-- see them so they can delete them).
+
+alter table public.profiles add column if not exists is_blocked boolean not null default false;
+
+create or replace function public.is_blocked()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select p.is_blocked from public.profiles p where p.auth_id = auth.uid()), false);
+$$;
+
+-- Only an admin may flip someone's block flag (same reason as is_admin above).
+create or replace function public.guard_is_blocked()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.is_blocked is distinct from old.is_blocked then
+    if auth.role() in ('anon', 'authenticated')
+       and not coalesce(
+         (select p.is_admin from public.profiles p where p.auth_id = auth.uid()),
+         false
+       ) then
+      new.is_blocked := old.is_blocked;
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists profiles_guard_is_blocked on public.profiles;
+create trigger profiles_guard_is_blocked
+  before update on public.profiles
+  for each row execute function public.guard_is_blocked();
+
+-- Admins can update other people's profiles (needed to block them).
+drop policy if exists "admin updates profiles" on public.profiles;
+create policy "admin updates profiles" on public.profiles
+  for update using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "blocked cannot add product" on public.products;
+create policy "blocked cannot add product" on public.products
+  as restrictive for insert with check (not public.is_blocked());
+
+drop policy if exists "hide blocked sellers" on public.products;
+create policy "hide blocked sellers" on public.products
+  as restrictive for select
+  using (
+    public.is_admin()
+    or not exists (
+      select 1 from public.profiles p
+      where p.id = products.user_id and p.is_blocked
+    )
+  );
+
+drop policy if exists "blocked cannot report" on public.reports;
+create policy "blocked cannot report" on public.reports
+  as restrictive for insert with check (not public.is_blocked());
+
+drop policy if exists "blocked cannot review" on public.reviews;
+create policy "blocked cannot review" on public.reviews
+  as restrictive for insert with check (not public.is_blocked());
