@@ -1,6 +1,7 @@
 import {
   faArrowRight,
   faShoppingCart,
+  faRightFromBracket,
 } from "@fortawesome/free-solid-svg-icons";
 import classes from "./Header.module.css";
 import {
@@ -18,6 +19,7 @@ import { useDispatch, useSelector } from "react-redux";
 import Notifications from "./Notifications";
 import Modal from "../../UI/Modal";
 import { fetchFavorites } from "../../store/favoritesSlice";
+import { logout } from "../../store/auth-slice";
 import { backend } from "../../App";
 import { subscribeToTable } from "../../supabase/realtime";
 
@@ -36,6 +38,12 @@ const Aside = ({ onClick, closing }) => {
       0
     )
   );
+  const handleLogout = async () => {
+    await fetch(`${backend}/users/logout`, { method: "POST" }).catch(() => {});
+    dispatch(logout());
+    navigate("/");
+  };
+
   useEffect(() => {
     dispatch(fetchFavorites());
   }, [dispatch]);
@@ -84,6 +92,16 @@ const Aside = ({ onClick, closing }) => {
             <FontAwesomeIcon icon={faUser} className="fs-5" />
             <span>{authedUser ? authedUser.name : "حسابي"}</span>
           </Link>
+          {authedUser && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className={`px-3 my-2 py-1 bg-transparent fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
+            >
+              <FontAwesomeIcon icon={faRightFromBracket} className="fs-5" />
+              <span>تسجيل الخروج</span>
+            </button>
+          )}
           <Link
             to={authedUser ? "/new-product" : "?auth=login"}
             className={`px-3 my-2 py-1 text-decoration-none fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
@@ -143,7 +161,7 @@ const Aside = ({ onClick, closing }) => {
             <span>المفضلة</span>
           </Link>
           <Link
-            to="/cart"
+            to={authedUser ? "/cart" : "?auth=login"}
             className={`px-3 my-2 py-1 text-decoration-none fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
           >
             <div className="position-relative">

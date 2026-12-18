@@ -23,6 +23,7 @@ const ProductItem = ({ minWidth, product }) => {
   const dispatch = useDispatch();
   const favoritesList = useSelector((state) => state.favorites.list);
   const authToken = useSelector((state) => state.auth.token);
+  const authedUser = useSelector((state) => state.auth.user);
   const [favoriteError, setFavoriteError] = useState("");
   // The card can be rendered before a product arrives, so this runs before the
   // default below and must survive an undefined product or a bad list entry.
@@ -46,8 +47,9 @@ const ProductItem = ({ minWidth, product }) => {
     };
 
   const handleToggleFavorites = () => {
-    // Favourites live in the database, so they need an account.
-    if (!authToken) {
+    // Favourites live in the database, so they need an account. The user in
+    // the store is what decides it: a token can be stale after a session ends.
+    if (!authedUser) {
       navigate("?auth=login");
       return;
     }

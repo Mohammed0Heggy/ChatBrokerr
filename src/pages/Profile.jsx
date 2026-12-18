@@ -1,11 +1,22 @@
-import { faBox, faUser } from "@fortawesome/free-solid-svg-icons";
+import {
+  faBox,
+  faUser,
+  faRightFromBracket,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import {
+  NavLink,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
 import PersonalData from "../components/Profile/PersonalData";
 import MyProducts from "../components/Profile/MyProducts";
 import { useEffect, useState } from "react";
 import { backend } from "../App";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { logout } from "../store/auth-slice";
 
 const className = ({ isActive }) =>
   isActive
@@ -27,6 +38,16 @@ const links = [
 
 const Profile = () => {
   const { token, user } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  // Ends the Supabase session as well as the one in the store, so the next
+  // call really is anonymous.
+  const handleLogout = async () => {
+    await fetch(`${backend}/users/logout`, { method: "POST" }).catch(() => {});
+    dispatch(logout());
+    navigate("/");
+  };
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -60,13 +81,22 @@ const Profile = () => {
   }, [user, token]);
   return (
     <main className="container my-3">
-      <div className="d-flex align-items-center my-3">
+      <div className="d-flex align-items-center my-3 flex-wrap gap-2">
         {links.map((link, i) => (
           <NavLink key={i} to={link.to} className={className}>
             {link.icon}
             <span className="d-inline-block me-2">{link.label}</span>
           </NavLink>
         ))}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="ms-auto py-2 px-3 border-0 rounded-2 fw-semibold d-flex align-items-center gap-2"
+          style={{ backgroundColor: "#FFF1E1", color: "#d00" }}
+        >
+          <FontAwesomeIcon icon={faRightFromBracket} />
+          تسجيل الخروج
+        </button>
       </div>
       <Routes>
         <Route path="" element={<Navigate replace to="data" />} />

@@ -91,6 +91,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const authToken = useSelector((state) => state.auth.token);
+  const authedUser = useSelector((state) => state.auth.user);
   const favoritesList = useSelector((state) => state.favorites.list);
   const [favoriteError, setFavoriteError] = useState("");
   const productId = details?.productId ?? details?.id;
@@ -105,7 +106,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
   // database, so a signed-out click sends you to sign in, and a failed save
   // says why instead of doing nothing.
   const handleToggleFavorites = () => {
-    if (!authToken) {
+    if (!authedUser) {
       navigate("?auth=login");
       return;
     }

@@ -1005,6 +1005,26 @@ const readNotification = async (id) => {
   return { success: true };
 };
 
+// Signing out: drop the Supabase session and the cached profile, so the next
+// call is anonymous again.
+const signOut = async () => {
+  try {
+    const token = await accessToken();
+    if (token) {
+      await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+        method: "POST",
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+      });
+    }
+  } catch (err) {
+    // Offline or already expired: the local session still has to go.
+  }
+  writeSession(null);
+  cachedProfile = null;
+  cachedAuthId = null;
+  return { success: true, message: "تم تسجيل الخروج" };
+};
+
 // --------------------------------------------------------------- reads -----
 
 const answer = async (endpoint, init = {}) => {
@@ -1056,6 +1076,10 @@ const answer = async (endpoint, init = {}) => {
   const favoriteMatch = path.match(/^favorites\/(\d+)/);
   if (favoriteMatch && method !== "GET") {
     return removeFavorite(favoriteMatch[1]);
+  }
+
+  if (path === "users/logout" && method === "POST") {
+    return signOut();
   }
 
   // ---- notifications ----

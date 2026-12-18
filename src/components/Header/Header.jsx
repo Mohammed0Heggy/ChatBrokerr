@@ -6,13 +6,17 @@ import {
   faSquarePlus,
   faUser,
 } from "@fortawesome/free-regular-svg-icons";
-import { faShoppingCart } from "@fortawesome/free-solid-svg-icons";
+import {
+  faShoppingCart,
+  faRightFromBracket,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { memo, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Categories from "./Categories";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchFavorites } from "../../store/favoritesSlice";
+import { logout } from "../../store/auth-slice";
 import Notifications from "./Notifications";
 import SearchBox from "./SearchBox";
 import { backend } from "../../App";
@@ -21,7 +25,14 @@ import { subscribeToTable } from "../../supabase/realtime";
 const Header = () => {
   const [, setParams] = useSearchParams();
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const authedUser = useSelector((state) => state.auth.user);
+
+  const handleLogout = async () => {
+    await fetch(`${backend}/users/logout`, { method: "POST" }).catch(() => {});
+    dispatch(logout());
+    navigate("/");
+  };
   const favoritesCount = useSelector((state) => state.favorites.list.length);
   const cartCount = useSelector((state) =>
     state.cart.items.reduce(
@@ -147,6 +158,17 @@ const Header = () => {
           <span>{authedUser ? authedUser.name : "حسابي"}</span>
           <FontAwesomeIcon icon={faUser} className="fs-5" />
         </Link>
+        {authedUser && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="تسجيل الخروج"
+            className={`px-2 py-1 bg-transparent d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
+          >
+            <span className="d-none d-xl-inline-block">تسجيل الخروج</span>
+            <FontAwesomeIcon icon={faRightFromBracket} className="fs-5" />
+          </button>
+        )}
         <Link
           className={`px-xl-2 py-1 text-decoration-none d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
           to={authedUser ? "/chat" : "?auth=login"}
@@ -176,7 +198,7 @@ const Header = () => {
           </div>
         </Link>
         <Link
-          to="/cart"
+          to={authedUser ? "/cart" : "?auth=login"}
           className={`px-xl-2 py-1 text-decoration-none d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
         >
           <span className="d-none d-xl-inline-block">عربة التسوق</span>
