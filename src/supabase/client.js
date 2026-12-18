@@ -1,0 +1,1227 @@
+// Chat Broker: the real backend.
+//
+// With the two environment variables below set, this file answers every call
+// the app makes to `backend` (src/App.js) — reads, writes and sign-in — from
+// Supabase, and src/mock/server.js switches itself off. With them missing
+// (a deploy with no .env) this file does nothing at all and the bundled mock
+// keeps serving the demo.
+//
+//   REACT_APP_SUPABASE_URL=https://<project>.supabase.co
+//   REACT_APP_SUPABASE_ANON_KEY=<anon public key>
+//
+// Nothing here is a new API for the app: the endpoints, the bodies and the
+// shapes of the answers are the ones the mock and the pages already use.
+// Auth is Supabase Auth (email + password); the session is kept in
+// localStorage under "chatBrokerSession" so a refresh does not log anyone out.
+
+import { backend } from "../App";
+
+const SUPABASE_URL = (process.env.REACT_APP_SUPABASE_URL || "").replace(
+  /\/+$/,
+  ""
+);
+const SUPABASE_KEY = process.env.REACT_APP_SUPABASE_ANON_KEY || "";
+const PAGE_SIZE = 6; // the same page size the mock uses
+const SESSION_KEY = "chatBrokerSession";
+const AVATARS_BUCKET = "avatars";
+const PRODUCTS_BUCKET = "products";
+
+export const isSupabaseConfigured = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+// Images that live inside the bundle cannot be stored in a database as files.
+// Those rows keep a short key (image_key) and the app resolves it here; every
+// other row stores a normal URL in `image`.
+const LOCAL_IMAGES = {
+  villa: require("../assets/villa.png"),
+  villa_pool: require("../assets/villa3.png"),
+  phones: require("../assets/slider4.png"),
+  cookware: require("../assets/prod3.png"),
+  haircare: require("../assets/slider1.png"),
+  avatar: require("../assets/avatar.png"),
+};
+
+const imageFor = (row) => {
+  if (!row) return LOCAL_IMAGES.cookware;
+  if (row.image) return row.image;
+  if (row.image_key && LOCAL_IMAGES[row.image_key]) {
+    return LOCAL_IMAGES[row.image_key];
+  }
+  return LOCAL_IMAGES.cookware;
+};
+
+// A person without a photo gets the bundled avatar, never a product picture.
+const profileImage = (row) =>
+  row && row.image
+    ? row.image
+    : (row && row.image_key && LOCAL_IMAGES[row.image_key]) || LOCAL_IMAGES.avatar;
+
+const PRODUCT_COLUMNS = [
+  "id",
+  "title",
+  "description",
+  "price",
+  "city",
+  "category_id",
+  "user_id",
+  "image",
+  "image_key",
+  "duration",
+  "enum_durations",
+  "rate",
+  "available",
+  "conditions",
+  "rooms",
+  "size_m2",
+  "deal",
+  "discount",
+].join(",");
+
+const DETAIL_COLUMNS = `${PRODUCT_COLUMNS},category:categories(id,title),product_images(id,image,image_key,position),reviews(author_name,rate,title,description),seller:profiles(id,name,email,phone_number,image,image_key)`;
+
+// ---------------------------------------------------------------- errors ----
+
+// A failed call the pages can show: `message` is what the form prints.
+class BackendError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status || 400;
+  }
+}
+
+const AUTH_MESSAGES = [
+  [/invalid login credentials/i, "البريد الإلكتروني أو كلمة السر غير صحيحة"],
+  [/email not confirmed/i, "لازم تأكد بريدك الإلكتروني الأول من الرسالة اللي وصلك"],
+  [/user already registered|already been registered/i, "البريد ده مسجل عندنا بالفعل، جرّب تسجيل الدخول"],
+  [/password should be at least/i, "كلمة السر قصيرة، لازم 6 رموز على الأقل"],
+  [/signups? not allowed|signup is disabled/i, "التسجيل مقفول حاليًا في إعدادات المشروع"],
+  [/unable to validate email|invalid email/i, "البريد الإلكتروني غير صحيح"],
+  [/rate limit|too many requests/i, "محاولات كتير في وقت قصير، استنى شوية وجرّب تاني"],
+];
+
+const friendlyAuthMessage = (raw) => {
+  const text = String(raw || "");
+  const hit = AUTH_MESSAGES.find(([pattern]) => pattern.test(text));
+  return hit ? hit[1] : text;
+};
+
+// --------------------------------------------------------------- session ----
+
+const readSession = () => {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY)) || null;
+  } catch {
+    return null;
+  }
+};
+
+let session = readSession();
+
+const writeSession = (next) => {
+  session = next;
+  try {
+    if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch (err) {
+    console.warn("Chat Broker: could not save the Supabase session.", err);
+  }
+};
+
+const sessionFromAuthAnswer = (data) => ({
+  access_token: data.access_token,
+  refresh_token: data.refresh_token,
+  expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+  user: data.user || null,
+});
+
+const refreshSession = async () => {
+  if (!session || !session.refresh_token) return null;
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
+      {
+        method: "POST",
+        headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: session.refresh_token }),
+      }
+    );
+    if (!res.ok) {
+      writeSession(null);
+      return null;
+    }
+    writeSession(sessionFromAuthAnswer(await res.json()));
+    return session.access_token;
+  } catch (err) {
+    console.warn("Chat Broker: could not refresh the session.", err);
+    return null;
+  }
+};
+
+// A fresh access token, or null when nobody is signed in.
+const accessToken = async () => {
+  if (!session) return null;
+  if (session.expires_at && session.expires_at - 30000 > Date.now()) {
+    return session.access_token;
+  }
+  return refreshSession();
+};
+
+// ------------------------------------------------------------ PostgREST ----
+
+const parseBody = (body) => {
+  if (!body) return {};
+  if (typeof body === "string") {
+    try {
+      return JSON.parse(body);
+    } catch {
+      return {};
+    }
+  }
+  if (typeof FormData !== "undefined" && body instanceof FormData) {
+    const out = {};
+    body.forEach((value, key) => {
+      // images[] is posted more than once; keep them all in an array.
+      if (out[key] === undefined) out[key] = value;
+      else if (Array.isArray(out[key])) out[key].push(value);
+      else out[key] = [out[key], value];
+    });
+    return out;
+  }
+  return {};
+};
+
+const rest = async (path, { method = "GET", body, prefer } = {}) => {
+  const send = async () => {
+    const token = await accessToken();
+    return fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      method,
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${token || SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+        ...(prefer ? { Prefer: prefer } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  };
+
+  let res = await send();
+  if (res.status === 401 && session) {
+    await refreshSession();
+    res = await send();
+  }
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    // The two database answers that mean "the SQL was not run yet" get a
+    // message that says so instead of a raw PostgREST body.
+    let hint = "";
+    try {
+      const parsed = JSON.parse(detail);
+      if (parsed && parsed.code === "42P01") {
+        hint =
+          "الجدول ده مش موجود في قاعدة البيانات. شغّل ملف supabase/migration-auth-and-writes.sql في الـSQL Editor.";
+      } else if (parsed && parsed.code === "42501") {
+        hint = "مفيش صلاحية للعملية دي في قاعدة البيانات. راجع الـRLS policies.";
+      } else if (parsed && parsed.code === "PGRST205") {
+        hint =
+          "فيه جدول مش موجود في الداتابيز. شغّل ملفات supabase: chat.sql للشات، و migration-auth-and-writes.sql للمفضلة.";
+      } else if (parsed && parsed.code === "23514") {
+        hint =
+          "القيمة دي مش مسموحة في قاعدة البيانات. شغّل ملف supabase/deal-multi.sql في الـSQL Editor.";
+      }
+    } catch (err) {
+      // Not JSON: the raw text below is the best description we have.
+    }
+    throw new BackendError(
+      hint ||
+        `Supabase answered ${res.status} for ${path}${
+          detail ? `: ${detail.slice(0, 200)}` : ""
+        }`,
+      res.status
+    );
+  }
+  const range = res.headers.get("content-range") || "";
+  const total = Number(range.split("/")[1]);
+  // Read the body as text first: an empty body must not blow up as a JSON
+  // parse error, because that hides the real answer from the page.
+  const raw = res.status === 204 ? "" : await res.text().catch(() => "");
+  let data = null;
+  if (raw) {
+    try {
+      data = JSON.parse(raw);
+    } catch (err) {
+      console.warn(
+        `Chat Broker: ${method} ${path} answered ${res.status} with a body that is not JSON:`,
+        raw.slice(0, 300)
+      );
+    }
+  } else {
+    console.warn(
+      `Chat Broker: ${method} ${path} answered ${res.status} with an empty body.`
+    );
+  }
+  return { data, total: Number.isFinite(total) ? total : null };
+};
+
+// ------------------------------------------------------------- profiles ----
+
+let cachedProfile = null;
+let cachedAuthId = null;
+
+// The signed-in person's row in public.profiles. The app's own ids (user.id,
+// products.user_id) are the bigint ids of that table, so this is what every
+// write is keyed on.
+const currentProfile = async ({ create = false, authUser } = {}) => {
+  const token = await accessToken();
+  if (!token) throw new BackendError("لازم تسجل الدخول الأول", 401);
+
+  // Fast path: this session's profile is already resolved.
+  if (
+    cachedProfile &&
+    session &&
+    session.user &&
+    cachedProfile.authId === session.user.id
+  ) {
+    return cachedProfile.profile;
+  }
+
+  let user = authUser;
+  if (!user) {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new BackendError("انتهت الجلسة، سجّل الدخول تاني", 401);
+    user = await res.json();
+  }
+
+  if (cachedProfile && cachedProfile.authId === user.id) {
+    return cachedProfile.profile;
+  }
+
+  const found = await rest(
+    `profiles?auth_id=eq.${encodeURIComponent(
+      user.id
+    )}&select=id,name,email,phone_number,image,image_key`
+  );
+  let row = (found.data || [])[0];
+
+  if (!row && create) {
+    const name =
+      (user.user_metadata && user.user_metadata.name) ||
+      (user.email ? String(user.email).split("@")[0] : "مستخدم");
+    const phone =
+      (user.user_metadata && user.user_metadata.phone_number) || null;
+    const inserted = await rest("profiles", {
+      method: "POST",
+      body: [
+        { auth_id: user.id, name, email: user.email || null, phone_number: phone },
+      ],
+      prefer: "return=representation",
+    });
+    row = (inserted.data || [])[0];
+  }
+
+  if (!row) throw new BackendError("مفيش ملف شخصي للحساب ده", 404);
+
+  const profile = {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone_number: row.phone_number,
+    // The real picture, or null: the profile page falls back to its own
+    // placeholder, and an upload replaces this.
+    image: row.image || null,
+  };
+  cachedAuthId = user.id;
+  cachedProfile = { authId: user.id, profile };
+  return profile;
+};
+
+// The auth user id (uuid). Storage paths are built from it, and it is what
+// profiles.auth_id holds.
+const authUserId = async () => {
+  if (cachedAuthId) return cachedAuthId;
+  const token = await accessToken();
+  if (!token) throw new BackendError("لازم تسجل الدخول الأول", 401);
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new BackendError("انتهت الجلسة، سجّل الدخول تاني", 401);
+  const user = await res.json();
+  cachedAuthId = user.id;
+  return cachedAuthId;
+};
+
+// --------------------------------------------------------------- shapes ----
+
+// A list card reads these names, and also their aliases, so the old pages and
+// the mock's shapes keep working.
+// products.deal holds one or more of buy, rent, swap, comma separated.
+const dealList = (value) => {
+  const parts = (
+    Array.isArray(value) ? value : String(value || "").split(",")
+  ).map((part) => String(part).trim().toLowerCase());
+  return ["buy", "rent", "swap"].filter((deal) => parts.includes(deal));
+};
+
+const toListItem = (row) => ({
+  productId: row.id,
+  id: row.id,
+  category_id: row.category_id,
+  title: row.title,
+  name: row.title,
+  desc: row.description,
+  description: row.description,
+  image: imageFor(row),
+  city: row.city,
+  location: row.city,
+  amount: row.price,
+  price: row.price,
+  duration: row.duration || 0,
+  enum_durations: row.enum_durations || "",
+  total_rate: row.rate,
+  rate: row.rate,
+  available: row.available !== false,
+  user_id: row.user_id,
+  rooms: row.rooms,
+  size_m2: row.size_m2,
+  deal: row.deal,
+  deals: dealList(row.deal),
+  discount: row.discount,
+});
+
+const toSeller = (row) =>
+  row
+    ? {
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        phone_number: row.phone_number,
+        image: profileImage(row),
+      }
+    : null;
+
+const toDetail = (row) => {
+  const base = toListItem(row);
+  const images = (row.product_images || [])
+    .slice()
+    .sort((a, b) => (a.position || 0) - (b.position || 0))
+    .map((image) => {
+      const src = imageFor(image);
+      return { id: image.id, src, image: src, url: src };
+    });
+  const seller = toSeller(row.seller);
+  const product = {
+    ...base,
+    images: images.length
+      ? images
+      : [{ id: 0, src: base.image, image: base.image, url: base.image }],
+    photos: images,
+    reviews: (row.reviews || []).map((review) => ({
+      authorName: review.author_name,
+      rate: review.rate,
+      title: review.title,
+      description: review.description,
+    })),
+    conditions: row.conditions || "",
+    category: row.category
+      ? { id: row.category.id, title: row.category.title }
+      : null,
+    seller,
+    user: seller,
+    owner: seller,
+  };
+  // The product page reads data.data; other pages read the object directly.
+  return { ...product, data: product, payload: product, product };
+};
+
+const listAnswer = (items, lastPage = 1) => ({
+  data: items,
+  payload: items,
+  products: items,
+  items,
+  results: items,
+  meta: { last_page: lastPage },
+});
+
+// -------------------------------------------------------------- storage ----
+
+const extensionOf = (file) => {
+  const fromName = (file.name || "").split(".").pop();
+  const fromType = (file.type || "").split("/").pop();
+  const ext = (fromName || fromType || "jpg").toLowerCase();
+  return /^[a-z0-9]{2,5}$/.test(ext) ? ext : "jpg";
+};
+
+// Uploads one file to a public bucket and returns its public URL.
+const upload = async (bucket, file, path) => {
+  const token = (await accessToken()) || SUPABASE_KEY;
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${token}`,
+      "Content-Type": file.type || "application/octet-stream",
+      "x-upsert": "true",
+      "cache-control": "3600",
+    },
+    body: file,
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new BackendError(
+      `رفع الصورة فشل (${res.status})${
+        detail ? `: ${detail.slice(0, 160)}` : ""
+      }`,
+      res.status
+    );
+  }
+  return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
+};
+
+// ---------------------------------------------------------------- auth -----
+
+const signIn = async (body) => {
+  const email = String(body.email || "").trim();
+  const password = String(body.password || "");
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new BackendError(
+      friendlyAuthMessage(
+        data.error_description || data.msg || data.message || data.error
+      ) || "تسجيل الدخول فشل",
+      res.status
+    );
+  }
+  writeSession(sessionFromAuthAnswer(data));
+  cachedProfile = null;
+  cachedAuthId = null;
+  const profile = await currentProfile({ create: true, authUser: data.user });
+  return {
+    token: data.access_token,
+    user: {
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      phone_number: profile.phone_number,
+      image: profile.image,
+    },
+  };
+};
+
+const signUp = async (body) => {
+  const email = String(body.email || "").trim();
+  const password = String(body.password || "");
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      password,
+      data: {
+        name: body.name || "",
+        phone_number: body.phone_number || "",
+      },
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new BackendError(
+      friendlyAuthMessage(
+        data.error_description || data.msg || data.message || data.error
+      ) || "إنشاء الحساب فشل",
+      res.status
+    );
+  }
+  // With "Confirm email" on, Supabase returns a user and no session: the
+  // account exists but cannot sign in until the link in the mail is clicked.
+  if (data.access_token) {
+    writeSession(sessionFromAuthAnswer(data));
+    cachedProfile = null;
+  cachedAuthId = null;
+    const profile = await currentProfile({ create: true, authUser: data.user });
+    return {
+      token: data.access_token,
+      user: {
+        id: profile.id,
+        name: profile.name,
+        email: profile.email,
+        phone_number: profile.phone_number,
+        image: profile.image,
+      },
+    };
+  }
+  return {
+    token: null,
+    user: data.user || null,
+    message: "تم إنشاء الحساب. افتح رسالة التأكيد اللي وصلك على البريد الأول.",
+  };
+};
+
+// --------------------------------------------------------------- writes ----
+
+const updateDetails = async (body) => {
+  const profile = await currentProfile({ create: true });
+  const patch = {};
+  if (body.name !== undefined) patch.name = String(body.name);
+  if (body.phone_number !== undefined)
+    patch.phone_number = String(body.phone_number);
+
+  const updated = await rest(
+    `profiles?id=eq.${encodeURIComponent(profile.id)}`,
+    { method: "PATCH", body: patch, prefer: "return=representation" }
+  );
+  const row = (updated.data || [])[0] || { ...profile, ...patch };
+  const user = {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone_number: row.phone_number,
+    image: row.image || null,
+  };
+  cachedProfile = { authId: cachedAuthId, profile: user };
+  return { payload: user, data: user, user, message: "تم التحديث بنجاح" };
+};
+
+const updateImage = async (body) => {
+  const profile = await currentProfile({ create: true });
+  const file = body.image;
+  if (!file || typeof file === "string") {
+    throw new BackendError("مفيش صورة في الطلب", 400);
+  }
+  const url = await upload(
+    AVATARS_BUCKET,
+    file,
+    `${await authUserId()}/avatar-${Date.now()}.${extensionOf(file)}`
+  );
+  const updated = await rest(
+    `profiles?id=eq.${encodeURIComponent(profile.id)}`,
+    { method: "PATCH", body: { image: url }, prefer: "return=representation" }
+  );
+  const row = (updated.data || [])[0] || { ...profile, image: url };
+  const user = {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone_number: row.phone_number,
+    image: row.image || null,
+  };
+  cachedProfile = { authId: cachedAuthId, profile: user };
+  return { payload: user, data: user, user, message: "تم تحديث الصورة" };
+};
+
+const createProduct = async (body) => {
+  const profile = await currentProfile({ create: true });
+  const files = []
+    .concat(body["images[]"] || body.images || [])
+    .filter((file) => file && typeof file !== "string");
+
+  const city =
+    (body.city && String(body.city)) ||
+    (body.gov && String(body.gov)) ||
+    (body.location && !/^\d+$/.test(String(body.location))
+      ? String(body.location)
+      : null);
+
+  const price = Number(body.amount || body.price || 0);
+
+  const inserted = await rest("products", {
+    method: "POST",
+    body: [
+      {
+        title: String(body.title || "").trim(),
+        description: body.desc || body.description || null,
+        price: Number.isFinite(price) ? price : 0,
+        city,
+        category_id: body.category_id ? Number(body.category_id) : null,
+        user_id: profile.id,
+        duration: body.duration ? Number(body.duration) : 0,
+        enum_durations: body.enum_durations || "",
+        deal: dealList(body.deal).join(",") || null,
+        discount: body.discount ? Number(body.discount) : null,
+        conditions: body.conditions || null,
+        available: true,
+      },
+    ],
+    prefer: "return=representation",
+  });
+
+  const row = (inserted.data || [])[0];
+  if (!row) throw new BackendError("المنتج ماتسجلش، جرّب تاني", 500);
+
+  if (files.length) {
+    const owner = await authUserId();
+
+    const rows = [];
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
+      const url = await upload(
+        PRODUCTS_BUCKET,
+        file,
+        `${owner}/${row.id}-${index}-${Date.now()}.${extensionOf(file)}`
+      );
+      rows.push({ product_id: row.id, image: url, position: index });
+    }
+    await rest("product_images", {
+      method: "POST",
+      body: rows,
+      prefer: "return=minimal",
+    });
+    await rest(`products?id=eq.${encodeURIComponent(row.id)}`, {
+      method: "PATCH",
+      body: { image: rows[0].image },
+      prefer: "return=minimal",
+    });
+    row.image = rows[0].image;
+  }
+
+  const created = toListItem(row);
+  return {
+    data: created,
+    payload: created,
+    product: created,
+    // What the database actually kept, so the form can show it back instead of
+    // letting a missing category or city go unnoticed.
+    saved: {
+      id: row.id,
+      category_id: row.category_id,
+      city: row.city,
+      deal: row.deal,
+    },
+    message: "تمت الإضافة بنجاح",
+  };
+};
+
+const deleteProduct = async (id) => {
+  const profile = await currentProfile({ create: true });
+  const deleted = await rest(
+    `products?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(
+      profile.id
+    )}`,
+    { method: "DELETE", prefer: "return=representation" }
+  );
+  // RLS quietly deletes nothing when the row is not yours: say so instead of
+  // letting the page think it worked.
+  if (!deleted.data || !deleted.data.length) {
+    throw new BackendError("المنتج ده مش بتاعك أو اتحذف بالفعل", 403);
+  }
+  return { success: true, message: "تم حذف المنتج" };
+};
+
+// ------------------------------------------------------------ favourites ----
+
+const FAVORITE_COLUMNS = `created_at,product:products(${PRODUCT_COLUMNS})`;
+
+const listFavorites = async () => {
+  const token = await accessToken();
+  if (!token) return { data: [], payload: [] };
+  const profile = await currentProfile({ create: true });
+  const { data } = await rest(
+    `favorites?user_id=eq.${encodeURIComponent(
+      profile.id
+    )}&select=${FAVORITE_COLUMNS}&order=created_at.desc`
+  );
+  const items = (data || [])
+    .map((row) => row.product)
+    .filter(Boolean)
+    .map(toListItem);
+  return { data: items, payload: items };
+};
+
+const addFavorite = async (body) => {
+  const profile = await currentProfile({ create: true });
+  const productId = Number(body.product_id || body.id || body.productId);
+  if (!productId) throw new BackendError("مفيش منتج في الطلب", 400);
+  const inserted = await rest(
+    "favorites?on_conflict=user_id,product_id",
+    {
+      method: "POST",
+      body: [{ user_id: profile.id, product_id: productId }],
+      prefer: "return=representation,resolution=merge-duplicates",
+    }
+  );
+  const row = (inserted.data || [])[0] || {};
+  return {
+    data: { id: productId, product_id: productId, ...row },
+    payload: { id: productId, product_id: productId, ...row },
+    message: "تمت الإضافة للمفضلة",
+  };
+};
+
+// The app deletes by the product id it holds in the favourites list.
+const removeFavorite = async (productId) => {
+  const profile = await currentProfile({ create: true });
+  await rest(
+    `favorites?user_id=eq.${encodeURIComponent(
+      profile.id
+    )}&product_id=eq.${encodeURIComponent(productId)}`,
+    { method: "DELETE", prefer: "return=minimal" }
+  );
+  return { success: true, message: "تم الحذف من المفضلة" };
+};
+
+// ---------------------------------------------------------------- chat ----
+
+const CONVERSATION_SELECT = [
+  "id",
+  "product_id",
+  "last_message_at",
+  "buyer:profiles!conversations_buyer_fk(id,name,image,image_key)",
+  "seller:profiles!conversations_seller_fk(id,name,image,image_key)",
+  "product:products(id,title,image,image_key)",
+].join(",");
+
+const personOf = (row) =>
+  row
+    ? { id: row.id, name: row.name, image: profileImage(row) }
+    : { id: 0, name: "مستخدم", image: profileImage(null) };
+
+const toConversation = (row, meId, last, unread) => {
+  const iAmBuyer = String(row.buyer && row.buyer.id) === String(meId);
+  return {
+    id: row.id,
+    productId: row.product_id,
+    product: row.product
+      ? {
+          id: row.product.id,
+          title: row.product.title,
+          image: imageFor(row.product),
+        }
+      : null,
+    other: personOf(iAmBuyer ? row.seller : row.buyer),
+    lastMessage: last
+      ? { text: last.body, at: last.created_at, mine: String(last.sender_id) === String(meId) }
+      : null,
+    unread: unread || 0,
+    lastMessageAt: row.last_message_at,
+  };
+};
+
+const listConversations = async () => {
+  const profile = await currentProfile({ create: true });
+  const { data } = await rest(
+    `conversations?or=(buyer_id.eq.${profile.id},seller_id.eq.${profile.id})&select=${CONVERSATION_SELECT}&order=last_message_at.desc`
+  );
+  const rows = data || [];
+  const last = {};
+  const unread = {};
+  if (rows.length) {
+    const ids = rows.map((row) => row.id).join(",");
+    const { data: messages } = await rest(
+      `messages?conversation_id=in.(${ids})&select=conversation_id,body,created_at,sender_id&order=created_at.desc`
+    );
+    (messages || []).forEach((message) => {
+      if (!last[message.conversation_id]) last[message.conversation_id] = message;
+    });
+    const { data: unseen } = await rest(
+      `messages?conversation_id=in.(${ids})&read_at=is.null&sender_id=neq.${profile.id}&select=conversation_id`
+    );
+    (unseen || []).forEach((message) => {
+      unread[message.conversation_id] = (unread[message.conversation_id] || 0) + 1;
+    });
+  }
+  return {
+    data: rows.map((row) =>
+      toConversation(row, profile.id, last[row.id], unread[row.id] || 0)
+    ),
+    me: profile.id,
+  };
+};
+
+// Opens the conversation about a product with its seller, or returns the one
+// that already exists.
+const openConversation = async (body) => {
+  const profile = await currentProfile({ create: true });
+  const productId = body.product_id ? Number(body.product_id) : null;
+  let sellerId = body.seller_id ? Number(body.seller_id) : null;
+
+  if (!sellerId && productId) {
+    const { data } = await rest(
+      `products?id=eq.${encodeURIComponent(productId)}&select=user_id`
+    );
+    const row = (data || [])[0];
+    sellerId = row && row.user_id ? Number(row.user_id) : null;
+  }
+  if (!sellerId) throw new BackendError("مش لاقي صاحب المنتج", 404);
+  if (String(sellerId) === String(profile.id)) {
+    throw new BackendError("المنتج ده بتاعك، مش هتقدر تكلّم نفسك", 400);
+  }
+
+  const productFilter = productId
+    ? `product_id=eq.${productId}`
+    : "product_id=is.null";
+  const { data: found } = await rest(
+    `conversations?buyer_id=eq.${profile.id}&seller_id=eq.${sellerId}&${productFilter}&select=id`
+  );
+  const existing = (found || [])[0];
+  if (existing) return { data: { id: existing.id }, me: profile.id };
+
+  const inserted = await rest("conversations", {
+    method: "POST",
+    body: [{ product_id: productId, buyer_id: profile.id, seller_id: sellerId }],
+    prefer: "return=representation",
+  });
+  const row = (inserted.data || [])[0];
+  if (!row) throw new BackendError("المحادثة ماتعملتش، جرّب تاني", 500);
+  return { data: { id: row.id }, me: profile.id };
+};
+
+const toMessage = (row, meId) => ({
+  id: row.id,
+  text: row.body || "",
+  kind: row.kind || "text",
+  mediaUrl: row.media_url || null,
+  at: row.created_at,
+  readAt: row.read_at,
+  senderId: row.sender_id,
+  me: String(row.sender_id) === String(meId),
+});
+
+const listMessages = async (conversationId) => {
+  const profile = await currentProfile({ create: true });
+  const { data } = await rest(
+    `messages?conversation_id=eq.${encodeURIComponent(
+      conversationId
+    )}&select=id,body,kind,media_url,sender_id,created_at,read_at&order=created_at`
+  );
+  return {
+    data: (data || []).map((row) => toMessage(row, profile.id)),
+    me: profile.id,
+  };
+};
+
+// A message is text, a picture or a voice note. The file goes to the chat
+// bucket first, then the message row carries its public URL.
+const sendMessage = async (conversationId, payload) => {
+  const profile = await currentProfile({ create: true });
+  const text = String((payload && payload.body) || "").trim();
+  const file = payload && payload.media;
+  const kind = file
+    ? payload.kind === "audio"
+      ? "audio"
+      : "image"
+    : "text";
+  if (!text && (!file || typeof file === "string")) {
+    throw new BackendError("اكتب رسالة الأول", 400);
+  }
+
+  let mediaUrl = null;
+  if (file && typeof file !== "string") {
+    mediaUrl = await upload(
+      "chat",
+      file,
+      `${profile.id}/${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2)}.${extensionOf(file)}`
+    );
+  }
+
+  const inserted = await rest("messages", {
+    method: "POST",
+    body: [
+      {
+        conversation_id: Number(conversationId),
+        sender_id: profile.id,
+        body: text || "",
+        kind,
+        media_url: mediaUrl,
+      },
+    ],
+    prefer: "return=representation",
+  });
+  const row = (inserted.data || [])[0];
+  if (!row) throw new BackendError("الرسالة مابعتتش، جرّب تاني", 500);
+  return { data: toMessage(row, profile.id), me: profile.id };
+};
+
+// Marks the other side's messages in this conversation as read.
+const markConversationRead = async (conversationId) => {
+  const profile = await currentProfile({ create: true });
+  await rest(
+    `messages?conversation_id=eq.${encodeURIComponent(
+      conversationId
+    )}&sender_id=neq.${profile.id}&read_at=is.null`,
+    { method: "PATCH", body: { read_at: new Date().toISOString() }, prefer: "return=minimal" }
+  );
+  return { success: true };
+};
+
+// --------------------------------------------------------- notifications ----
+
+const toNotification = (row) => ({
+  id: row.id,
+  kind: row.kind,
+  title: row.title,
+  body: row.body || "",
+  link: row.link || null,
+  read: Boolean(row.read_at),
+  at: row.created_at,
+  actor: row.actor
+    ? { id: row.actor.id, name: row.actor.name, image: profileImage(row.actor) }
+    : null,
+});
+
+const listNotifications = async () => {
+  const profile = await currentProfile({ create: true });
+  const { data } = await rest(
+    `notifications?user_id=eq.${profile.id}&select=id,kind,title,body,link,read_at,created_at,actor:profiles!notifications_actor_id_fkey(id,name,image,image_key)&order=created_at.desc&limit=30`
+  );
+  const { data: unreadRows } = await rest(
+    `notifications?user_id=eq.${profile.id}&read_at=is.null&select=id`
+  );
+  return {
+    data: (data || []).map(toNotification),
+    unread: (unreadRows || []).length,
+  };
+};
+
+const readAllNotifications = async () => {
+  const profile = await currentProfile({ create: true });
+  await rest(
+    `notifications?user_id=eq.${profile.id}&read_at=is.null`,
+    {
+      method: "PATCH",
+      body: { read_at: new Date().toISOString() },
+      prefer: "return=minimal",
+    }
+  );
+  return { success: true };
+};
+
+const readNotification = async (id) => {
+  const profile = await currentProfile({ create: true });
+  await rest(
+    `notifications?id=eq.${encodeURIComponent(id)}&user_id=eq.${profile.id}`,
+    {
+      method: "PATCH",
+      body: { read_at: new Date().toISOString() },
+      prefer: "return=minimal",
+    }
+  );
+  return { success: true };
+};
+
+// --------------------------------------------------------------- reads -----
+
+const answer = async (endpoint, init = {}) => {
+  const [path, queryString] = endpoint.split("?");
+  const query = new URLSearchParams(queryString || "");
+  const method = String(init.method || "GET").toUpperCase();
+
+  // ---- sign-in / account ----
+  if (path === "users/login" && method === "POST") {
+    return signIn(parseBody(init.body));
+  }
+  if (path === "users/register" && method === "POST") {
+    return signUp(parseBody(init.body));
+  }
+  if (path === "users/update_details" && method !== "GET") {
+    return updateDetails(parseBody(init.body));
+  }
+  if (path === "users/update_img" && method !== "GET") {
+    return updateImage(parseBody(init.body));
+  }
+  if (path.startsWith("users/get_user_profile")) {
+    const id = path.split("/").pop();
+    const { data } = await rest(
+      `profiles?id=eq.${encodeURIComponent(id)}&select=*`
+    );
+    const row = Array.isArray(data) ? data[0] : null;
+    if (!row) return { data: null, payload: null, user: null };
+    const mine = await rest(
+      `products?user_id=eq.${encodeURIComponent(row.id)}&select=${PRODUCT_COLUMNS}&order=id`
+    );
+    const items = (mine.data || []).map(toListItem);
+    const profile = {
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      phone_number: row.phone_number,
+      image: row.image || null,
+      products: items,
+      items,
+    };
+    return { ...profile, data: profile, payload: profile, user: profile };
+  }
+
+  // ---- favourites ----
+  if (path === "favorites") {
+    if (method === "POST") return addFavorite(parseBody(init.body));
+    return listFavorites();
+  }
+  const favoriteMatch = path.match(/^favorites\/(\d+)/);
+  if (favoriteMatch && method !== "GET") {
+    return removeFavorite(favoriteMatch[1]);
+  }
+
+  // ---- notifications ----
+  if (path === "notifications") return listNotifications();
+  if (path === "notifications/read-all" && method === "POST") {
+    return readAllNotifications();
+  }
+  const notificationMatch = path.match(/^notifications\/(\d+)\/read$/);
+  if (notificationMatch && method === "POST") {
+    return readNotification(notificationMatch[1]);
+  }
+
+  // ---- chat ----
+  if (path === "conversations") {
+    if (method === "POST") return openConversation(parseBody(init.body));
+    return listConversations();
+  }
+  const chatMessages = path.match(/^conversations\/(\d+)\/messages$/);
+  if (chatMessages) {
+    if (method === "POST") {
+      return sendMessage(chatMessages[1], parseBody(init.body));
+    }
+    return listMessages(chatMessages[1]);
+  }
+  const chatRead = path.match(/^conversations\/(\d+)\/read$/);
+  if (chatRead && method === "POST") return markConversationRead(chatRead[1]);
+
+  // ---- posting a product ----
+  if ((path === "products/store" || path === "products") && method === "POST") {
+    return createProduct(parseBody(init.body));
+  }
+
+  // ---- a single product ----
+  const single = path.match(/^products\/(\d+)/);
+  if (single) {
+    if (method === "DELETE") return deleteProduct(single[1]);
+    const { data } = await rest(
+      `products?id=eq.${encodeURIComponent(single[1])}&select=${DETAIL_COLUMNS}`
+    );
+    const row = Array.isArray(data) ? data[0] : data;
+    return row ? toDetail(row) : { data: null };
+  }
+
+  // ---- product lists ----
+  if (path.includes("products")) {
+    if (path !== "products") {
+      // products/my-products and friends: the signed-in person's own.
+      const profile = await currentProfile({ create: true });
+      const { data } = await rest(
+        `products?user_id=eq.${encodeURIComponent(
+          profile.id
+        )}&select=${PRODUCT_COLUMNS}&order=id`
+      );
+      return listAnswer((data || []).map(toListItem));
+    }
+
+    const page = Math.max(1, Number(query.get("page") || 1));
+    const categoryId = query.get("category") || query.get("category_id");
+    const search = (
+      query.get("search") ||
+      query.get("q") ||
+      query.get("title") ||
+      ""
+    ).trim();
+
+    const filters = [];
+    if (categoryId) {
+      filters.push(`category_id=eq.${encodeURIComponent(categoryId)}`);
+    }
+    if (search) {
+      const term = encodeURIComponent(search);
+      filters.push(`or=(title.ilike.*${term}*,description.ilike.*${term}*)`);
+    }
+    // The offers page asks for listings that carry a discount.
+    if (query.get("discount") === "1" || query.get("offers") === "1") {
+      filters.push("discount=gt.0");
+    }
+
+    // The search suggestions ask for a handful, not a whole page.
+    const wanted = Number(query.get("limit") || 0);
+    const size = wanted > 0 ? Math.min(wanted, 50) : PAGE_SIZE;
+    const from = (page - 1) * size;
+    const { data, total } = await rest(
+      `products?select=${PRODUCT_COLUMNS}&order=created_at.desc,id.desc${filters
+        .map((filter) => `&${filter}`)
+        .join("")}&limit=${size}&offset=${from}`,
+      { prefer: "count=exact" }
+    );
+    const items = (data || []).map(toListItem);
+    const lastPage = Math.max(
+      1,
+      Math.ceil((total == null ? items.length : total) / size)
+    );
+    return listAnswer(items, lastPage);
+  }
+
+  if (path === "categories") {
+    const { data } = await rest(
+      "categories?select=id,title,image,image_key&order=id"
+    );
+    return {
+      data: (data || []).map((row) => ({
+        id: row.id,
+        title: row.title,
+        image: imageFor(row),
+      })),
+    };
+  }
+
+  if (path === "offers") {
+    const { data } = await rest(
+      "offers?select=id,title,image,image_key,discount&order=id"
+    );
+    return {
+      most_offers: (data || []).map((row) => ({
+        id: row.id,
+        title: row.title,
+        image: imageFor(row),
+        discount: row.discount,
+      })),
+    };
+  }
+
+  // Not one of ours. In Supabase mode the mock is off, so say so instead of
+  // leaving the page waiting on a host that is not there any more.
+  return { __unknown: true, message: `لا يوجد endpoint بالاسم ده: ${path}` };
+};
+
+const jsonResponse = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+export const installSupabaseBackend = () => {
+  if (!isSupabaseConfigured()) return false;
+  const previous = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const url = typeof input === "string" ? input : input && input.url;
+    if (!url || !url.startsWith(backend)) return previous(input, init);
+    const endpoint = url.slice(backend.length).replace(/^\//, "");
+    const method = String(init.method || "GET").toUpperCase();
+    try {
+      const payload = await answer(endpoint, { ...init, method });
+      if (payload && payload.__unknown) {
+        console.warn(`Chat Broker: ${payload.message}`);
+        return jsonResponse({ message: payload.message }, 404);
+      }
+      return jsonResponse(payload);
+    } catch (err) {
+      // A real product shows a real error. The pages already have error
+      // states for a failed request; nothing is faked over the top of it.
+      console.error(`Chat Broker: ${method} ${endpoint} failed.`, err);
+      return jsonResponse({ message: err.message || "حصل خطأ" }, err.status || 500);
+    }
+  };
+  return true;
+};
+
+if (isSupabaseConfigured()) {
+  window.__chatBrokerMode = "supabase";
+  console.info(
+    "%cChat Broker · SUPABASE MODE%c\nreads, writes and sign-in go to %s",
+    "background:#08324b;color:#fff;padding:2px 6px;border-radius:4px;font-weight:bold",
+    "color:#08324b",
+    SUPABASE_URL
+  );
+  installSupabaseBackend();
+}

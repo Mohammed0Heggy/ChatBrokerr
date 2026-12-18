@@ -1,0 +1,249 @@
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faLocationDot } from "@fortawesome/free-solid-svg-icons";
+import { faHeart } from "@fortawesome/free-solid-svg-icons";
+import { memo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { dealsOf } from "./Home/Badge";
+import {
+  deleteFavorite,
+  removeFromFavorites,
+} from "../store/favoritesSlice";
+
+const DEAL_LABELS = {
+  buy: "متاح للبيع",
+  rent: "متاح للإيجار",
+  swap: "متاح للاستبدال",
+};
+
+// Every style is inline on purpose: this card must look the same whatever else
+// is in the project's CSS, and it has to survive a file that was not replaced.
+const clamp = (lines) => ({
+  display: "-webkit-box",
+  WebkitLineClamp: lines,
+  WebkitBoxOrient: "vertical",
+  overflow: "hidden",
+  overflowWrap: "anywhere",
+  wordBreak: "break-word",
+});
+
+const FavoriteCard = ({ product }) => {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const authToken = useSelector((state) => state.auth.token);
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState("");
+
+  const deals = dealsOf(product);
+  const isRent = deals.includes("rent") && Number(product.duration) > 0;
+  const price = Number(product.amount ?? product.price ?? 0);
+
+  const handleRemove = (event) => {
+    event.stopPropagation();
+    if (removing) return;
+    setRemoving(true);
+    setError("");
+    dispatch(removeFromFavorites(product));
+    dispatch(deleteFavorite({ authToken, favoriteId: product.id }))
+      .unwrap()
+      .catch((err) => {
+        setError(err.message || "الحذف مش شغال");
+        setRemoving(false);
+      });
+  };
+
+  return (
+    <article
+      onClick={() => navigate(`/product/${product.productId ?? product.id}`)}
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "12px",
+        padding: "12px",
+        border: "1px solid #EADFD2",
+        borderRadius: "16px",
+        backgroundColor: "#fff",
+        cursor: "pointer",
+        boxSizing: "border-box",
+        width: "100%",
+        maxWidth: "100%",
+      }}
+    >
+      <img
+        src={product.image}
+        alt={product.title}
+        style={{
+          width: "clamp(96px, 26vw, 150px)",
+          height: "clamp(96px, 26vw, 150px)",
+          borderRadius: "12px",
+          objectFit: "cover",
+          flexShrink: 0,
+        }}
+      />
+
+      <div
+        style={{
+          flex: "1 1 220px",
+          minWidth: 0,
+          maxWidth: "100%",
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: "8px",
+          }}
+        >
+          <h6
+            style={{
+              ...clamp(2),
+              margin: 0,
+              fontSize: "1rem",
+              fontWeight: 600,
+              color: "var(--main-color)",
+              minWidth: 0,
+            }}
+          >
+            {product.title}
+          </h6>
+          <button
+            type="button"
+            onClick={handleRemove}
+            title="إزالة من المفضلة"
+            style={{
+              width: "32px",
+              height: "32px",
+              minWidth: "32px",
+              border: 0,
+              borderRadius: "50%",
+              backgroundColor: "#FFF1E1",
+              color: "#E0245E",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <FontAwesomeIcon icon={faHeart} />
+          </button>
+        </div>
+
+        {product.desc && (
+          <p
+            style={{
+              ...clamp(2),
+              margin: "4px 0 6px",
+              fontSize: "0.85rem",
+              fontWeight: 600,
+              color: "var(--address-color)",
+            }}
+          >
+            {product.desc}
+          </p>
+        )}
+
+        {product.city && (
+          <p
+            style={{
+              margin: "0 0 6px",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              color: "var(--address-color)",
+            }}
+          >
+            <FontAwesomeIcon style={{ marginLeft: "4px" }} icon={faLocationDot} />
+            {product.city}
+          </p>
+        )}
+
+        <div
+          style={{
+            marginTop: "auto",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "8px",
+            flexWrap: "wrap",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              flexWrap: "wrap",
+            }}
+          >
+            <span
+              style={{
+                fontSize: "1rem",
+                fontWeight: 700,
+                color: "var(--main-color)",
+              }}
+            >
+              {price.toLocaleString("en-US")} جنيه
+            </span>
+            {isRent && (
+              <span
+                style={{
+                  fontSize: "0.8rem",
+                  fontWeight: 600,
+                  color: "var(--address-color)",
+                }}
+              >
+                لمدة {product.duration} {product.enum_durations}
+              </span>
+            )}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              flexWrap: "wrap",
+            }}
+          >
+            {deals.map((deal) => (
+              <span
+                key={deal}
+                style={{
+                  display: "inline-block",
+                  padding: "2px 10px",
+                  borderRadius: "999px",
+                  fontSize: "0.75rem",
+                  fontWeight: 700,
+                  lineHeight: 1.6,
+                  whiteSpace: "nowrap",
+                  backgroundColor:
+                    deal === "buy" ? "var(--main-color)" : "#FFF1E1",
+                  color: deal === "buy" ? "#fff" : "var(--main-color)",
+                }}
+              >
+                {DEAL_LABELS[deal]}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {error && (
+          <p
+            style={{
+              margin: "6px 0 0",
+              fontSize: "0.75rem",
+              fontWeight: 600,
+              color: "#d00",
+            }}
+          >
+            {error}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+};
+
+export default memo(FavoriteCard);

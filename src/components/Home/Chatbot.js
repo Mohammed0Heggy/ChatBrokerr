@@ -1,0 +1,240 @@
+import classes from "./Chatbot.module.css";
+import RobotIcon from "../../Icons/RobotIcon";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faClose, faPaperPlane } from "@fortawesome/free-solid-svg-icons";
+import { useEffect, useRef, useState } from "react";
+import ProductItem from "./ProductItem";
+import {
+  createSession,
+  greeting,
+  handleMessage,
+  loadCatalog,
+  loadErrorMessage,
+} from "../../utils/product-finder";
+
+let messageCounter = 0;
+const nextId = () => (messageCounter += 1);
+
+const toMessage = (reply) => ({
+  id: nextId(),
+  from: "bot",
+  text: reply.text,
+  chips: reply.chips || [],
+  results: reply.results || [],
+});
+
+const Chatbot = () => {
+  const [isChatting, setIsChatting] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  // The rule-based answer is instant; the optional model is not, so the box
+  // says it is thinking instead of looking frozen.
+  const [thinking, setThinking] = useState(false);
+  const chatRef = useRef();
+  const chatButtonRef = useRef();
+  const listRef = useRef();
+  const sessionRef = useRef(createSession());
+  const catalogRef = useRef(null);
+  const startedRef = useRef(false);
+  const sendingRef = useRef(false);
+  const scrollTargetRef = useRef("bottom");
+
+  const toggleChatHandler = () => {
+    if (isChatting) {
+      chatRef.current.classList.add(classes.hide);
+      chatButtonRef.current.classList.remove(classes.active);
+      let timeout;
+      timeout = setTimeout(() => {
+        setIsChatting(false);
+        clearTimeout(timeout);
+      }, 100);
+    } else {
+      chatButtonRef.current.classList.add(classes.active);
+      setIsChatting(true);
+    }
+  };
+
+  // Load the app's own products the first time the box is opened.
+  useEffect(() => {
+    if (!isChatting || startedRef.current) return;
+    startedRef.current = true;
+    setLoading(true);
+    loadCatalog()
+      .then((catalog) => {
+        catalogRef.current = catalog;
+        setMessages([toMessage(greeting(catalog))]);
+      })
+      .catch(() => {
+        setMessages([toMessage(loadErrorMessage())]);
+      })
+      .finally(() => setLoading(false));
+  }, [isChatting]);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    // After a batch of results, bring the first card into view instead of
+    // jumping to the bottom of a long list.
+    if (scrollTargetRef.current === "results") {
+      const rows = list.querySelectorAll('[data-results="true"]');
+      const target = rows[rows.length - 1];
+      scrollTargetRef.current = "bottom";
+      if (target) {
+        list.scrollTop +=
+          target.getBoundingClientRect().top - list.getBoundingClientRect().top - 6;
+        return;
+      }
+    }
+    list.scrollTop = list.scrollHeight;
+  }, [messages, loading]);
+
+  const send = async (value) => {
+    const text = String(value ?? input).trim();
+    if (!text || !catalogRef.current || sendingRef.current) return;
+    sendingRef.current = true;
+    setInput("");
+    setMessages((prev) => [
+      ...prev,
+      { id: nextId(), from: "user", text, chips: [], results: [] },
+    ]);
+    setThinking(true);
+    try {
+      const { session, replies } = await handleMessage(
+        sessionRef.current,
+        text,
+        catalogRef.current
+      );
+      sessionRef.current = session;
+      if (replies.some((reply) => reply.results && reply.results.length)) {
+        scrollTargetRef.current = "results";
+      }
+      setMessages((prev) => [...prev, ...replies.map(toMessage)]);
+    } catch (err) {
+      // handleMessage already falls back to the rule-based answer; this is the
+      // last resort so a broken turn never leaves the box silent.
+      setMessages((prev) => [
+        ...prev,
+        toMessage({ text: "حصلت مشكلة مؤقتة، جرّب تاني." }),
+      ]);
+    } finally {
+      setThinking(false);
+      sendingRef.current = false;
+    }
+  };
+
+  const submitHandler = (e) => {
+    e.preventDefault();
+    send();
+  };
+
+  return (
+    <div className={`position-sticky mx-sm-5 mx-3 ${classes.chatbot}`}>
+      {isChatting && (
+        <div
+          ref={chatRef}
+          className={`position-absolute start-0 mb-3 ms-sm-3 bg-white p-3 rounded-3 ${classes.box}`}
+        >
+          <button
+            onClick={toggleChatHandler}
+            className="position-absolute start-100 top-0 translate-middle bg-white border-0 rounded-circle"
+          >
+            <FontAwesomeIcon icon={faClose} />
+          </button>
+          <div className="d-flex justify-content-center align-items-center flex-column">
+            {messages.length <= 1 && !loading && (
+              <img src={require("../../assets/Chatbot.png")} alt="Robot" />
+            )}
+            <div className="d-flex gap-2 align-items-end my-2">
+              <div className={`rounded-circle d-block ${classes.bullet}`}></div>
+              <p className="mb-0">مساعد Chat Broker</p>
+            </div>
+            <div ref={listRef} className={`w-100 ${classes.messages}`}>
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  data-results={message.results.length > 0 ? "true" : "false"}
+                  className={`${classes.row} ${
+                    message.from === "user" ? classes.user : classes.bot
+                  }`}
+                >
+                  <div
+                    className={`${classes.bubble} ${
+                      message.from === "user"
+                        ? classes.userBubble
+                        : classes.botBubble
+                    }`}
+                  >
+                    {message.text}
+                  </div>
+                  {message.chips.length > 0 && (
+                    <div className={classes.chips}>
+                      {message.chips.map((chip) => (
+                        <button
+                          type="button"
+                          key={chip}
+                          className={classes.chip}
+                          onClick={() => send(chip)}
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {message.results.length > 0 && (
+                    <div className={classes.results}>
+                      {message.results.map(({ product, reason }) => (
+                        <div
+                          className={classes.result}
+                          key={product.productId ?? product.id ?? product.title}
+                        >
+                          <ProductItem minWidth="150px" product={product} />
+                          {reason && (
+                            <p className={`mb-0 ${classes.reason}`}>{reason}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+              {loading && (
+                <p className={`mb-0 ${classes.loading}`}>بيدور على المنتجات...</p>
+              )}
+              {thinking && (
+                <p className={`mb-0 ${classes.thinking}`}>بيفكر...</p>
+              )}
+            </div>
+            <form
+              onSubmit={submitHandler}
+              className={`d-flex border rounded-pill px-2 overflow-hidden mt-2 ${classes.form}`}
+            >
+              <input
+                type="text"
+                className="flex-grow-1 p-2 border-0 outline-none"
+                placeholder="اكتب اللي بتدور عليه"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+              />
+              <button
+                type="submit"
+                className={`bg-transparent border-0 p-2 ${classes.send}`}
+              >
+                <FontAwesomeIcon icon={faPaperPlane} />
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+      <button
+        ref={chatButtonRef}
+        onClick={toggleChatHandler}
+        className={`position-absolute start-0 rounded-circle border-0`}
+      >
+        <RobotIcon />
+      </button>
+    </div>
+  );
+};
+
+export default Chatbot;
