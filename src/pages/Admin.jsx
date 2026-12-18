@@ -152,7 +152,7 @@ const Admin = () => {
                   </p>
                   {report.product ? (
                     <Link
-                      to={`/product/${report.product.id}`}
+                      to={`/admin/product/${report.product.id}`}
                       className="text-decoration-none fw-semibold"
                       style={{ fontSize: "0.9rem" }}
                     >

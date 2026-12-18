@@ -12,6 +12,7 @@ import SingleCategory from "./pages/SingleCategory";
 import Favorites from "./pages/Favorites";
 import Cart from "./pages/Cart";
 import Admin from "./pages/Admin";
+import AdminProduct from "./pages/AdminProduct";
 import SingleProduct from "./pages/SingleProduct";
 import Auth from "./components/Auth/Auth";
 import NewProduct from "./pages/NewProduct";
@@ -21,6 +22,8 @@ import { getCookie } from "./utils/general";
 import { authenticateUser } from "./store/auth-slice";
 import Chat from "./pages/Chat";
 import Search from "./pages/Search";
+import NotFound from "./pages/NotFound";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 export const backend = "https://chat-broker-api.azurewebsites.net/api/v1";
 
@@ -178,6 +181,7 @@ function App() {
         <Auth closing={authClosing} onClick={closeAuthHandler} />
       )}
       {screenSize < 768 ? <MobileHeader /> : <Header />}
+      <ErrorBoundary>
       <Routes>
         <Route path="/" element={<Home />} />
         {authedUser && (
@@ -187,6 +191,7 @@ function App() {
             <Route path="/favorites" element={<Favorites />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/admin/product/:id" element={<AdminProduct />} />
             <Route path="/new-product" element={<NewProduct />} />
           </>
         )}
@@ -194,15 +199,9 @@ function App() {
         <Route path="/search" element={<Search />} />
         <Route path="/product/:productId" element={<SingleProduct />} />
         <Route path="/category/:categoryId" element={<SingleCategory />} />
-        <Route
-          path="/*"
-          element={
-            <main>
-              <h2 className="text-center my-3">Page not found</h2>
-            </main>
-          }
-        />
+        <Route path="/*" element={<NotFound />} />
       </Routes>
+      </ErrorBoundary>
       <Footer />
     </div>
   );

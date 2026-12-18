@@ -279,3 +279,241 @@ create policy "blocked cannot report" on public.reports
 drop policy if exists "blocked cannot review" on public.reviews;
 create policy "blocked cannot review" on public.reviews
   as restrictive for insert with check (not public.is_blocked());
+
+-- ------------------------------------------- admin reads the conversations ----
+-- Buyers and sellers see their own chat; admins can read any of them.
+
+drop policy if exists "admin reads conversations" on public.conversations;
+create policy "admin reads conversations" on public.conversations
+  for select using (public.is_admin());
+
+drop policy if exists "admin reads messages" on public.messages;
+create policy "admin reads messages" on public.messages
+  for select using (public.is_admin());
+
+-- ------------------------------------------------------- dashboard access ----
+-- A second flag, separate from is_admin: who is allowed to open the dashboard.
+
+alter table public.profiles add column if not exists can_view_dashboard boolean not null default false;
+
+create or replace function public.can_view_dashboard()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select p.can_view_dashboard from public.profiles p where p.auth_id = auth.uid()),
+    false
+  );
+$$;
+
+create or replace function public.guard_can_view_dashboard()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.can_view_dashboard is distinct from old.can_view_dashboard then
+    if auth.role() in ('anon', 'authenticated')
+       and not coalesce(
+         (select p.is_admin from public.profiles p where p.auth_id = auth.uid()),
+         false
+       ) then
+      new.can_view_dashboard := old.can_view_dashboard;
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists profiles_guard_dashboard on public.profiles;
+create trigger profiles_guard_dashboard
+  before update on public.profiles
+  for each row execute function public.guard_can_view_dashboard();
+
+-- ------------------------------------------------------- product statistics ----
+-- One call per product, admin only, so the page never has to fire ten counts.
+
+create or replace function public.product_stats(p_id bigint)
+returns json
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  result json;
+  cat bigint;
+  seller bigint;
+begin
+  if not public.is_admin() then
+    raise exception 'forbidden';
+  end if;
+
+  select p.category_id, p.user_id into cat, seller from public.products p where p.id = p_id;
+
+  select json_build_object(
+    'conversations', (select count(*) from public.conversations c where c.product_id = p_id),
+    'messages', (
+      select count(*) from public.messages m
+      join public.conversations c on c.id = m.conversation_id
+      where c.product_id = p_id
+    ),
+    'favorites', (select count(*) from public.favorites f where f.product_id = p_id),
+    'reports', (select count(*) from public.reports r where r.product_id = p_id),
+    'reviews', (select count(*) from public.reviews rv where rv.product_id = p_id),
+    'avg_rate', (
+      select coalesce(round(avg(rv.rate)::numeric, 2), 0)
+      from public.reviews rv where rv.product_id = p_id
+    ),
+    'category_avg_price', (
+      select coalesce(round(avg(p.price)::numeric, 0), 0)
+      from public.products p where p.category_id = cat
+    ),
+    'days_listed', (
+      select greatest(0, extract(day from now() - p.created_at)::int)
+      from public.products p where p.id = p_id
+    ),
+    'seller_listings', (
+      select count(*) from public.products p where p.user_id = seller
+    ),
+    'monthly', (
+      select coalesce(json_agg(row_to_json(t) order by t.month), '[]'::json)
+      from (
+        select
+          to_char(m.month, 'YYYY-MM') as month,
+          (select count(*) from public.conversations c
+             where c.product_id = p_id
+               and date_trunc('month', c.created_at) = m.month) as chats,
+          (select count(*) from public.messages msg
+             join public.conversations c2 on c2.id = msg.conversation_id
+             where c2.product_id = p_id
+               and date_trunc('month', msg.created_at) = m.month) as messages
+        from (
+          select generate_series(
+            date_trunc('month', now()) - interval '5 months',
+            date_trunc('month', now()),
+            interval '1 month'
+          ) as month
+        ) m
+      ) t
+    ),
+    'top_category', (
+      select coalesce(json_agg(row_to_json(tc)), '[]'::json)
+      from (
+        select p.id, p.title, count(f.id) as favorites
+        from public.products p
+        left join public.favorites f on f.product_id = p.id
+        where p.category_id = cat and p.id <> p_id
+        group by p.id, p.title
+        order by count(f.id) desc, p.created_at desc
+        limit 5
+      ) tc
+    ),
+    'recent_reviews', (
+      select coalesce(json_agg(row_to_json(rv)), '[]'::json)
+      from (
+        select r.author_name, r.rate, r.title, r.description, r.created_at
+        from public.reviews r
+        where r.product_id = p_id
+        order by r.created_at desc
+        limit 5
+      ) rv
+    )
+  ) into result;
+
+  return result;
+end $$;
+
+-- ------------------------------------------------------------- storage ----
+-- The three buckets stay public for reading (the app shows images by URL), but
+-- nobody can overwrite or delete a file they did not upload, and only signed-in
+-- people can upload at all. Set the size and type limits per bucket in
+-- Storage → Settings: avatars 2 MB, products 5 MB, chat 10 MB.
+
+drop policy if exists "anyone reads files" on storage.objects;
+create policy "anyone reads files" on storage.objects
+  for select
+  using (bucket_id in ('avatars', 'products', 'chat'));
+
+drop policy if exists "signed in uploads files" on storage.objects;
+create policy "signed in uploads files" on storage.objects
+  for insert to authenticated
+  with check (bucket_id in ('avatars', 'products', 'chat'));
+
+drop policy if exists "owners update their files" on storage.objects;
+create policy "owners update their files" on storage.objects
+  for update to authenticated
+  using (bucket_id in ('avatars', 'products', 'chat') and owner = auth.uid());
+
+drop policy if exists "owners delete their files" on storage.objects;
+create policy "owners delete their files" on storage.objects
+  for delete to authenticated
+  using (bucket_id in ('avatars', 'products', 'chat') and owner = auth.uid());
+
+-- --------------------------------------------------------- rate limiting ----
+-- Cheap guards so one account cannot flood the site. They raise a readable
+-- error, which the app shows as a normal message.
+
+create or replace function public.limit_products()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (select count(*) from public.products
+      where user_id = new.user_id and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'حد أقصى ١٠ إعلانات في الساعة. استنى شوية وجرّب تاني.';
+  end if;
+  if (select count(*) from public.products
+      where user_id = new.user_id and created_at > now() - interval '1 day') >= 30 then
+    raise exception 'وصلت لحد ٣٠ إعلان في اليوم. جرّب بكرة.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists products_rate_limit on public.products;
+create trigger products_rate_limit
+  before insert on public.products
+  for each row execute function public.limit_products();
+
+create or replace function public.limit_messages()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (select count(*) from public.messages
+      where sender_id = new.sender_id and created_at > now() - interval '1 minute') >= 20 then
+    raise exception 'بعثت رسائل كتير في وقت قصير. استنى دقيقة.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists messages_rate_limit on public.messages;
+create trigger messages_rate_limit
+  before insert on public.messages
+  for each row execute function public.limit_messages();
+
+create or replace function public.limit_reports()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (select count(*) from public.reports
+      where reporter_id = new.reporter_id and created_at > now() - interval '1 hour') >= 5 then
+    raise exception 'بلاغات كتير في وقت قصير. استنى شوية.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists reports_rate_limit on public.reports;
+create trigger reports_rate_limit
+  before insert on public.reports
+  for each row execute function public.limit_reports();

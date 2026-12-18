@@ -300,7 +300,7 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
   const found = await rest(
     `profiles?auth_id=eq.${encodeURIComponent(
       user.id
-    )}&select=id,name,email,phone_number,image,image_key,is_admin,is_blocked`
+    )}&select=id,name,email,phone_number,image,image_key,is_admin,is_blocked,can_view_dashboard`
   );
   let row = (found.data || [])[0];
 
@@ -332,6 +332,7 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
     image: row.image || null,
     isAdmin: Boolean(row.is_admin),
     isBlocked: Boolean(row.is_blocked),
+    canViewDashboard: Boolean(row.can_view_dashboard),
   };
   cachedAuthId = user.id;
   cachedProfile = { authId: user.id, profile };
@@ -513,6 +514,7 @@ const signIn = async (body) => {
       image: profile.image,
       isAdmin: Boolean(profile.isAdmin),
       isBlocked: Boolean(profile.isBlocked),
+      canViewDashboard: Boolean(profile.canViewDashboard),
     },
   };
 };
@@ -1175,6 +1177,64 @@ const setBlocked = async (profileId, blocked) => {
   };
 };
 
+// ------------------------------------------------- admin: one product ------
+
+const adminProductStats = async (productId) => {
+  await requireAdmin();
+  const id = Number(productId);
+  if (!id) throw new BackendError("مفيش منتج في الطلب", 400);
+  const { data } = await rest("rpc/product_stats", {
+    method: "POST",
+    body: { p_id: id },
+  });
+  return { data: data || null };
+};
+
+const adminProductChats = async (productId) => {
+  await requireAdmin();
+  const id = Number(productId);
+  if (!id) throw new BackendError("مفيش منتج في الطلب", 400);
+  const { data } = await rest(
+    `conversations?product_id=eq.${id}&select=id,created_at,last_message_at,` +
+      "buyer:profiles!conversations_buyer_fk(id,name,image,image_key)," +
+      "seller:profiles!conversations_seller_fk(id,name,image,image_key)," +
+      "messages(count)&order=last_message_at.desc&limit=100"
+  );
+  return {
+    data: (data || []).map((row) => ({
+      id: row.id,
+      at: row.created_at,
+      lastAt: row.last_message_at,
+      buyer: row.buyer ? personOf(row.buyer) : null,
+      seller: row.seller ? personOf(row.seller) : null,
+      count: Array.isArray(row.messages) && row.messages[0]
+        ? Number(row.messages[0].count) || 0
+        : 0,
+    })),
+  };
+};
+
+const adminChatMessages = async (conversationId) => {
+  await requireAdmin();
+  const id = Number(conversationId);
+  if (!id) throw new BackendError("مفيش محادثة في الطلب", 400);
+  const { data } = await rest(
+    `messages?conversation_id=eq.${id}&select=id,body,kind,media_url,created_at,` +
+      "sender:profiles!messages_sender_id_fkey(id,name,image,image_key)" +
+      "&order=created_at.asc&limit=500"
+  );
+  return {
+    data: (data || []).map((row) => ({
+      id: row.id,
+      body: row.body || "",
+      kind: row.kind || "text",
+      mediaUrl: row.media_url || null,
+      at: row.created_at,
+      sender: row.sender ? personOf(row.sender) : null,
+    })),
+  };
+};
+
 // --------------------------------------------------------------- reads -----
 
 const answer = async (endpoint, init = {}) => {
@@ -1270,6 +1330,18 @@ const answer = async (endpoint, init = {}) => {
   const closeMatch = path.match(/^admin\/reports\/(\d+)\/close$/);
   if (closeMatch && method === "POST") {
     return closeReport(closeMatch[1]);
+  }
+  const statsMatch = path.match(/^admin\/products\/(\d+)\/stats$/);
+  if (statsMatch && method === "GET") {
+    return adminProductStats(statsMatch[1]);
+  }
+  const chatsMatch = path.match(/^admin\/products\/(\d+)\/chats$/);
+  if (chatsMatch && method === "GET") {
+    return adminProductChats(chatsMatch[1]);
+  }
+  const adminChatMatch = path.match(/^admin\/chats\/(\d+)\/messages$/);
+  if (adminChatMatch && method === "GET") {
+    return adminChatMessages(adminChatMatch[1]);
   }
   const blockMatch = path.match(/^admin\/users\/(\d+)\/(block|unblock)$/);
   if (blockMatch && method === "POST") {

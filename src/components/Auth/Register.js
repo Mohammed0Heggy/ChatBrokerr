@@ -53,7 +53,19 @@ const Register = ({ setAlert }) => {
         });
         if (!res.ok) throw new Error();
         const data = await res.json();
-        console.log(data);
+        // With email confirmation on, there is no session yet: stay on the page
+        // and tell them to open the mail instead of sending them to a login
+        // that cannot work until they confirm.
+        if (!data.token) {
+          setAlert({
+            error: false,
+            message:
+              data.message ||
+              "تم إنشاء الحساب. افتح رسالة التأكيد اللي وصلك على البريد الأول.",
+          });
+          setLoading(false);
+          return;
+        }
         navigate("?auth=login");
       } catch (err) {
         console.log(err);

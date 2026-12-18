@@ -218,6 +218,16 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   <FontAwesomeIcon className="ms-2" icon={faRectangleList} />
                   التفاصيل
                 </span>
+                {authedUser && authedUser.isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/admin/product/${productId}`)}
+                    className="border-0 rounded-pill py-1 px-3 fw-semibold"
+                    style={{ backgroundColor: "#4a2c2a", color: "#fff" }}
+                  >
+                    محادثات وإحصائيات
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={(e) => {
