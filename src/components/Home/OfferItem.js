@@ -1,7 +1,9 @@
 import { memo } from "react";
 import classes from "./OfferItem.module.css";
 import { Link } from "react-router-dom";
+import { useI18n } from "../../i18n";
 const OfferItem = (props) => {
+  const { t } = useI18n();
   return (
     <Link
       to={`/product/${props.id}`}
@@ -16,7 +18,7 @@ const OfferItem = (props) => {
       </div>
       <div className="p-2 text-center">
         <h5 className="fs-6 text-black mb-0 mt-2 fw-bold">
-          خصم {props.discount}%
+          {t("خصم {percent}%", { percent: props.discount })}
         </h5>
         <p className={`mb-1 ${classes.class}`}>{props.title}</p>
       </div>

@@ -11,6 +11,7 @@ import {
   loadCatalog,
   loadErrorMessage,
 } from "../../utils/product-finder";
+import { useI18n } from "../../i18n";
 
 let messageCounter = 0;
 const nextId = () => (messageCounter += 1);
@@ -24,6 +25,7 @@ const toMessage = (reply) => ({
 });
 
 const Chatbot = () => {
+  const { t, lang } = useI18n();
   const [isChatting, setIsChatting] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -63,13 +65,13 @@ const Chatbot = () => {
     loadCatalog()
       .then((catalog) => {
         catalogRef.current = catalog;
-        setMessages([toMessage(greeting(catalog))]);
+        setMessages([toMessage(greeting(catalog, lang))]);
       })
       .catch(() => {
-        setMessages([toMessage(loadErrorMessage())]);
+        setMessages([toMessage(loadErrorMessage(lang))]);
       })
       .finally(() => setLoading(false));
-  }, [isChatting]);
+  }, [isChatting, lang]);
 
   useEffect(() => {
     const list = listRef.current;
@@ -115,7 +117,7 @@ const Chatbot = () => {
       // last resort so a broken turn never leaves the box silent.
       setMessages((prev) => [
         ...prev,
-        toMessage({ text: "حصلت مشكلة مؤقتة، جرّب تاني." }),
+        toMessage({ text: t("حصلت مشكلة مؤقتة، جرّب تاني.") }),
       ]);
     } finally {
       setThinking(false);
@@ -147,7 +149,7 @@ const Chatbot = () => {
             )}
             <div className="d-flex gap-2 align-items-end my-2">
               <div className={`rounded-circle d-block ${classes.bullet}`}></div>
-              <p className="mb-0">مساعد Chat Broker</p>
+              <p className="mb-0">{t("مساعد Chat Broker")}</p>
             </div>
             <div ref={listRef} className={`w-100 ${classes.messages}`}>
               {messages.map((message) => (
@@ -199,10 +201,12 @@ const Chatbot = () => {
                 </div>
               ))}
               {loading && (
-                <p className={`mb-0 ${classes.loading}`}>بيدور على المنتجات...</p>
+                <p className={`mb-0 ${classes.loading}`}>
+                  {t("بيدور على المنتجات...")}
+                </p>
               )}
               {thinking && (
-                <p className={`mb-0 ${classes.thinking}`}>بيفكر...</p>
+                <p className={`mb-0 ${classes.thinking}`}>{t("بيفكر...")}</p>
               )}
             </div>
             <form
@@ -212,7 +216,7 @@ const Chatbot = () => {
               <input
                 type="text"
                 className="flex-grow-1 p-2 border-0 outline-none"
-                placeholder="اكتب اللي بتدور عليه"
+                placeholder={t("اكتب اللي بتدور عليه")}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
               />
@@ -229,7 +233,16 @@ const Chatbot = () => {
       <button
         ref={chatButtonRef}
         onClick={toggleChatHandler}
-        className={`position-absolute start-0 rounded-circle border-0`}
+        className={`chatbot-launcher rounded-circle border-0`}
+        style={{
+          position: "fixed",
+          bottom: "1rem",
+          left: "1rem",
+          right: "auto",
+          top: "auto",
+          zIndex: 1040,
+          lineHeight: 0,
+        }}
       >
         <RobotIcon />
       </button>

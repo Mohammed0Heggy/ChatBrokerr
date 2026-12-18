@@ -8,8 +8,10 @@ import { backend } from "../App";
 import { useParams } from "react-router";
 import Spinner from "../UI/Spinner";
 import { Link } from "react-router-dom";
+import { useI18n } from "../i18n";
 
 const SingleProduct = () => {
+  const { t } = useI18n();
   const [product, setProduct] = useState(null);
   const { productId } = useParams();
   const [loading, setLoading] = useState(true);
@@ -85,12 +87,12 @@ const SingleProduct = () => {
             style={{ border: "1px solid #707070" }}
             className="rounded-3 p-2"
           >
-            <h5 className="text-main text-center">للمزيد من البيانات</h5>
+            <h5 className="text-main text-center">{t("للمزيد من البيانات")}</h5>
             <p
               className="text-sec text-center fw-semibold"
               style={{ fontSize: "0.8rem" }}
             >
-              تواصل مع البائع
+              {t("تواصل مع البائع")}
             </p>
             <div
               style={{ height: "100px", border: "1px solid #707070" }}
@@ -126,7 +128,7 @@ const SingleProduct = () => {
                 className="text-white text-decoration-none bg-sec border-0 text-nowrap rounded-2 px-2 py-1 position-absolute start-50 top-100 translate-middle"
               >
                 <FontAwesomeIcon icon={faComments} className="ms-1" />
-                تواصل معي
+                {t("تواصل معي")}
               </Link>
             </div>
           </div>

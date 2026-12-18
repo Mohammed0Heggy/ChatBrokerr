@@ -4,6 +4,7 @@ import { memo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchProducts } from "../../store/products-slice";
 import CardSkeleton from "../Skeleton/CardSkeleton";
+import { useI18n } from "../../i18n";
 
 const mySkeleton = (
   <div className="d-flex gap-4 my-4 flex-wrap">
@@ -14,6 +15,7 @@ const mySkeleton = (
 );
 
 const Recommends = () => {
+  const { t } = useI18n();
   const { products, error, lastPage, page, loading } = useSelector(
     (state) => state.products
   );
@@ -25,7 +27,7 @@ const Recommends = () => {
 
   return (
     <Container className="my-5">
-      <h4 className="mb-4">منتجات قد تعجبك</h4>
+      <h4 className="mb-4">{t("منتجات قد تعجبك")}</h4>
       {error ? (
         <p className="flex-grow-1 text-center fw-semibold my-2">{error}</p>
       ) : products ? (
@@ -52,7 +54,7 @@ const Recommends = () => {
                   backgroundColor: "#D9D9D9",
                 }}
               >
-                مشاهدة المزيد
+                {t("مشاهدة المزيد")}
               </button>
             ))}
         </>

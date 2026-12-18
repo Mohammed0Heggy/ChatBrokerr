@@ -2,10 +2,12 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCartPlus, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../../store/cartSlice";
+import { useI18n } from "../../i18n";
 
 // One button for the product card and the product page. Clicking it again
 // adds one more of the same product; the label says what will happen.
 const AddToCartButton = ({ product, className = "", label, compact }) => {
+  const { t } = useI18n();
   const dispatch = useDispatch();
   const id = String(product?.productId ?? product?.id ?? "");
   const quantity = useSelector(
@@ -21,7 +23,10 @@ const AddToCartButton = ({ product, className = "", label, compact }) => {
   };
 
   const text =
-    label || (quantity ? `في العربة (${quantity})` : "أضف إلى العربة");
+    label ||
+    (quantity
+      ? t("في العربة ({count})", { count: quantity })
+      : t("أضف إلى العربة"));
 
   if (compact) {
     return (

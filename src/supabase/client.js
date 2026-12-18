@@ -227,6 +227,9 @@ const rest = async (path, { method = "GET", body, prefer } = {}) => {
       } else if (parsed && parsed.code === "23514") {
         hint =
           "القيمة دي مش مسموحة في قاعدة البيانات. شغّل ملف supabase/deal-multi.sql في الـSQL Editor.";
+      } else if (parsed && parsed.code === "P0001" && parsed.message) {
+        // A rule from guard_message_change(): show its sentence as it is.
+        hint = parsed.message;
       }
     } catch (err) {
       // Not JSON: the raw text below is the best description we have.
@@ -772,6 +775,26 @@ const removeFavorite = async (productId) => {
 
 // ---------------------------------------------------------------- chat ----
 
+// التعديل والحذف وعلامة التوصيل محتاجين ٣ أعمدة جديدة في public.messages
+// (supabase/chat-message-tools.sql). لو الملف ده لسه ما اتشغّلش، الشات بيفتح
+// عادي من غير الأدوات دي بدل ما يقف.
+const MESSAGE_COLUMNS =
+  "id,body,kind,media_url,sender_id,created_at,read_at,delivered_at,edited_at,deleted_at";
+const LEGACY_MESSAGE_COLUMNS =
+  "id,body,kind,media_url,sender_id,created_at,read_at";
+
+let messageTools = null;
+const hasMessageTools = async () => {
+  if (messageTools !== null) return messageTools;
+  try {
+    await rest("messages?select=delivered_at&limit=1");
+    messageTools = true;
+  } catch (err) {
+    messageTools = false;
+  }
+  return messageTools;
+};
+
 const CONVERSATION_SELECT = [
   "id",
   "product_id",
@@ -800,7 +823,11 @@ const toConversation = (row, meId, last, unread) => {
       : null,
     other: personOf(iAmBuyer ? row.seller : row.buyer),
     lastMessage: last
-      ? { text: last.body, at: last.created_at, mine: String(last.sender_id) === String(meId) }
+      ? {
+          text: last.deleted_at ? "اتحذفت الرسالة" : last.body,
+          at: last.created_at,
+          mine: String(last.sender_id) === String(meId),
+        }
       : null,
     unread: unread || 0,
     lastMessageAt: row.last_message_at,
@@ -809,6 +836,7 @@ const toConversation = (row, meId, last, unread) => {
 
 const listConversations = async () => {
   const profile = await currentProfile({ create: true });
+  const tools = await hasMessageTools();
   const { data } = await rest(
     `conversations?or=(buyer_id.eq.${profile.id},seller_id.eq.${profile.id})&select=${CONVERSATION_SELECT}&order=last_message_at.desc`
   );
@@ -818,13 +846,17 @@ const listConversations = async () => {
   if (rows.length) {
     const ids = rows.map((row) => row.id).join(",");
     const { data: messages } = await rest(
-      `messages?conversation_id=in.(${ids})&select=conversation_id,body,created_at,sender_id&order=created_at.desc`
+      `messages?conversation_id=in.(${ids})&select=conversation_id,body,created_at,sender_id${
+        tools ? ",deleted_at" : ""
+      }&order=created_at.desc`
     );
     (messages || []).forEach((message) => {
       if (!last[message.conversation_id]) last[message.conversation_id] = message;
     });
     const { data: unseen } = await rest(
-      `messages?conversation_id=in.(${ids})&read_at=is.null&sender_id=neq.${profile.id}&select=conversation_id`
+      `messages?conversation_id=in.(${ids})&read_at=is.null&sender_id=neq.${
+        profile.id
+      }${tools ? "&deleted_at=is.null" : ""}&select=conversation_id`
     );
     (unseen || []).forEach((message) => {
       unread[message.conversation_id] = (unread[message.conversation_id] || 0) + 1;
@@ -835,6 +867,7 @@ const listConversations = async () => {
       toConversation(row, profile.id, last[row.id], unread[row.id] || 0)
     ),
     me: profile.id,
+    features: { messageTools: tools },
   };
 };
 
@@ -883,20 +916,25 @@ const toMessage = (row, meId) => ({
   mediaUrl: row.media_url || null,
   at: row.created_at,
   readAt: row.read_at,
+  deliveredAt: row.delivered_at || null,
+  editedAt: row.edited_at || null,
+  deletedAt: row.deleted_at || null,
   senderId: row.sender_id,
   me: String(row.sender_id) === String(meId),
 });
 
 const listMessages = async (conversationId) => {
   const profile = await currentProfile({ create: true });
+  const tools = await hasMessageTools();
   const { data } = await rest(
-    `messages?conversation_id=eq.${encodeURIComponent(
-      conversationId
-    )}&select=id,body,kind,media_url,sender_id,created_at,read_at&order=created_at`
+    `messages?conversation_id=eq.${encodeURIComponent(conversationId)}&select=${
+      tools ? MESSAGE_COLUMNS : LEGACY_MESSAGE_COLUMNS
+    }&order=created_at`
   );
   return {
     data: (data || []).map((row) => toMessage(row, profile.id)),
     me: profile.id,
+    features: { messageTools: tools },
   };
 };
 
@@ -954,6 +992,73 @@ const markConversationRead = async (conversationId) => {
     { method: "PATCH", body: { read_at: new Date().toISOString() }, prefer: "return=minimal" }
   );
   return { success: true };
+};
+
+// وصلت لتطبيق الطرف التاني (علامة الصح التانية).
+const markConversationDelivered = async (conversationId) => {
+  const profile = await currentProfile({ create: true });
+  if (!(await hasMessageTools())) return { success: false };
+  await rest(
+    `messages?conversation_id=eq.${encodeURIComponent(
+      conversationId
+    )}&sender_id=neq.${profile.id}&delivered_at=is.null`,
+    {
+      method: "PATCH",
+      body: { delivered_at: new Date().toISOString() },
+      prefer: "return=minimal",
+    }
+  );
+  return { success: true };
+};
+
+// تعديل رسالة بعتها: النص بس، وفي أول ٥ دقايق. القاعدة نفسها مفروضة في
+// الداتابيز (supabase/chat-message-tools.sql)، فالرسالة اللي عدّت المدة
+// بترجع بخطأ من السيرفر مش من الواجهة.
+const editMessage = async (messageId, payload) => {
+  const profile = await currentProfile({ create: true });
+  const text = String((payload && payload.body) || "").trim();
+  if (!text) throw new BackendError("اكتب الرسالة الأول", 400);
+  if (!(await hasMessageTools())) {
+    throw new BackendError(
+      "التعديل محتاج تشغيل ملف supabase/chat-message-tools.sql في الـSQL Editor الأول",
+      400
+    );
+  }
+  const updated = await rest(
+    `messages?id=eq.${encodeURIComponent(messageId)}&select=${MESSAGE_COLUMNS}`,
+    { method: "PATCH", body: { body: text }, prefer: "return=representation" }
+  );
+  const row = (updated.data || [])[0];
+  if (!row) throw new BackendError("الرسالة ماتعدلتش، جرّب تاني", 500);
+  return { data: toMessage(row, profile.id), me: profile.id };
+};
+
+// حذف الرسالة للطرفين: الصف بيفضل، النص والملف بيتمسحوا، والطرف التاني بيشوف
+// «اتحذفت الرسالة» في نفس مكانها.
+const deleteMessage = async (messageId) => {
+  const profile = await currentProfile({ create: true });
+  if (!(await hasMessageTools())) {
+    throw new BackendError(
+      "الحذف محتاج تشغيل ملف supabase/chat-message-tools.sql في الـSQL Editor الأول",
+      400
+    );
+  }
+  const updated = await rest(
+    `messages?id=eq.${encodeURIComponent(messageId)}&select=${MESSAGE_COLUMNS}`,
+    {
+      method: "PATCH",
+      body: {
+        body: "",
+        kind: "text",
+        media_url: null,
+        deleted_at: new Date().toISOString(),
+      },
+      prefer: "return=representation",
+    }
+  );
+  const row = (updated.data || [])[0];
+  if (!row) throw new BackendError("الرسالة ماتحذفتش، جرّب تاني", 500);
+  return { data: toMessage(row, profile.id), me: profile.id };
 };
 
 // --------------------------------------------------------- notifications ----
@@ -1366,6 +1471,15 @@ const answer = async (endpoint, init = {}) => {
   }
   const chatRead = path.match(/^conversations\/(\d+)\/read$/);
   if (chatRead && method === "POST") return markConversationRead(chatRead[1]);
+  const chatDelivered = path.match(/^conversations\/(\d+)\/delivered$/);
+  if (chatDelivered && method === "POST") {
+    return markConversationDelivered(chatDelivered[1]);
+  }
+  const oneMessage = path.match(/^messages\/(\d+)$/);
+  if (oneMessage) {
+    if (method === "PATCH") return editMessage(oneMessage[1], parseBody(init.body));
+    if (method === "DELETE") return deleteMessage(oneMessage[1]);
+  }
 
   // ---- posting a product ----
   if ((path === "products/store" || path === "products") && method === "POST") {

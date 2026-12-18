@@ -5,3 +5,23 @@
     border-radius: 0 0.75rem 0.75rem 0 !important;
   }
 }
+
+/* A long title or description must not stretch the card: the body keeps its
+   share of the row and the text clamps instead of pushing everything wider. */
+.body {
+  min-width: 0;
+}
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.actions {
+  flex-wrap: nowrap;
+}
+.actions button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}

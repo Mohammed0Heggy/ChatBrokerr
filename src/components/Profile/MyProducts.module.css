@@ -1,0 +1,10 @@
+/* The two columns share the row evenly. Without a zero basis a long product
+   title sets the width of its column and squeezes the other one away. */
+.column {
+  min-width: 0;
+}
+@media (min-width: 992px) {
+  .column {
+    flex-basis: 0;
+  }
+}

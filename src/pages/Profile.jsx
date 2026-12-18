@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { backend } from "../App";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../store/auth-slice";
+import { useI18n } from "../i18n";
 
 const className = ({ isActive }) =>
   isActive
@@ -37,6 +38,7 @@ const links = [
 ];
 
 const Profile = () => {
+  const { t } = useI18n();
   const { token, user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -85,7 +87,7 @@ const Profile = () => {
         {links.map((link, i) => (
           <NavLink key={i} to={link.to} className={className}>
             {link.icon}
-            <span className="d-inline-block me-2">{link.label}</span>
+            <span className="d-inline-block me-2">{t(link.label)}</span>
           </NavLink>
         ))}
         <button
@@ -95,7 +97,7 @@ const Profile = () => {
           style={{ backgroundColor: "#FFF1E1", color: "#d00" }}
         >
           <FontAwesomeIcon icon={faRightFromBracket} />
-          تسجيل الخروج
+          {t("تسجيل الخروج")}
         </button>
       </div>
       <Routes>

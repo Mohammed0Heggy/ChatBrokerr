@@ -10,6 +10,7 @@ import { validateImages } from "../utils/general";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleExclamation, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { DEALS } from "../components/Home/Badge";
+import { useI18n } from "../i18n";
 
 const units = ["hour", "day", "week", "month", "year"];
 const govs = [
@@ -25,6 +26,7 @@ const govs = [
 //   "She works the night by the water she is gonna astry so far away from my father's daughter. She just wants a life for her baby all on her own no one will come she's gonna save him. She tells him ooh love no one's ever gonna hurt you love I'm gonna give you all of my love nobody matters like you. She tell him your life ain't going be nothing like my life you're gonna grow and have a good life I'm gonna do what I've got to do. so rockabye baby rockabye I'm gonna rock you rockabye baby don't you cry somebody's got you. Now she gotta six-year old trying to keep him warm trying to keep out the cold. When he looks in her eyes he don't know he's safe when she says: she tells him ooh love. nobody's gonna hurt you love I'm gonna give you all of my love nobody matters like you. She tells him your life ain't going be nothing like my life you're gonna grow and have a good life I'm gonna do what I've got to do. so rockabye baby rockabye I'm gonna rock you.";
 
 const NewProduct = () => {
+  const { t, lang } = useI18n();
   const {
     categories,
     loading: catsLoading,
@@ -76,10 +78,10 @@ const NewProduct = () => {
     setFormError("");
     setSaved(null);
     if (!category || !category.id) {
-      setFormError("اختار نوع المنتج الأول.");
+      setFormError(t("اختار نوع المنتج الأول."));
       return;
     }
-    const areImagesInvalid = validateImages(images.value);
+    const areImagesInvalid = validateImages(images.value, t);
     setImages((prev) => ({ ...prev, invalid: areImagesInvalid }));
 
     if (!title.value.trim()) setTitle((prev) => ({ ...prev, valid: false }));
@@ -136,14 +138,14 @@ const NewProduct = () => {
           deal: data?.saved?.deal || deals.join(","),
         });
       } catch (err) {
-        setFormError("المنتج ماتسجلش، جرّب تاني.");
+        setFormError(t("المنتج ماتسجلش، جرّب تاني."));
       }
       setLoading(false);
     }
   };
   return (
     <main>
-      <h4 className="text-main container mt-4">إضافة منتج</h4>
+      <h4 className="text-main container mt-4">{t("إضافة منتج")}</h4>
       <div className="container d-flex gap-5 my-4 flex-wrap flex-lg-nowrap">
         <ProductPreview
           setImages={setImages}
@@ -156,13 +158,14 @@ const NewProduct = () => {
               style={{ fontSize: "0.9rem" }}
               className="text-center text-danger fw-semibold"
             >
-              {error}،{" "}
+              {t(error)}
+              {lang === "ar" ? "،" : ","}{" "}
               <button
                 className="border-0 bg-transparent text-sec fw-semibold"
                 type="button"
                 onClick={() => dispatch(fetchCategories())}
               >
-                حاول مرة أخرى
+                {t("حاول مرة أخرى")}
               </button>
             </p>
           ) : catsLoading ? (
@@ -171,7 +174,7 @@ const NewProduct = () => {
             categories && (
               <div className="my-4">
                 <label htmlFor="category" className="mb-2">
-                  نوع المنتج
+                  {t("نوع المنتج")}
                 </label>
                 <select
                   id="category"
@@ -190,14 +193,14 @@ const NewProduct = () => {
           )}
           <div className="my-4">
             <label htmlFor="title" className="mb-2">
-              اسم المنتج
+              {t("اسم المنتج")}
             </label>
             <input
               type="text"
               id="title"
               onChange={(e) => setTitle({ value: e.target.value, valid: true })}
               value={title.value}
-              placeholder="اكتب هنا.."
+              placeholder={t("اكتب هنا..")}
               className={`d-block p-2 rounded-2 outline-none border ${
                 title.valid ? "" : "invalid"
               } transition-main w-100 ${classes.input}`}
@@ -208,18 +211,18 @@ const NewProduct = () => {
                 className="d-flex gap-1 align-items-center mt-1 mb-0 fw-semibold text-danger"
               >
                 <FontAwesomeIcon icon={faCircleExclamation} />
-                <span className="d-block">برجاء أدخل اسم المنتج.</span>
+                <span className="d-block">{t("برجاء أدخل اسم المنتج.")}</span>
               </p>
             )}
           </div>
           <div className="my-4">
             <label htmlFor="deal" className="mb-2">
-              نوع العرض
+              {t("نوع العرض")}
             </label>
             <div
               className="d-flex gap-2"
               role="group"
-              aria-label="نوع العرض"
+              aria-label={t("نوع العرض")}
             >
               {[
                 { value: "buy", label: "بيع" },
@@ -241,7 +244,7 @@ const NewProduct = () => {
                     }}
                   >
                     {active && <FontAwesomeIcon icon={faCheck} />}
-                    {option.label}
+                    {t(option.label)}
                   </button>
                 );
               })}
@@ -250,13 +253,13 @@ const NewProduct = () => {
               style={{ fontSize: "0.85rem" }}
               className="text-sec fw-semibold mt-2 mb-0"
             >
-              تقدر تختار أكتر من نوع، مثلاً بيع وإيجار مع بعض.
+              {t("تقدر تختار أكتر من نوع، مثلاً بيع وإيجار مع بعض.")}
             </p>
           </div>
           {isRent && (
           <div className="my-4">
             <label htmlFor="duration" className="mb-2">
-              مدة الحجز
+              {t("مدة الحجز")}
             </label>
             <div className="d-flex gap-2">
               <input
@@ -266,7 +269,7 @@ const NewProduct = () => {
                   setDuration({ value: e.target.value, valid: true })
                 }
                 value={duration.value}
-                placeholder="اكتب هنا.."
+                placeholder={t("اكتب هنا..")}
                 className={`d-block p-2 w-50 ${
                   duration.valid ? "" : "invalid"
                 } rounded-2 outline-none border transition-main ${
@@ -292,7 +295,7 @@ const NewProduct = () => {
                 className="d-flex gap-1 align-items-center mt-1 mb-0 fw-semibold text-danger"
               >
                 <FontAwesomeIcon icon={faCircleExclamation} />
-                <span className="d-block">برجاء أدخل مدة الحجز.</span>
+                <span className="d-block">{t("برجاء أدخل مدة الحجز.")}</span>
               </p>
             )}
           </div>
@@ -301,9 +304,9 @@ const NewProduct = () => {
             <div className="d-flex gap-2 align-items-end">
               <div className="flex-grow-1">
                 <label htmlFor="price" className="mb-2">
-                  سعر الحجز{" "}
+                  {t("سعر الحجز")}{" "}
                   <span className="d-inline-block me-1 text-black-50">
-                    (بالجنيه المصري)
+                    {t("(بالجنيه المصري)")}
                   </span>
                 </label>
                 <input
@@ -313,7 +316,7 @@ const NewProduct = () => {
                     setPrice({ value: e.target.value, valid: true })
                   }
                   value={price.value}
-                  placeholder="اكتب هنا.."
+                  placeholder={t("اكتب هنا..")}
                   className={`d-block p-2 rounded-2 outline-none ${
                     price.valid ? "" : "invalid"
                   } border transition-main w-100 ${classes.input}`}
@@ -321,9 +324,9 @@ const NewProduct = () => {
               </div>
               <div className="flex-grow-1">
                 <label htmlFor="discount" className="mb-2">
-                  خصم
+                  {t("خصم")}
                   <span className="d-inline-block me-1 text-black-50">
-                    (اختياري)
+                    {t("(اختياري)")}
                   </span>
                 </label>
                 <input
@@ -331,7 +334,7 @@ const NewProduct = () => {
                   id="discount"
                   onChange={(e) => setDiscount(e.target.value)}
                   value={discount}
-                  placeholder="اكتب هنا.."
+                  placeholder={t("اكتب هنا..")}
                   className={`d-block p-2 rounded-2 outline-none border transition-main w-100 ${classes.input}`}
                 />
               </div>
@@ -342,13 +345,13 @@ const NewProduct = () => {
                 className="d-flex gap-1 align-items-center mt-1 mb-0 fw-semibold text-danger"
               >
                 <FontAwesomeIcon icon={faCircleExclamation} />
-                <span className="d-block">برجاء أدخل قيمة الحجز.</span>
+                <span className="d-block">{t("برجاء أدخل قيمة الحجز.")}</span>
               </p>
             )}
           </div>
           <div className="my-4">
             <label htmlFor="gov" className="mb-2">
-              المحافظة
+              {t("المحافظة")}
             </label>
             <select
               id="gov"
@@ -365,7 +368,7 @@ const NewProduct = () => {
           </div>
           <div className="my-4">
             <label htmlFor="desc" className="mb-2">
-              وصف المنتج
+              {t("وصف المنتج")}
             </label>
             <textarea
               id="desc"
@@ -375,7 +378,7 @@ const NewProduct = () => {
                 setDescription({ value: e.target.value, valid: true })
               }
               value={description.value}
-              placeholder="اكتب هنا.."
+              placeholder={t("اكتب هنا..")}
               className={`d-block scrollbar-none p-2 rounded-2 outline-none ${
                 description.valid ? "" : "invalid"
               } border transition-main w-100 ${classes.input}`}
@@ -386,13 +389,13 @@ const NewProduct = () => {
                 className="d-flex gap-1 align-items-center mt-1 mb-0 fw-semibold text-danger"
               >
                 <FontAwesomeIcon icon={faCircleExclamation} />
-                <span className="d-block">برجاء أدخل وصف المنتج.</span>
+                <span className="d-block">{t("برجاء أدخل وصف المنتج.")}</span>
               </p>
             )}
           </div>
           <div className="my-4">
             <label htmlFor="constraints" className="mb-2">
-              شروط المنتج
+              {t("شروط المنتج")}
             </label>
             <textarea
               cols="30"
@@ -402,7 +405,7 @@ const NewProduct = () => {
                 setConstraints({ value: e.target.value, valid: true })
               }
               value={constraints.value}
-              placeholder="اكتب هنا.."
+              placeholder={t("اكتب هنا..")}
               className={`d-block scrollbar-none p-2 rounded-2 outline-none ${
                 constraints.valid ? "" : "invalid"
               } border transition-main w-100 ${classes.input}`}
@@ -413,7 +416,7 @@ const NewProduct = () => {
                 className="d-flex gap-1 align-items-center mt-1 mb-0 fw-semibold text-danger"
               >
                 <FontAwesomeIcon icon={faCircleExclamation} />
-                <span className="d-block">برجاء أدخل شروط المنتج.</span>
+                <span className="d-block">{t("برجاء أدخل شروط المنتج.")}</span>
               </p>
             )}
           </div>
@@ -432,18 +435,20 @@ const NewProduct = () => {
               style={{ backgroundColor: "#FFF1E1", fontSize: "0.9rem" }}
             >
               <p className="fw-semibold text-main mb-2">
-                تم إضافة المنتج رقم {saved.id}
+                {t("تم إضافة المنتج رقم {id}", { id: saved.id })}
               </p>
-              <p className="mb-1">التصنيف: {saved.category}</p>
-              <p className="mb-1">المكان: {saved.city}</p>
-              <p className="mb-0">نوع العرض: {saved.deal}</p>
+              <p className="mb-1">
+                {t("التصنيف: {category}", { category: saved.category })}
+              </p>
+              <p className="mb-1">{t("المكان: {city}", { city: saved.city })}</p>
+              <p className="mb-0">{t("نوع العرض: {deal}", { deal: saved.deal })}</p>
             </div>
           )}
           {loading ? (
             <Spinner color="var(--secondary-color)" className="mx-auto" />
           ) : (
             <button className="text-white bg-sec border-0 py-2 rounded-2 px-4 d-block mx-auto my-4">
-              أضف الآن
+              {t("أضف الآن")}
             </button>
           )}
         </form>

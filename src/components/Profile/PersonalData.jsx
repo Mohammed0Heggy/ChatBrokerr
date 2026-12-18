@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { backend } from "../../App";
 import Spinner from "../../UI/Spinner";
 import { updateUserData } from "../../store/auth-slice";
+import { useI18n } from "../../i18n";
 
 const fNameConstraint = (value) => /^[a-zA-Z0-9_]{3,20}$/.test(value);
 const phoneConstraint = (value) => /^\d{6,}$/.test(value);
@@ -11,6 +12,7 @@ const emailConstraint = (value) =>
   /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
 
 const PersonalData = ({ loading, data, error }) => {
+  const { t } = useI18n();
   const token = useSelector((state) => state.auth.token);
   const [edit, setEdit] = useState(false);
   const [updateLoading, setLoading] = useState(false);
@@ -27,8 +29,7 @@ const PersonalData = ({ loading, data, error }) => {
 
   useEffect(() => {
     if (data) {
-      // The picture saved on the profile, or the placeholder when there is none.
-      setImage(data.image || require("../../assets/person.jpeg"));
+      setImage(require("../../assets/person.jpeg"));
       setFirstName((prev) => ({ ...prev, value: data.name }));
       setPhone((prev) => ({ ...prev, value: data.phone_number }));
       setEmail((prev) => ({ ...prev, value: data.email }));
@@ -111,10 +112,12 @@ const PersonalData = ({ loading, data, error }) => {
         <ProfileHeader
           edit={edit || loading || error}
           setEdit={setEdit}
-          title="البيانات الشخصية"
+          title={t("البيانات الشخصية")}
         />
         {error ? (
-          <p className="text-center text-danger">{error.message} البيانات!</p>
+          <p className="text-center text-danger">
+            {t("خطأ في تحميل البيانات!")}
+          </p>
         ) : loading ? (
           <Spinner
             side={50}
@@ -150,7 +153,7 @@ const PersonalData = ({ loading, data, error }) => {
                   className="d-block px-2 py-1 cursor-pointer bottom-0 end-0 translate-middle position-absolute bg-sec text-white border-0 rounded-pill"
                   htmlFor="change-photo"
                 >
-                  تغيير الصورة
+                  {t("تغيير الصورة")}
                 </label>
               )}
               <input
@@ -168,7 +171,7 @@ const PersonalData = ({ loading, data, error }) => {
                   className="mb-1 text-secondary"
                   style={{ fontSize: "0.85rem" }}
                 >
-                  الاسم الأول
+                  {t("الاسم الأول")}
                   {edit && (
                     <span className="d-inline-block text-danger me-1 fw-semibold">
                       *
@@ -197,12 +200,12 @@ const PersonalData = ({ loading, data, error }) => {
                   className="mb-1 text-secondary"
                   style={{ fontSize: "0.85rem" }}
                 >
-                  الاسم الأخير
+                  {t("الاسم الأخير")}
                   <span
                     style={{ color: "#aaa" }}
                     className="d-inline-block me-2"
                   >
-                    (اختياري)
+                    {t("(اختياري)")}
                   </span>
                 </label>
                 <input
@@ -221,7 +224,7 @@ const PersonalData = ({ loading, data, error }) => {
                 className="mb-1 text-secondary"
                 style={{ fontSize: "0.85rem" }}
               >
-                رقم الهاتف
+                {t("رقم الهاتف")}
                 {edit && (
                   <span className="d-inline-block text-danger me-1 fw-semibold">
                     *
@@ -250,7 +253,7 @@ const PersonalData = ({ loading, data, error }) => {
                 className="mb-1 text-secondary"
                 style={{ fontSize: "0.85rem" }}
               >
-                البريد الإلكتروني
+                {t("البريد الإلكتروني")}
                 {edit && (
                   <span className="d-inline-block text-danger me-1 fw-semibold">
                     *
@@ -289,7 +292,7 @@ const PersonalData = ({ loading, data, error }) => {
             type="submit"
             className="my-3 mx-auto d-block bg-sec text-white px-4 py-2 rounded-3 border-0"
           >
-            حفظ التعديلات
+            {t("حفظ التعديلات")}
           </button>
         ))}
     </form>

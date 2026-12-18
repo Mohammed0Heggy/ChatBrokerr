@@ -4,10 +4,12 @@ import ProductItem from "../components/Home/ProductItem";
 import Spinner from "../UI/Spinner";
 import SCategory from "./SingleCategory.module.css";
 import { backend } from "../App";
+import { useI18n } from "../i18n";
 
 // Results for the header search. The term lives in the URL (?q=...), so the
 // page survives a refresh and its link can be shared.
 const Search = () => {
+  const { t } = useI18n();
   const [params] = useSearchParams();
   const term = (params.get("q") || "").trim();
 
@@ -60,15 +62,17 @@ const Search = () => {
   return (
     <>
       <p className={SCategory.title}>
-        {term ? `نتائج البحث عن: ${term}` : "البحث"}
+        {term ? t("نتائج البحث عن: {term}", { term }) : t("البحث")}
       </p>
       <div className={SCategory.offersContainer}>
         {loading && (
           <Spinner color="var(--secondary-color)" className="mx-auto" />
         )}
-        {!loading && !term && <p>اكتب اسم المنتج اللي بتدور عليه فوق.</p>}
+        {!loading && !term && (
+          <p>{t("اكتب اسم المنتج اللي بتدور عليه فوق.")}</p>
+        )}
         {!loading && term && products && products.length === 0 && (
-          <p>مفيش نتايج للبحث ده، جرّب كلمة تانية.</p>
+          <p>{t("مفيش نتايج للبحث ده، جرّب كلمة تانية.")}</p>
         )}
         {!loading &&
           products &&
@@ -83,7 +87,7 @@ const Search = () => {
             className="d-block mx-auto border bg-transparent rounded-2 px-3 py-2 fw-semibold"
             style={{ color: "var(--main-color)" }}
           >
-            عرض المزيد
+            {t("عرض المزيد")}
           </button>
         )}
       </div>

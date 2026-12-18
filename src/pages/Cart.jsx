@@ -12,8 +12,10 @@ import {
   removeFromCart,
   setQuantity,
 } from "../store/cartSlice";
+import { useI18n } from "../i18n";
 
 const Cart = () => {
+  const { t } = useI18n();
   const dispatch = useDispatch();
   const items = useSelector((state) => state.cart.items);
   const total = items.reduce(
@@ -24,7 +26,7 @@ const Cart = () => {
   return (
     <main className="container my-4">
       <div className="d-flex align-items-center justify-content-between mb-4">
-        <h4 className="text-main mb-0">عربة التسوق</h4>
+        <h4 className="text-main mb-0">{t("عربة التسوق")}</h4>
         {items.length > 0 && (
           <button
             type="button"
@@ -32,7 +34,7 @@ const Cart = () => {
             className="border-0 bg-transparent text-danger fw-semibold"
           >
             <FontAwesomeIcon icon={faTrashCan} className="ms-1" />
-            امسح العربة
+            {t("امسح العربة")}
           </button>
         )}
       </div>
@@ -43,16 +45,16 @@ const Cart = () => {
             icon={faCartShopping}
             style={{ fontSize: "3rem", color: "var(--secondary-color)" }}
           />
-          <p className="fw-semibold mt-3 mb-1">العربة فاضية.</p>
+          <p className="fw-semibold mt-3 mb-1">{t("العربة فاضية.")}</p>
           <p className="text-sec fw-semibold" style={{ fontSize: "0.9rem" }}>
-            ضيف منتج من الرئيسية أو من صفحة المنتج.
+            {t("ضيف منتج من الرئيسية أو من صفحة المنتج.")}
           </p>
           <Link
             to="/"
             className="d-inline-block mt-2 text-white text-decoration-none rounded-2 py-2 px-4 fw-semibold"
             style={{ backgroundColor: "var(--main-color)" }}
           >
-            تصفح المنتجات
+            {t("تصفح المنتجات")}
           </Link>
         </div>
       ) : (
@@ -92,7 +94,7 @@ const Cart = () => {
                     </p>
                   )}
                   <p className="fw-semibold mb-0" style={{ fontSize: "0.95rem" }}>
-                    {Number(item.price).toLocaleString("en-US")} جنيه
+                    {Number(item.price).toLocaleString("en-US")} {t("جنيه")}
                   </p>
                 </div>
                 <div className="d-flex align-items-center gap-2">
@@ -138,7 +140,7 @@ const Cart = () => {
                     type="button"
                     onClick={() => dispatch(removeFromCart(item.id))}
                     className="border-0 bg-transparent text-danger ms-2"
-                    title="احذف من العربة"
+                    title={t("احذف من العربة")}
                   >
                     <FontAwesomeIcon icon={faTrashCan} />
                   </button>
@@ -151,9 +153,9 @@ const Cart = () => {
             className="d-flex align-items-center justify-content-between mt-4 p-3 rounded-3"
             style={{ backgroundColor: "#FFF1E1" }}
           >
-            <span className="fw-semibold">الإجمالي</span>
+            <span className="fw-semibold">{t("الإجمالي")}</span>
             <span className="fw-bold text-main" style={{ fontSize: "1.1rem" }}>
-              {total.toLocaleString("en-US")} جنيه
+              {total.toLocaleString("en-US")} {t("جنيه")}
             </span>
           </div>
         </>

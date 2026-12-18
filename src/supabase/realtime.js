@@ -63,6 +63,31 @@ export const subscribeToNewMessages = (onMessage) => {
   };
 };
 
+// A message that changed: edited, deleted, delivered or read. The ticks and
+// the bubble update from here, without a refresh.
+export const subscribeToMessageChanges = (onChange) => {
+  const supabase = realtime();
+  if (!supabase) return () => {};
+
+  const accessToken = token();
+  if (accessToken) supabase.realtime.setAuth(accessToken);
+
+  const channel = supabase
+    .channel(`chat-broker-changes-${Math.random().toString(36).slice(2)}`)
+    .on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "messages" },
+      (payload) => {
+        if (payload && payload.new) onChange(payload.new);
+      }
+    )
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+};
+
 // "Typing" is a broadcast, not a row: nothing to store, nothing to clean up.
 // Returns a handle with notify() and close().
 export const openTypingChannel = (conversationId, meId, onTyping) => {

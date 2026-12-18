@@ -5,8 +5,10 @@ import { faHeart } from "@fortawesome/free-regular-svg-icons";
 import { Link } from "react-router-dom";
 import FavoriteCard from "../components/FavoriteCard";
 import { fetchFavorites } from "../store/favoritesSlice";
+import { useI18n } from "../i18n";
 
 const Favorites = () => {
+  const { t } = useI18n();
   const dispatch = useDispatch();
   const authToken = useSelector((state) => state.auth.token);
   const favoriteProducts = useSelector((state) => state.favorites.list);
@@ -29,7 +31,7 @@ const Favorites = () => {
           marginBottom: "1rem",
         }}
       >
-        المفضلة ({favoriteProducts.length} منتجات)
+        {t("المفضلة ({count} منتجات)", { count: favoriteProducts.length })}
       </p>
 
       {favoritesError && (
@@ -37,7 +39,7 @@ const Favorites = () => {
           style={{ fontSize: "0.9rem" }}
           className="text-danger fw-semibold text-center"
         >
-          {favoritesError}
+          {t(favoritesError)}
         </p>
       )}
 
@@ -47,13 +49,15 @@ const Favorites = () => {
             icon={faHeart}
             style={{ fontSize: "2.5rem", color: "var(--secondary-color)" }}
           />
-          <p className="fw-semibold mt-3 mb-1">مفيش حاجة في المفضلة لسه.</p>
+          <p className="fw-semibold mt-3 mb-1">
+            {t("مفيش حاجة في المفضلة لسه.")}
+          </p>
           <Link
             to="/"
             className="d-inline-block mt-2 text-white text-decoration-none rounded-2 py-2 px-4 fw-semibold"
             style={{ backgroundColor: "var(--main-color)" }}
           >
-            تصفح المنتجات
+            {t("تصفح المنتجات")}
           </Link>
         </div>
       ) : (
@@ -69,7 +73,7 @@ const Favorites = () => {
               className="d-block mx-auto my-4 px-4 py-2 border-0 rounded-3 fw-semibold text-white"
               style={{ backgroundColor: "var(--main-color)" }}
             >
-              عرض المزيد
+              {t("عرض المزيد")}
             </button>
           )}
         </>

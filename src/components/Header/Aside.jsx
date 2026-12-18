@@ -2,6 +2,7 @@ import {
   faArrowRight,
   faShoppingCart,
   faRightFromBracket,
+  faGlobe,
 } from "@fortawesome/free-solid-svg-icons";
 import classes from "./Header.module.css";
 import {
@@ -21,11 +22,15 @@ import Modal from "../../UI/Modal";
 import { fetchFavorites } from "../../store/favoritesSlice";
 import { logout } from "../../store/auth-slice";
 import { backend } from "../../App";
+import ConfirmDialog from "../ConfirmDialog";
 import { subscribeToTable } from "../../supabase/realtime";
+import { useI18n } from "../../i18n";
 
 const Aside = ({ onClick, closing }) => {
+  const { t, lang, toggleLang } = useI18n();
   const authedUser = useSelector((state) => state.auth.user);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [unread, setUnread] = useState(0);
   const navigate = useNavigate();
 
@@ -71,6 +76,7 @@ const Aside = ({ onClick, closing }) => {
   }, [authedUser]);
 
   return (
+    <>
     <Modal
       onClick={onClick}
       closing={closing}
@@ -90,16 +96,16 @@ const Aside = ({ onClick, closing }) => {
             className={`px-3 my-2 py-1 text-decoration-none bg-transparent fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
           >
             <FontAwesomeIcon icon={faUser} className="fs-5" />
-            <span>{authedUser ? authedUser.name : "حسابي"}</span>
+            <span>{authedUser ? authedUser.name : t("حسابي")}</span>
           </Link>
           {authedUser && (
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => setConfirmLogout(true)}
               className={`px-3 my-2 py-1 bg-transparent fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
             >
               <FontAwesomeIcon icon={faRightFromBracket} className="fs-5" />
-              <span>تسجيل الخروج</span>
+              <span>{t("تسجيل الخروج")}</span>
             </button>
           )}
           <Link
@@ -107,7 +113,7 @@ const Aside = ({ onClick, closing }) => {
             className={`px-3 my-2 py-1 text-decoration-none fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
           >
             <FontAwesomeIcon icon={faSquarePlus} className="fs-5" />
-            <span>إضافة منتج للحجز</span>
+            <span>{t("إضافة منتج للحجز")}</span>
           </Link>
           <button
             onClick={() =>
@@ -130,7 +136,7 @@ const Aside = ({ onClick, closing }) => {
               )}
               <FontAwesomeIcon icon={faBell} className="fs-5" />
             </div>
-            <span>الإشعارات</span>
+            <span>{t("الإشعارات")}</span>
           </button>
           <Link
             className={`px-3 my-2 py-1 text-decoration-none fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
@@ -144,7 +150,7 @@ const Aside = ({ onClick, closing }) => {
               </span>
               <FontAwesomeIcon icon={faMessage} className="fs-5" />
             </div>
-            <span>الدردشة</span>
+            <span>{t("الدردشة")}</span>
           </Link>
           <Link
             className={`px-3 my-2 py-1 text-decoration-none fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
@@ -158,7 +164,7 @@ const Aside = ({ onClick, closing }) => {
               </span>
               <FontAwesomeIcon icon={faHeart} className="fs-5" />
             </div>
-            <span>المفضلة</span>
+            <span>{t("المفضلة")}</span>
           </Link>
           <Link
             to={authedUser ? "/cart" : "?auth=login"}
@@ -172,14 +178,23 @@ const Aside = ({ onClick, closing }) => {
               </span>
               <FontAwesomeIcon icon={faShoppingCart} className="fs-5" />
             </div>
-            <span>عربة التسوق</span>
+            <span>{t("عربة التسوق")}</span>
           </Link>
+          <button
+            type="button"
+            onClick={toggleLang}
+            aria-label={lang === "ar" ? "English" : "عربي"}
+            className={`px-3 my-2 py-1 bg-transparent fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
+          >
+            <FontAwesomeIcon icon={faGlobe} className="fs-5" />
+            <span>{lang === "ar" ? "English" : "عربي"}</span>
+          </button>
           <div>
             <h4
               style={{ color: "var(--secondary-color)" }}
               className="mx-3 mt-4 mb-0"
             >
-              الفئات
+              {t("الفئات")}
             </h4>
             <Categories />
           </div>
@@ -197,6 +212,15 @@ const Aside = ({ onClick, closing }) => {
         </div>
       </div>
     </Modal>
+    <ConfirmDialog
+      open={confirmLogout}
+      title={t("تسجيل الخروج؟")}
+      message={t("هتخرج من حسابك وهتحتاج تدخل تاني.")}
+      confirmLabel={t("اخرج")}
+      onConfirm={handleLogout}
+      onCancel={() => setConfirmLogout(false)}
+    />
+    </>
   );
 };
 

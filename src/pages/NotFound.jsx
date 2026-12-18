@@ -1,22 +1,26 @@
 import { Link } from "react-router-dom";
+import { useI18n } from "../i18n";
 
-const NotFound = () => (
+const NotFound = () => {
+  const { t } = useI18n();
+  return (
   <main className="container my-5 text-center">
     <p className="fw-bold mb-1" style={{ fontSize: "4rem", color: "var(--main-color)" }}>
       404
     </p>
-    <h5 className="text-main mb-2">الصفحة دي مش موجودة</h5>
+    <h5 className="text-main mb-2">{t("الصفحة دي مش موجودة")}</h5>
     <p className="text-sec fw-semibold mb-4">
-      يمكن اللينك قديم أو الإعلان اتشال.
+      {t("يمكن اللينك قديم أو الإعلان اتشال.")}
     </p>
     <Link
       to="/"
       className="d-inline-block text-decoration-none rounded-2 py-2 px-4 fw-semibold text-white"
       style={{ backgroundColor: "var(--secondary-color)" }}
     >
-      رجوع للرئيسية
+      {t("رجوع للرئيسية")}
     </Link>
   </main>
-);
+  );
+};
 
 export default NotFound;

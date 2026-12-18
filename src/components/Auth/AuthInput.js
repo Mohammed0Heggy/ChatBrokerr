@@ -2,6 +2,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import classes from "./AuthInput.module.css";
 import { memo, useRef, useState } from "react";
+import { useI18n } from "../../i18n";
 
 const AuthInput = ({
   constraint,
@@ -15,6 +16,7 @@ const AuthInput = ({
   value,
   isTouched,
 }) => {
+  const { t, dir } = useI18n();
   const invalid = isTouched && !constraint(value);
   const isPassword = type === "password";
   const [visible, setVisible] = useState(false);
@@ -57,7 +59,7 @@ const AuthInput = ({
           type={isPassword ? (visible ? "text" : "password") : type || "text"}
           placeholder={placeholder}
           className="w-100 p-2 flex-grow-1 border-0 outline-none"
-          style={{ direction: "rtl" }}
+          style={{ direction: dir }}
         />
         <FontAwesomeIcon icon={icon} />
         {isPassword && (
@@ -67,8 +69,8 @@ const AuthInput = ({
             // field as touched and does not show the validation message.
             onMouseDown={(e) => e.preventDefault()}
             onClick={toggleVisibility}
-            aria-label={visible ? "إخفاء كلمة السر" : "إظهار كلمة السر"}
-            title={visible ? "إخفاء كلمة السر" : "إظهار كلمة السر"}
+            aria-label={visible ? t("إخفاء كلمة السر") : t("إظهار كلمة السر")}
+            title={visible ? t("إخفاء كلمة السر") : t("إظهار كلمة السر")}
             className="border-0 bg-transparent p-0 me-1 d-flex align-items-center"
           >
             <FontAwesomeIcon icon={visible ? faEyeSlash : faEye} />

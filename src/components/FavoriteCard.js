@@ -9,6 +9,7 @@ import {
   deleteFavorite,
   removeFromFavorites,
 } from "../store/favoritesSlice";
+import { useI18n } from "../i18n";
 
 const DEAL_LABELS = {
   buy: "متاح للبيع",
@@ -28,6 +29,7 @@ const clamp = (lines) => ({
 });
 
 const FavoriteCard = ({ product }) => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const authToken = useSelector((state) => state.auth.token);
@@ -47,7 +49,7 @@ const FavoriteCard = ({ product }) => {
     dispatch(deleteFavorite({ authToken, favoriteId: product.id }))
       .unwrap()
       .catch((err) => {
-        setError(err.message || "الحذف مش شغال");
+        setError(err.message || t("الحذف مش شغال"));
         setRemoving(false);
       });
   };
@@ -113,7 +115,7 @@ const FavoriteCard = ({ product }) => {
           <button
             type="button"
             onClick={handleRemove}
-            title="إزالة من المفضلة"
+            title={t("إزالة من المفضلة")}
             style={{
               width: "32px",
               height: "32px",
@@ -184,7 +186,7 @@ const FavoriteCard = ({ product }) => {
                 color: "var(--main-color)",
               }}
             >
-              {price.toLocaleString("en-US")} جنيه
+              {price.toLocaleString("en-US")} {t("جنيه")}
             </span>
             {isRent && (
               <span
@@ -194,7 +196,10 @@ const FavoriteCard = ({ product }) => {
                   color: "var(--address-color)",
                 }}
               >
-                لمدة {product.duration} {product.enum_durations}
+                {t("لمدة {duration} {unit}", {
+                  duration: product.duration,
+                  unit: product.enum_durations,
+                })}
               </span>
             )}
           </div>
@@ -223,7 +228,7 @@ const FavoriteCard = ({ product }) => {
                   color: deal === "buy" ? "#fff" : "var(--main-color)",
                 }}
               >
-                {DEAL_LABELS[deal]}
+                {t(DEAL_LABELS[deal])}
               </span>
             ))}
           </div>

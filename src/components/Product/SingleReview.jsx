@@ -1,8 +1,10 @@
 import { faStar } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React from "react";
+import { useI18n } from "../../i18n";
 
 const SingleReview = ({ review }) => {
+  const { t } = useI18n();
   return (
     <div
       className="rounded-3 mt-3 px-3 py-2"
@@ -40,7 +42,7 @@ const SingleReview = ({ review }) => {
           className="text-danger fw-semibold d-block"
           style={{ fontSize: "0.9rem" }}
         >
-          عملية شراء معتمدة
+          {t("عملية شراء معتمدة")}
         </span>
       </div>
       <h6>{review.title}</h6>
@@ -51,7 +53,7 @@ const SingleReview = ({ review }) => {
         style={{ fontSize: "0.8rem" }}
         className="d-block me-auto text-secondary border-0 bg-transparent"
       >
-        أبلغ عن إساءة
+        {t("أبلغ عن إساءة")}
       </button>
     </div>
   );

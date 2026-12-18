@@ -9,6 +9,7 @@ import {
 import Spinner from "../../UI/Spinner";
 import { backend } from "../../App";
 import { useNavigate } from "react-router";
+import { useI18n } from "../../i18n";
 
 // A real name, not a username: Arabic or Latin letters, spaces between the
 // parts, and the few marks people actually write (like "عبد الله" or "Al-Sayed").
@@ -26,6 +27,7 @@ const passowrdConstraint = (value) =>
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(value);
 
 const Register = ({ setAlert }) => {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState({ value: "", isTouched: false });
   const [phone, setPhone] = useState({ value: "", isTouched: false });
@@ -69,7 +71,9 @@ const Register = ({ setAlert }) => {
             error: false,
             message:
               data.message ||
-              "تم إنشاء الحساب. افتح رسالة التأكيد اللي وصلك على البريد الأول.",
+              t(
+                "تم إنشاء الحساب. افتح رسالة التأكيد اللي وصلك على البريد الأول."
+              ),
           });
           setLoading(false);
           return;
@@ -95,8 +99,8 @@ const Register = ({ setAlert }) => {
         autoFocus
         constraint={nameConstraint}
         icon={useMemo(() => faUser, [])}
-        message="الاسم غير صحيح"
-        placeholder="الاسم"
+        message={t("الاسم غير صحيح")}
+        placeholder={t("الاسم")}
         onChange={setName}
         onBlur={setName}
         value={name.value}
@@ -105,8 +109,8 @@ const Register = ({ setAlert }) => {
       <AuthInput
         constraint={telConstraint}
         icon={useMemo(() => faPhone, [])}
-        message="رقم الهاتف غير صحيح"
-        placeholder="رقم الهاتف"
+        message={t("رقم الهاتف غير صحيح")}
+        placeholder={t("رقم الهاتف")}
         type="tel"
         onChange={setPhone}
         onBlur={setPhone}
@@ -116,8 +120,8 @@ const Register = ({ setAlert }) => {
       <AuthInput
         constraint={emailConstraint}
         icon={useMemo(() => faEnvelope, [])}
-        message="البريد الإلكتروني غير صحيح"
-        placeholder="البريد الإلكتروني"
+        message={t("البريد الإلكتروني غير صحيح")}
+        placeholder={t("البريد الإلكتروني")}
         type="email"
         onChange={setEmail}
         onBlur={setEmail}
@@ -127,8 +131,10 @@ const Register = ({ setAlert }) => {
       <AuthInput
         constraint={passowrdConstraint}
         icon={useMemo(() => faLock, [])}
-        message="لابد أن تكون كلمة السر مكونة من 8 رموز فأكثر وتتضمن حروف كبيرة وصغير وأرقام"
-        placeholder="كلمة السر"
+        message={t(
+          "لابد أن تكون كلمة السر مكونة من 8 رموز فأكثر وتتضمن حروف كبيرة وصغير وأرقام"
+        )}
+        placeholder={t("كلمة السر")}
         type="password"
         onChange={setPassword}
         onBlur={setPassword}
@@ -148,7 +154,7 @@ const Register = ({ setAlert }) => {
           style={{ backgroundColor: "var(--secondary-color)" }}
           onClick={registerHandler}
         >
-          إنشاء حساب
+          {t("إنشاء حساب")}
         </button>
       )}
     </form>

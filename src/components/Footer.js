@@ -14,8 +14,10 @@ import { Link } from "react-router-dom";
 import { memo, useEffect } from "react";
 import { fetchCategories } from "../store/categories-slice";
 import Skeleton from "./Skeleton/Skeleton";
+import { useI18n } from "../i18n";
 
 const Footer = () => {
+  const { t } = useI18n();
   const { categories, error } = useSelector((state) => state.categories);
   const dispatch = useDispatch();
 
@@ -32,11 +34,11 @@ const Footer = () => {
           className={`d-flex justify-content-between flex-grow-1 flex-wrap gap-4 ${classes.right}`}
         >
           <div>
-            <h5 className="pb-3">الأكثر زيارة</h5>
+            <h5 className="pb-3">{t("الأكثر زيارة")}</h5>
             <div className="d-flex flex-column mt-3 gap-2">
               {error ? (
                 <p className="flex-grow-1 text-center fw-semibold my-2">
-                  {error}
+                  {t(error)}
                 </p>
               ) : categories ? (
                 categories.slice(0, 5).map((cat) => (
@@ -61,22 +63,22 @@ const Footer = () => {
             </div>
           </div>
           <div>
-            <h5 className="pb-3">الخصوصية</h5>
+            <h5 className="pb-3">{t("الخصوصية")}</h5>
             <div className="d-flex flex-column mt-3 gap-2">
               <Link className="text-decoration-none text-white">
-                سياسة الضمان
+                {t("سياسة الضمان")}
               </Link>
               <Link className="text-decoration-none text-white">
-                شروط الاسترجاع
+                {t("شروط الاسترجاع")}
               </Link>
               <Link className="text-decoration-none text-white">
-                شروط الاستخدام
+                {t("شروط الاستخدام")}
               </Link>
               <Link className="text-decoration-none text-white">
-                شروط الإيجار
+                {t("شروط الإيجار")}
               </Link>
               <Link className="text-decoration-none text-white">
-                شروط الخصوصية
+                {t("شروط الخصوصية")}
               </Link>
             </div>
           </div>
@@ -86,20 +88,20 @@ const Footer = () => {
           className={`d-flex justify-content-between flex-grow-1 flex-wrap gap-4 ${classes.left}`}
         >
           <div className="text-center d-flex flex-column gap-3">
-            <h5 className="mb-4 fw-light">حمل تطبيقك من خلال</h5>
+            <h5 className="mb-4 fw-light">{t("حمل تطبيقك من خلال")}</h5>
             <div className="mb-3">
               <div className="p-2 my-2 d-flex justify-content-between border rounded-2 border-white d-flex align-items-center gap-2">
-                <p className="mb-0">من خلال متجر أبل</p>
+                <p className="mb-0">{t("من خلال متجر أبل")}</p>
                 <FontAwesomeIcon className="fs-5" icon={faAppStoreIos} />
               </div>
               <div className="p-2 my-2 d-flex justify-content-between border rounded-2 border-white d-flex align-items-center gap-2">
-                <p className="mb-0">من خلال متجر جوجل</p>
+                <p className="mb-0">{t("من خلال متجر جوجل")}</p>
                 <FontAwesomeIcon className="fs-5" icon={faGooglePlay} />
               </div>
             </div>
           </div>
           <div className="text-center">
-            <h5 className="mb-4 fw-light">تواصل معنا</h5>
+            <h5 className="mb-4 fw-light">{t("تواصل معنا")}</h5>
             <div
               className={`d-flex justify-content-center gap-3 justify-content-sm-between gap-1 mb-3 pt-2 ${classes.social}`}
             >
@@ -125,11 +127,11 @@ const Footer = () => {
               />
             </div>
             <div className={`my-3 ${classes.contact}`}>
-              <p className="fw-light mb-0">أو من خلال البريد الإلكتروني</p>
+              <p className="fw-light mb-0">{t("أو من خلال البريد الإلكتروني")}</p>
               <span className="fw-semibold d-block">info@chat-broker.com</span>
             </div>
             <div className={`my-3 ${classes.contact}`}>
-              <p className="fw-light mb-0">أو عبر الهاتف</p>
+              <p className="fw-light mb-0">{t("أو عبر الهاتف")}</p>
               <span className="fw-semibold d-block">+20123456789</span>
             </div>
           </div>

@@ -17,8 +17,10 @@ import {
   deleteFavorite,
   removeFromFavorites,
 } from "../../store/favoritesSlice";
+import { useI18n } from "../../i18n";
 
 const ProductItem = ({ minWidth, product }) => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const favoritesList = useSelector((state) => state.favorites.list);
@@ -59,11 +61,15 @@ const ProductItem = ({ minWidth, product }) => {
       dispatch(removeFromFavorites(product));
       dispatch(deleteFavorite({ authToken, favoriteId: product.id }))
         .unwrap()
-        .catch((err) => setFavoriteError(err.message || "المفضلة مش شغالة"));
+        .catch((err) =>
+          setFavoriteError(err.message || t("المفضلة مش شغالة"))
+        );
     } else {
       dispatch(addFavorite({ authToken, product }))
         .unwrap()
-        .catch((err) => setFavoriteError(err.message || "المفضلة مش شغالة"));
+        .catch((err) =>
+          setFavoriteError(err.message || t("المفضلة مش شغالة"))
+        );
     }
   };
 
@@ -89,7 +95,7 @@ const ProductItem = ({ minWidth, product }) => {
                 handleToggleFavorites();
               }}
               className={`border-0 rounded-circle ${classes["add-to-fav"]}`}
-              title="أضف إلى المفضلة"
+              title={t("أضف إلى المفضلة")}
               style={{ color: "#707070", backgroundColor: "var(--card-color)" }}
             >
               {isFavorite ? (
@@ -117,9 +123,14 @@ const ProductItem = ({ minWidth, product }) => {
         </div>
         <div className={`d-flex gap-2 my-1 align-items-center ${classes.deal}`}>
           <FontAwesomeIcon icon={faTag} />
-          <span className="fw-semibold">{product.amount} جنيه</span>
+          <span className="fw-semibold">
+            {product.amount} {t("جنيه")}
+          </span>
           <span className={classes.duration}>
-            لمدة {product.duration} {product.enum_durations}
+            {t("لمدة {duration} {unit}", {
+              duration: product.duration,
+              unit: product.enum_durations,
+            })}
           </span>
         </div>
         <div className="flex-grow-1 d-flex align-items-end flex-wrap gap-1">

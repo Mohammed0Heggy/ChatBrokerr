@@ -2,6 +2,7 @@ import classes from "./Badge.module.css";
 import { faKey, faRepeat, faTag } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { memo } from "react";
+import { useI18n } from "../../i18n";
 
 // The three ways a listing is offered. `swap` and `rent` use the light badge,
 // `buy` keeps the filled one it always had.
@@ -26,6 +27,7 @@ export const dealsOf = (product) => {
 };
 
 const Badge = (props) => {
+  const { t } = useI18n();
   const deal =
     props.deal || (props.rent ? "rent" : props.swap ? "swap" : "buy");
   const light = deal !== "buy";
@@ -49,7 +51,7 @@ const Badge = (props) => {
         className={`position-absolute end-100 w-0 h-0 ${classes.arrow}`}
       ></span>
       <FontAwesomeIcon icon={label.icon} />
-      <span className="fw-semibold">{label.text}</span>
+      <span className="fw-semibold">{t(label.text)}</span>
     </div>
   );
 };

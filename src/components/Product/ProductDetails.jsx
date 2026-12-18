@@ -23,6 +23,7 @@ import {
   deleteFavorite,
   removeFromFavorites,
 } from "../../store/favoritesSlice";
+import { useI18n } from "../../i18n";
 
 const getStar = (index, rate) =>
   rate < index + 1 && index < rate ? (
@@ -92,6 +93,7 @@ const itemsPerPage = 2;
 // ];
 
 const ProductDetails = ({ className, details, error, loading }) => {
+  const { t } = useI18n();
   const [page, setPage] = useState(1);
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -131,11 +133,15 @@ const ProductDetails = ({ className, details, error, loading }) => {
       dispatch(removeFromFavorites(details));
       dispatch(deleteFavorite({ authToken, favoriteId: productId }))
         .unwrap()
-        .catch((err) => setFavoriteError(err.message || "المفضلة مش شغالة"));
+        .catch((err) =>
+          setFavoriteError(err.message || t("المفضلة مش شغالة"))
+        );
     } else {
       dispatch(addFavorite({ authToken, product: details }))
         .unwrap()
-        .catch((err) => setFavoriteError(err.message || "المفضلة مش شغالة"));
+        .catch((err) =>
+          setFavoriteError(err.message || t("المفضلة مش شغالة"))
+        );
     }
   };
   const allReviews = useMemo(
@@ -160,11 +166,11 @@ const ProductDetails = ({ className, details, error, loading }) => {
         body: JSON.stringify({ rate: reviewRate, description: reviewText }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "التقييم ماحصلش");
+      if (!res.ok) throw new Error(data.message || t("التقييم ماحصلش"));
       setMyReviews((prev) => [
         ...prev.filter((item) => item.mine !== true),
         {
-          authorName: "أنت",
+          authorName: t("أنت"),
           rate: reviewRate,
           title: "",
           description: reviewText,
@@ -174,14 +180,14 @@ const ProductDetails = ({ className, details, error, loading }) => {
       setReviewSent(true);
       setReviewText("");
     } catch (err) {
-      setReviewError(err.message || "التقييم ماحصلش");
+      setReviewError(err.message || t("التقييم ماحصلش"));
     }
     setReviewSending(false);
   };
 
   const submitReport = async () => {
     if (!reportReason) {
-      setReportError("اختار سبب البلاغ");
+      setReportError(t("اختار سبب البلاغ"));
       return;
     }
     setReportError("");
@@ -196,11 +202,11 @@ const ProductDetails = ({ className, details, error, loading }) => {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "البلاغ مابعتش");
+      if (!res.ok) throw new Error(data.message || t("البلاغ مابعتش"));
       setReportSent(true);
       setReportOpen(false);
     } catch (err) {
-      setReportError(err.message || "البلاغ مابعتش");
+      setReportError(err.message || t("البلاغ مابعتش"));
     }
   };
   return (
@@ -216,7 +222,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
               <div className="d-flex gap-2 align-items-center">
                 <span className="border-0 d-block text-white bg-sec rounded-pill py-1 px-4">
                   <FontAwesomeIcon className="ms-2" icon={faRectangleList} />
-                  التفاصيل
+                  {t("التفاصيل")}
                 </span>
                 {authedUser && authedUser.isAdmin && (
                   <button
@@ -225,7 +231,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     className="border-0 rounded-pill py-1 px-3 fw-semibold"
                     style={{ backgroundColor: "#4a2c2a", color: "#fff" }}
                   >
-                    محادثات وإحصائيات
+                    {t("محادثات وإحصائيات")}
                   </button>
                 )}
                 <button
@@ -235,7 +241,11 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     handleToggleFavorites();
                   }}
                   className={`border-0 rounded-circle ${classes["add-to-fav"]}`}
-                  title={isFavorite ? "إزالة من المفضلة" : "أضف إلى المفضلة"}
+                  title={
+                    isFavorite
+                      ? t("إزالة من المفضلة")
+                      : t("أضف إلى المفضلة")
+                  }
                   aria-pressed={isFavorite}
                   style={isFavorite ? { color: "#E0245E" } : undefined}
                 >
@@ -253,10 +263,10 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   style={{ fontSize: "0.8rem" }}
                 >
                   <FontAwesomeIcon icon={faFlag} />
-                  بلّغ عن الإعلان
+                  {t("بلّغ عن الإعلان")}
                 </button>
                 <button className="border-0 bg-sec text-white rounded-pill py-1 px-4">
-                  {details.available ? "متاح" : "غير متاح"}
+                  {details.available ? t("متاح") : t("غير متاح")}
                 </button>
               </div>
             </div>
@@ -265,13 +275,15 @@ const ProductDetails = ({ className, details, error, loading }) => {
                 className="p-3 my-3 rounded-3"
                 style={{ backgroundColor: "#FFF1E1" }}
               >
-                <h6 className="text-main mb-2">إيه المشكلة في الإعلان ده؟</h6>
+                <h6 className="text-main mb-2">
+                  {t("إيه المشكلة في الإعلان ده؟")}
+                </h6>
                 <select
                   className="d-block w-100 p-2 rounded-2 border mb-2"
                   value={reportReason}
                   onChange={(event) => setReportReason(event.target.value)}
                 >
-                  <option value="">اختار السبب</option>
+                  <option value="">{t("اختار السبب")}</option>
                   {[
                     "إعلان مكرر",
                     "محتوى غير لائق",
@@ -281,14 +293,14 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     "حاجة تانية",
                   ].map((reason) => (
                     <option key={reason} value={reason}>
-                      {reason}
+                      {t(reason)}
                     </option>
                   ))}
                 </select>
                 <textarea
                   className="d-block w-100 p-2 rounded-2 border mb-2"
                   rows={3}
-                  placeholder="تفاصيل إضافية (اختياري)"
+                  placeholder={t("تفاصيل إضافية (اختياري)")}
                   value={reportDetails}
                   onChange={(event) => setReportDetails(event.target.value)}
                 />
@@ -302,21 +314,21 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     className="border-0 rounded-2 py-2 px-4 fw-semibold text-white"
                     style={{ backgroundColor: "#d00" }}
                   >
-                    ابعت البلاغ
+                    {t("ابعت البلاغ")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setReportOpen(false)}
                     className="border-0 rounded-2 py-2 px-4 fw-semibold bg-white"
                   >
-                    إلغاء
+                    {t("إلغاء")}
                   </button>
                 </div>
               </div>
             )}
             {reportSent && (
               <p className="text-success fw-semibold mb-0">
-                وصلنا البلاغ، شكراً — هنراجعه.
+                {t("وصلنا البلاغ، شكراً — هنراجعه.")}
               </p>
             )}
             {favoriteError && (
@@ -333,7 +345,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
             <h5 className="text-main mb-4">{details.desc}</h5>
             <div className="d-flex gap-2 my-3 w-75 align-items-center justify-content-between">
               <h6 style={{ color: "#424750" }} className="fw-semibold">
-                المكان
+                {t("المكان")}
               </h6>
               <div className="d-flex gap-2 align-items-center">
                 <FontAwesomeIcon className="text-main" icon={faLocationDot} />
@@ -341,14 +353,14 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   className="d-block"
                   style={{ color: "var(--product-text-color" }}
                 >
-                  {details.city || "غير محدد"}
+                  {details.city || t("غير محدد")}
                 </span>
               </div>
             </div>
             {details.category?.title && (
               <div className="d-flex gap-2 my-3 w-75 align-items-center justify-content-between">
                 <h6 style={{ color: "#424750" }} className="fw-semibold">
-                  التصنيف
+                  {t("التصنيف")}
                 </h6>
                 <span
                   className="d-block"
@@ -360,18 +372,23 @@ const ProductDetails = ({ className, details, error, loading }) => {
             )}
             <div className="d-flex gap-2 my-3 w-75 align-items-center justify-content-between">
               <h6 style={{ color: "#424750" }} className="fw-semibold">
-                السعر
+                {t("السعر")}
               </h6>
               <div className="d-flex gap-2 align-items-center">
-                <h6 className="text-main mb-0">{details.price} جنيه</h6>
+                <h6 className="text-main mb-0">
+                  {details.price} {t("جنيه")}
+                </h6>
                 <p className="text-sec mb-0">
-                  لمدة {details.duration} {details.enum_durations}
+                  {t("لمدة {duration} {unit}", {
+                    duration: details.duration,
+                    unit: details.enum_durations,
+                  })}
                 </p>
               </div>
             </div>
             <AddToCartButton product={details} className="w-100 my-3" />
             <div className="my-3">
-              <h6 className="text-main">شروط الحجز</h6>
+              <h6 className="text-main">{t("شروط الحجز")}</h6>
               <div
                 style={{ maxHeight: "350px" }}
                 className=" overflow-auto scrollbar-none p-2 border my-3 rounded-3"
@@ -391,7 +408,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
               </div>
             </div>
             <div className="my-5">
-              <h5 className="text-center">مراجعة المستخدمين</h5>
+              <h5 className="text-center">{t("مراجعة المستخدمين")}</h5>
               <div className="d-flex gap-2 align-items-center justify-content-center">
                 <div
                   className="d-flex align-items-center"
@@ -406,7 +423,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   {parseInt(averageRate) === averageRate
                     ? averageRate
                     : averageRate.toFixed(1)}{" "}
-                  من 5
+                  {t("من 5")}
                 </span>
               </div>
               <div>
@@ -417,7 +434,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   ))}
                 {!allReviews.length && (
                   <p className="text-center text-danger my-3 fw-semibold">
-                    لا توجد مراجعات!
+                    {t("لا توجد مراجعات!")}
                   </p>
                 )}
               </div>
@@ -426,7 +443,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   className="p-3 my-4 rounded-3"
                   style={{ backgroundColor: "#FFF1E1" }}
                 >
-                  <h6 className="text-main mb-2">قيّم المنتج</h6>
+                  <h6 className="text-main mb-2">{t("قيّم المنتج")}</h6>
                   <div className="d-flex gap-1 mb-2">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
@@ -438,7 +455,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                           fontSize: "1.4rem",
                           color: star <= reviewRate ? "#f5a623" : "#c9c9c9",
                         }}
-                        aria-label={`${star} نجوم`}
+                        aria-label={t("{count} نجوم", { count: star })}
                       >
                         <FontAwesomeIcon icon={faStarSolid} />
                       </button>
@@ -447,7 +464,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   <textarea
                     className="d-block w-100 p-2 rounded-2 border mb-2"
                     rows={3}
-                    placeholder="اكتب رأيك (اختياري)"
+                    placeholder={t("اكتب رأيك (اختياري)")}
                     value={reviewText}
                     onChange={(event) => setReviewText(event.target.value)}
                   />
@@ -456,7 +473,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   )}
                   {reviewSent && (
                     <p className="text-success fw-semibold mb-2">
-                      تم حفظ تقييمك، شكراً.
+                      {t("تم حفظ تقييمك، شكراً.")}
                     </p>
                   )}
                   <button
@@ -466,12 +483,12 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     className="border-0 rounded-2 py-2 px-4 fw-semibold text-white"
                     style={{ backgroundColor: "var(--main-color)" }}
                   >
-                    {reviewSending ? "بيتحفظ..." : "احفظ التقييم"}
+                    {reviewSending ? t("بيتحفظ...") : t("احفظ التقييم")}
                   </button>
                 </div>
               ) : (
                 <p className="text-sec fw-semibold text-center my-3">
-                  سجّل الدخول علشان تقيّم المنتج.
+                  {t("سجّل الدخول علشان تقيّم المنتج.")}
                 </p>
               )}
               {page < Math.ceil(allReviews.length / itemsPerPage) && (
@@ -482,7 +499,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     backgroundColor: "#D9D9D9",
                   }}
                 >
-                  مشاهدة المزيد
+                  {t("مشاهدة المزيد")}
                 </button>
               )}
             </div>

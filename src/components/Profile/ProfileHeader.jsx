@@ -1,7 +1,9 @@
 import { faPen } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useI18n } from "../../i18n";
 
 const ProfileHeader = ({ edit, title, setEdit }) => {
+  const { t } = useI18n();
   return (
     <div>
       <div className="d-flex gap-2 justify-content-between align-items-center">
@@ -18,7 +20,7 @@ const ProfileHeader = ({ edit, title, setEdit }) => {
             className="border-0 text-white bg-sec py-1 px-3 d-block"
           >
             <FontAwesomeIcon style={{ fontSize: "0.9rem" }} icon={faPen} />
-            <div className="d-inline-block me-1">تعديل</div>
+            <div className="d-inline-block me-1">{t("تعديل")}</div>
           </button>
         )}
       </div>

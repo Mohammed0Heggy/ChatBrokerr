@@ -4,19 +4,23 @@
    right edge was cut off. These rules keep the page inside the screen without
    touching the desktop layout. */
 
+/* `clip` instead of `hidden`: hidden turns the body into a scroll container,
+   which broke the sticky chatbot (it pinned to the page bottom, not the
+   viewport). clip stops the sideways overflow without creating one. */
 html,
 body {
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Only images and video: a bare `svg` rule here collapsed the chatbot's
+   inline SVG button to nothing, because its parent button is shrink-to-fit. */
 img,
-video,
-svg {
+video {
   max-width: 100%;
 }
 
@@ -61,4 +65,24 @@ svg {
   h1, h2, h3, h4, h5, h6, p, span, a {
     overflow-wrap: anywhere;
   }
+}
+
+/* The chatbot launcher must float over the page, not sit at the end of the
+   content. Its wrapper is sticky inside an absolutely positioned column, which
+   only works while the body is not a scroll container, so the button is pinned
+   to the viewport directly. Same corner it had before: bottom left. */
+.chatbot-launcher {
+  position: fixed !important;
+  bottom: 1rem;
+  left: 1rem;
+  right: auto;
+  top: auto;
+  z-index: 1040;
+  line-height: 0;
+}
+
+.chatbot-launcher svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }

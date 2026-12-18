@@ -10,6 +10,7 @@ import classes from "./Chat.module.css";
 import { backend } from "../App";
 import {
   openTypingChannel,
+  subscribeToMessageChanges,
   subscribeToNewMessages,
 } from "../supabase/realtime";
 
@@ -30,6 +31,7 @@ const Chat = () => {
   const [error, setError] = useState("");
   const [asideDisplayed, setAsideDisplayed] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [features, setFeatures] = useState({ messageTools: false });
   const typingTimer = useRef(null);
   const typingChannel = useRef(null);
   const activeIdRef = useRef(null);
@@ -46,6 +48,7 @@ const Chat = () => {
     if (!res.ok) throw new Error(data.message || "مش قادر أجيب المحادثات");
     setConversations(data.data || []);
     setMe(data.me ?? null);
+    if (data.features) setFeatures(data.features);
     return data.data || [];
   }, []);
 
@@ -56,6 +59,7 @@ const Chat = () => {
       const res = await fetch(`${backend}/conversations/${id}/messages`);
       const data = await res.json();
       setMessages(data.data || []);
+      if (data.features) setFeatures(data.features);
       fetch(`${backend}/conversations/${id}/read`, { method: "POST" }).catch(
         () => {}
       );
@@ -113,7 +117,8 @@ const Chat = () => {
     if (!authedUser) return () => {};
     const stop = subscribeToNewMessages((row) => {
       const mine = String(row.sender_id) === String(me);
-      if (String(row.conversation_id) === String(activeIdRef.current)) {
+      const inThread = String(row.conversation_id) === String(activeIdRef.current);
+      if (inThread) {
         setMessages((prev) =>
           prev.some((item) => String(item.id) === String(row.id))
             ? prev
@@ -127,6 +132,10 @@ const Chat = () => {
                   at: row.created_at,
                   senderId: row.sender_id,
                   me: mine,
+                  deliveredAt: row.delivered_at || null,
+                  readAt: row.read_at || null,
+                  editedAt: null,
+                  deletedAt: null,
                 },
               ]
         );
@@ -135,11 +144,42 @@ const Chat = () => {
             method: "POST",
           }).catch(() => {});
         }
+      } else if (!mine) {
+        // On the chat page but reading another conversation: it reached the
+        // app, so it counts as delivered (two checks, still grey).
+        fetch(`${backend}/conversations/${row.conversation_id}/delivered`, {
+          method: "POST",
+        }).catch(() => {});
       }
       loadConversations().catch(() => {});
     });
     return stop;
   }, [authedUser, me, loadConversations]);
+
+  // Live: a message edited, deleted, delivered or read on the other side.
+  useEffect(() => {
+    if (!authedUser) return () => {};
+    const stop = subscribeToMessageChanges((row) => {
+      setMessages((prev) =>
+        prev.map((item) =>
+          String(item.id) === String(row.id)
+            ? {
+                ...item,
+                text: row.deleted_at ? "" : row.body || "",
+                kind: row.kind || item.kind,
+                mediaUrl: row.deleted_at ? null : row.media_url || item.mediaUrl,
+                deliveredAt: row.delivered_at || item.deliveredAt || null,
+                readAt: row.read_at || item.readAt || null,
+                editedAt: row.edited_at || item.editedAt || null,
+                deletedAt: row.deleted_at || null,
+              }
+            : item
+        )
+      );
+      if (row.deleted_at || row.edited_at) loadConversations().catch(() => {});
+    });
+    return stop;
+  }, [authedUser, loadConversations]);
 
   const handleSend = useCallback(
     async (text, file, kind) => {
@@ -166,6 +206,45 @@ const Chat = () => {
       loadConversations().catch(() => {});
     },
     [activeId, loadConversations]
+  );
+
+  // تعديل رسالة: السيرفر بيرفضها لو عدّت ٥ دقايق أو لو مش بتاعتك.
+  const handleEdit = useCallback(
+    async (messageId, text) => {
+      const res = await fetch(`${backend}/messages/${messageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: text }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "الرسالة ماتعدلتش");
+      const updated = data.data;
+      setMessages((prev) =>
+        prev.map((item) =>
+          String(item.id) === String(updated.id) ? { ...item, ...updated } : item
+        )
+      );
+      loadConversations().catch(() => {});
+    },
+    [loadConversations]
+  );
+
+  const handleDelete = useCallback(
+    async (messageId) => {
+      const res = await fetch(`${backend}/messages/${messageId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "الرسالة ماتحذفتش");
+      const removed = data.data;
+      setMessages((prev) =>
+        prev.map((item) =>
+          String(item.id) === String(removed.id) ? { ...item, ...removed } : item
+        )
+      );
+      loadConversations().catch(() => {});
+    },
+    [loadConversations]
   );
 
   // "Typing" rides on a broadcast channel per conversation.
@@ -267,7 +346,10 @@ const Chat = () => {
           messages={messages}
           loading={threadLoading}
           typing={typing}
+          tools={features.messageTools}
           onSend={handleSend}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
           onTyping={() =>
             typingChannel.current && typingChannel.current.notify()
           }

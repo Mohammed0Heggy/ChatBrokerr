@@ -5,8 +5,10 @@ import { Container } from "react-bootstrap";
 import OfferItem from "./OfferItem";
 import { Link } from "react-router-dom";
 import OfferSkeleton from "../Skeleton/OfferSkeleton";
+import { useI18n } from "../../i18n";
 
 const Offers = () => {
+  const { t } = useI18n();
   const { offers, error, loading } = useSelector((state) => state.offers);
   const dispatch = useDispatch();
 
@@ -21,7 +23,7 @@ const Offers = () => {
   return (
     <Container className="my-5">
       <div className="my-4 gap-3 d-flex justify-content-between align-items-center">
-        <h4>العروض المتاحة</h4>
+        <h4>{t("العروض المتاحة")}</h4>
         <Link
           to="/offers"
           style={{
@@ -30,7 +32,7 @@ const Offers = () => {
           }}
           className="btn text-decoration-none fw-semibold"
         >
-          جميع العروض
+          {t("جميع العروض")}
         </Link>
       </div>
       {error ? (

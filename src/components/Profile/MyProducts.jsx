@@ -2,8 +2,11 @@ import { useMemo } from "react";
 import Spinner from "../../UI/Spinner";
 import MyProductCard from "./MyProductCard";
 import ProfileHeader from "./ProfileHeader";
+import { useI18n } from "../../i18n";
+import styles from "./MyProducts.module.css";
 
 const MyProducts = ({ products, loading, error, setProfile }) => {
+  const { t } = useI18n();
   console.log(products);
   console.log(loading);
   console.log(error);
@@ -11,9 +14,11 @@ const MyProducts = ({ products, loading, error, setProfile }) => {
 
   return (
     <div className="bg-light rounded-3 my-3 overflow-hidden">
-      <ProfileHeader title="منتجاتي" />
+      <ProfileHeader title={t("منتجاتي")} />
       {error ? (
-        <p className="text-center text-danger">{error.message} المنتجات!</p>
+        <p className="text-center text-danger">
+          {t("خطأ في تحميل المنتجات!")}
+        </p>
       ) : loading ? (
         <Spinner
           side={50}
@@ -24,7 +29,7 @@ const MyProducts = ({ products, loading, error, setProfile }) => {
       ) : (
         <div className="d-flex gap-lg-5 mx-4 flex-lg-row flex-column my-2">
           {!!products.slice(0, range).length && (
-            <div className="flex-grow-1">
+            <div className={`flex-grow-1 ${styles.column}`}>
               {products.slice(0, range).map((prod) => (
                 <MyProductCard
                   setProfile={setProfile}
@@ -44,7 +49,7 @@ const MyProducts = ({ products, loading, error, setProfile }) => {
             ></div>
           )}
           {!!products.slice(range).length && (
-            <div className="flex-grow-1">
+            <div className={`flex-grow-1 ${styles.column}`}>
               {products.slice(range).map((prod) => (
                 <MyProductCard
                   setProfile={setProfile}

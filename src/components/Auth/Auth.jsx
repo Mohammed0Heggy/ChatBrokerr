@@ -6,9 +6,11 @@ import Login from "./Login";
 import Register from "./Register";
 import { memo, useState } from "react";
 import Modal from "../../UI/Modal";
+import { useI18n } from "../../i18n";
 
 const Auth = (props) => {
-  const [alert, setAlert] = useState({ error: false, message: "" });
+  const { t } = useI18n();
+  const [, setAlert] = useState({ error: false, message: "" });
   const [params, setParams] = useSearchParams();
 
   return (
@@ -35,42 +37,35 @@ const Auth = (props) => {
       </h5>
       {params.get("auth") === "login" && (
         <h6 style={{ color: "#424750" }} className={`${classes.hello} mb-0`}>
-          مرحبًا بك
+          {t("مرحبًا بك")}
         </h6>
       )}
       <p style={{ color: "var(--main-color)" }} className="fw-semibold mb-2">
         {params.get("auth") === "login"
-          ? "قم بتسجيل الدخول للمتابعة"
-          : "يرجى تعبئة المعلومات التالية"}
+          ? t("قم بتسجيل الدخول للمتابعة")
+          : t("يرجى تعبئة المعلومات التالية")}
       </p>
       <p className={`${classes.assumption} fw-semibold`}>
-        {params.get("auth") === "login" ? "ليس لديك حساب؟ " : "لديك حساب؟ "}
+        {params.get("auth") === "login"
+          ? `${t("ليس لديك حساب؟")} `
+          : `${t("لديك حساب؟")} `}
         <button
           className="border-0 bg-transparent"
-          onClick={() => {
-            setAlert({ error: false, message: "" });
+          onClick={() =>
             setParams((prev) => {
               prev.set(
                 "auth",
                 prev.get("auth") === "login" ? "register" : "login"
               );
               return prev;
-            });
-          }}
+            })
+          }
         >
-          {params.get("auth") === "login" ? "اشترك دلوقتي" : "تسجيل دخول"}
+          {params.get("auth") === "login"
+            ? t("اشترك دلوقتي")
+            : t("تسجيل دخول")}
         </button>
       </p>
-      {alert.message && (
-        <p
-          style={{ fontSize: "0.85rem" }}
-          className={`text-center mb-2 ${
-            alert.error ? "text-danger" : "text-success"
-          }`}
-        >
-          {alert.message}
-        </p>
-      )}
       {params.get("auth") === "login" ? (
         <Login setAlert={setAlert} />
       ) : (

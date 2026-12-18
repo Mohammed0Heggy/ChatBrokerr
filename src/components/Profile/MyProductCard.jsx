@@ -12,8 +12,10 @@ import { Link } from "react-router-dom";
 import Confirm from "../../UI/Confirm";
 import { backend } from "../../App";
 import { useSelector } from "react-redux";
+import { useI18n } from "../../i18n";
 
 const ProductItem = ({ minWidth, product, setProfile }) => {
+  const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const [closing, setClosing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -80,8 +82,8 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
             alt={product.title}
           />
         </div>
-        <div className={`${classes.body} flex-grow-1 d-flex flex-column p-2`}>
-          <h5>{product.title}</h5>
+        <div className={`${classes.body} ${styles.body} flex-grow-1 d-flex flex-column p-2`}>
+          <h5 className={styles.title}>{product.title}</h5>
           <p className="fw-semibold overflow-hidden text-ellipsis mt-2 mb-1">
             {product.desc}
           </p>
@@ -93,12 +95,17 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
             className={`d-flex gap-2 my-1 align-items-center ${classes.deal}`}
           >
             <FontAwesomeIcon icon={faTag} />
-            <span className="fw-semibold">{product.amount} جنيه</span>
+            <span className="fw-semibold">
+              {product.amount} {t("جنيه")}
+            </span>
             <span className={classes.duration}>
-              لمدة {product.duration} {product.enum_durations}
+              {t("لمدة {duration} {unit}", {
+                duration: product.duration,
+                unit: product.enum_durations,
+              })}
             </span>
           </div>
-          <div className="d-flex gap-1 align-items-center my-2">
+          <div className={`d-flex gap-1 align-items-center my-2 ${styles.actions}`}>
             <button
               style={{ color: "var(--address-color)" }}
               className="border bg-transparent border-2 rounded-2 px-1"
@@ -108,7 +115,7 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
                 style={{ fontSize: "0.8rem" }}
                 className="text-success ms-1"
               />
-              <span>تعديل</span>
+              <span>{t("تعديل")}</span>
             </button>
             <button
               style={{ color: "var(--address-color)" }}
@@ -124,7 +131,7 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
                 style={{ fontSize: "0.8rem" }}
                 className="text-danger ms-1"
               />
-              <span>حذف</span>
+              <span>{t("حذف")}</span>
             </button>
           </div>
         </div>
@@ -136,8 +143,9 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
           closing={closing}
           loading={deleting}
         >
-          هل تريد حقًا حذف هذا المنتج{" "}
-          <span className="fw-semibold">({product.title})</span>؟
+          {t("هل تريد حقًا حذف هذا المنتج")}{" "}
+          <span className="fw-semibold">({product.title})</span>
+          {t("؟")}
         </Confirm>
       )}
     </>

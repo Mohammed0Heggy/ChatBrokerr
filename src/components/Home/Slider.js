@@ -1,5 +1,6 @@
 import React, { memo, useState } from "react";
 import { Container, Carousel } from "react-bootstrap";
+import { useI18n } from "../../i18n";
 
 const items = [
   require("../../assets/slider1.png"),
@@ -9,6 +10,7 @@ const items = [
 ];
 
 const Slider = () => {
+  const { t } = useI18n();
   const [index, setIndex] = useState(0);
 
   const handleSelect = (selectedIndex) => {
@@ -30,8 +32,8 @@ const Slider = () => {
                 alt="Product"
               />
               <div className="d-none d-md-block">
-                <h3 className="slider-title">هناك خصم كبير</h3>
-                <p className="slider-text">خصم يصل ٥٠٪ عند شرائك</p>
+                <h3 className="slider-title">{t("هناك خصم كبير")}</h3>
+                <p className="slider-text">{t("خصم يصل ٥٠٪ عند شرائك")}</p>
               </div>
             </div>
           </Carousel.Item>

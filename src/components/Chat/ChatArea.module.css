@@ -16,3 +16,28 @@
     opacity: 0;
   }
 }
+
+/* شريط التسجيل: نقطة حمراء بتنبض + العداد */
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #c0392b;
+  flex-shrink: 0;
+  animation: pulse 1s ease-in-out infinite;
+}
+.record-bar {
+  min-height: 40px;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}

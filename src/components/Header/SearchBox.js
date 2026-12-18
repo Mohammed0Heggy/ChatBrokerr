@@ -4,10 +4,12 @@ import { faSearch } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Spinner from "../../UI/Spinner";
 import { backend } from "../../App";
+import { useI18n } from "../../i18n";
 
 // The header search: as you type, products that match come down under the box.
 // Enter still goes to the full results page.
 const SearchBox = ({ className }) => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [term, setTerm] = useState("");
   const [items, setItems] = useState([]);
@@ -121,7 +123,7 @@ const SearchBox = ({ className }) => {
             if (items.length) setOpen(true);
           }}
           className="flex-grow-1 border-0 p-2"
-          placeholder="إنت بتدور على إيه؟"
+          placeholder={t("إنت بتدور على إيه؟")}
         />
       </form>
 
@@ -143,7 +145,7 @@ const SearchBox = ({ className }) => {
               className="text-sec fw-semibold text-center mb-0 py-3"
               style={{ fontSize: "0.85rem" }}
             >
-              مفيش منتجات بالاسم ده.
+              {t("مفيش منتجات بالاسم ده.")}
             </p>
           ) : (
             <>
@@ -177,7 +179,8 @@ const SearchBox = ({ className }) => {
                       className="mb-0 text-sec fw-semibold"
                       style={{ fontSize: "0.75rem" }}
                     >
-                      {Number(product.amount || 0).toLocaleString("en-US")} جنيه
+                      {Number(product.amount || 0).toLocaleString("en-US")}{" "}
+                      {t("جنيه")}
                       {product.city ? ` — ${product.city}` : ""}
                     </p>
                   </div>
@@ -188,7 +191,7 @@ const SearchBox = ({ className }) => {
                 className="text-center text-main fw-semibold py-2 cursor-pointer border-top"
                 style={{ fontSize: "0.85rem" }}
               >
-                كل النتايج
+                {t("كل النتايج")}
               </div>
             </>
           )}

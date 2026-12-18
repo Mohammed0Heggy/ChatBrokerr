@@ -2,21 +2,23 @@ import { faClock } from "@fortawesome/free-regular-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { memo } from "react";
 import classes from "./NotificationItem.module.css";
+import { useI18n } from "../../i18n";
 
-const timeAgo = (value) => {
+const timeAgo = (value, t, locale) => {
   if (!value) return "";
   const diff = Date.now() - new Date(value).getTime();
   const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "الآن";
-  if (minutes < 60) return `منذ ${minutes} دقيقة`;
+  if (minutes < 1) return t("الآن");
+  if (minutes < 60) return t("منذ {count} دقيقة", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `منذ ${hours} ساعة`;
+  if (hours < 24) return t("منذ {count} ساعة", { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 30) return `منذ ${days} يوم`;
-  return new Date(value).toLocaleDateString("ar-EG");
+  if (days < 30) return t("منذ {count} يوم", { count: days });
+  return new Date(value).toLocaleDateString(locale);
 };
 
 const NotificationItem = ({ notification, onOpen }) => {
+  const { t, locale } = useI18n();
   return (
     <div
       onClick={() => onOpen(notification)}
@@ -43,7 +45,7 @@ const NotificationItem = ({ notification, onOpen }) => {
             className="text-nowrap d-flex align-items-center gap-1"
           >
             <FontAwesomeIcon icon={faClock} />
-            <span className="d-block">{timeAgo(notification.at)}</span>
+            <span className="d-block">{timeAgo(notification.at, t, locale)}</span>
           </div>
         </div>
         {notification.body && (

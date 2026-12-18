@@ -7,6 +7,7 @@ import { authenticateUser } from "../../store/auth-slice";
 import { useDispatch } from "react-redux";
 import Spinner from "../../UI/Spinner";
 import { backend } from "../../App";
+import { useI18n } from "../../i18n";
 
 const emailConstraint = (value) =>
   /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
@@ -14,6 +15,7 @@ const passowrdConstraint = (value) =>
   true || /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}$/.test(value);
 
 const Login = ({ setAlert }) => {
+  const { t } = useI18n();
   const dispatch = useDispatch();
   const [email, setEmail] = useState({ value: "", isTouched: false });
   const [password, setPassword] = useState({ value: "", isTouched: false });
@@ -40,8 +42,8 @@ const Login = ({ setAlert }) => {
           method: "POST",
           body: formdata,
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.message || "تسجيل الدخول فشل");
+        if (!res.ok) throw new Error();
+        const data = await res.json();
         console.log(data);
         dispatch(authenticateUser(data));
         setParams((prev) => {
@@ -50,7 +52,7 @@ const Login = ({ setAlert }) => {
         });
       } catch (err) {
         console.log(err);
-        setAlert({ error: true, message: err.message || "تسجيل الدخول فشل" });
+        setAlert({ error: true, message: err.message });
       }
       setLoading(false);
     } else {
@@ -68,8 +70,8 @@ const Login = ({ setAlert }) => {
         autoFocus
         constraint={emailConstraint}
         icon={useMemo(() => faEnvelope, [])}
-        message="البريد الإلكتروني غير صحيح"
-        placeholder="البريد الإلكتروني"
+        message={t("البريد الإلكتروني غير صحيح")}
+        placeholder={t("البريد الإلكتروني")}
         type="email"
         onChange={setEmail}
         onBlur={setEmail}
@@ -79,8 +81,10 @@ const Login = ({ setAlert }) => {
       <AuthInput
         constraint={passowrdConstraint}
         icon={useMemo(() => faLock, [])}
-        message="لابد أن تكون كلمة السر مكونة من 8 رموز فأكثر وتتضمن حروف كبيرة وصغير وأرقام"
-        placeholder="كلمة السر"
+        message={t(
+          "لابد أن تكون كلمة السر مكونة من 8 رموز فأكثر وتتضمن حروف كبيرة وصغير وأرقام"
+        )}
+        placeholder={t("كلمة السر")}
         type="password"
         onChange={setPassword}
         onBlur={setPassword}
@@ -90,7 +94,7 @@ const Login = ({ setAlert }) => {
       <Link
         className={`${classes["forgot-password"]} mt-2 text-decoration-none d-inline-block`}
       >
-        هل نسيت كلمة السر؟
+        {t("هل نسيت كلمة السر؟")}
       </Link>
       {loading ? (
         <Spinner
@@ -105,7 +109,7 @@ const Login = ({ setAlert }) => {
           style={{ backgroundColor: "var(--secondary-color)" }}
           onClick={loginHandler}
         >
-          تسجيل الدخول
+          {t("تسجيل الدخول")}
         </button>
       )}
     </form>

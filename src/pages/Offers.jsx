@@ -1,10 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProductItem from "../components/Home/ProductItem";
 import Spinner from "../UI/Spinner";
 import offers from "./Offers.module.css";
 import { backend } from "../App";
+import { useI18n } from "../i18n";
 
 const Offers = () => {
+  const { t } = useI18n();
+  // Read through a ref so a language switch does not refetch and append the
+  // page that is already shown.
+  const tRef = useRef(t);
+  tRef.current = t;
   const [products, setProducts] = useState([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -24,7 +30,7 @@ const Offers = () => {
         setLastPage((data.meta && data.meta.last_page) || 1);
       })
       .catch(() => {
-        if (!cancelled) setError("مش قادر أجيب العروض دلوقتي.");
+        if (!cancelled) setError(tRef.current("مش قادر أجيب العروض دلوقتي."));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -36,7 +42,7 @@ const Offers = () => {
 
   return (
     <>
-      <p className={offers.title}>العروض</p>
+      <p className={offers.title}>{t("العروض")}</p>
       {error && (
         <p className="text-danger fw-semibold text-center">{error}</p>
       )}
@@ -60,7 +66,7 @@ const Offers = () => {
           className="d-block mx-auto my-4 px-4 py-2 border-0 rounded-3 fw-semibold text-white"
           style={{ backgroundColor: "var(--main-color)" }}
         >
-          عرض المزيد
+          {t("عرض المزيد")}
         </button>
       )}
     </>

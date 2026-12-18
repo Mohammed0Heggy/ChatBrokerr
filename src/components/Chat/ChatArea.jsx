@@ -4,19 +4,35 @@ import {
   faPaperPlane,
   faMicrophone,
   faStop,
+  faCheck,
+  faTrashCan,
+  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { faSmile } from "@fortawesome/free-regular-svg-icons";
 import Message from "./Message";
+import Confirm from "../../UI/Confirm";
 import Spinner from "../../UI/Spinner";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { memo, useEffect, useRef, useState } from "react";
+import classes from "./ChatArea.module.css";
+
+// 0:07 — the recorder counts up in the same shape a voice note shows.
+const clockOf = (total) => {
+  const seconds = Math.max(0, Math.floor(total || 0));
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
+};
 
 const ChatArea = ({
   conversation,
   messages,
   loading,
   typing,
+  tools,
   onSend,
+  onEdit,
+  onDelete,
   onTyping,
   style,
   className,
@@ -26,26 +42,89 @@ const ChatArea = ({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [editing, setEditing] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const bottom = useRef(null);
   const fileInput = useRef(null);
   const recorder = useRef(null);
   const chunks = useRef([]);
+  const discard = useRef(false);
 
   useEffect(() => {
     if (bottom.current) bottom.current.scrollIntoView({ block: "end" });
   }, [messages.length, conversation?.id]);
 
+  // Another conversation starts with a clean input, not with the message you
+  // were editing in the one before it.
+  useEffect(() => {
+    setEditing(null);
+    setMessage("");
+    setError("");
+  }, [conversation?.id]);
+
+  useEffect(() => {
+    if (editing) setMessage(editing.text || "");
+  }, [editing]);
+
+  // The recording bar counts while the mic is open.
+  useEffect(() => {
+    if (!recording) {
+      setSeconds(0);
+      return () => {};
+    }
+    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, [recording]);
+
   const send = async (text, file, kind) => {
     if (sending) return;
+    const trimmed = String(text || "").trim();
+    if (editing && !trimmed) return;
     setSending(true);
     setError("");
     try {
-      await onSend(text || "", file || null, kind || null);
-      setMessage("");
+      if (editing) {
+        await onEdit(editing.id, trimmed);
+        setEditing(null);
+        setMessage("");
+      } else {
+        await onSend(text || "", file || null, kind || null);
+        setMessage("");
+      }
     } catch (err) {
-      setError(err.message || "الرسالة مابعتتش");
+      setError(
+        err.message || (editing ? "الرسالة ماتعدلتش" : "الرسالة مابعتتش")
+      );
     }
     setSending(false);
+  };
+
+  // الحذف بيسأل الأول في نافذة من ستايل الموقع، مش في نافذة المتصفح.
+  const removeMessage = (target) => {
+    setError("");
+    setPendingDelete(target);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    setError("");
+    try {
+      await onDelete(pendingDelete.id);
+      setPendingDelete(null);
+    } catch (err) {
+      setPendingDelete(null);
+      setError(err.message || "الرسالة ماتحذفتش");
+    }
+    setDeleting(false);
+  };
+
+  const cancelEdit = () => {
+    setEditing(null);
+    setMessage("");
+    setError("");
   };
 
   const handlePickImage = (event) => {
@@ -60,11 +139,17 @@ const ChatArea = ({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream);
       chunks.current = [];
+      discard.current = false;
       mediaRecorder.ondataavailable = (event) => {
         if (event.data && event.data.size) chunks.current.push(event.data);
       };
       mediaRecorder.onstop = () => {
         stream.getTracks().forEach((track) => track.stop());
+        setRecording(false);
+        if (discard.current) {
+          chunks.current = [];
+          return;
+        }
         const blob = new Blob(chunks.current, {
           type: mediaRecorder.mimeType || "audio/webm",
         });
@@ -72,17 +157,22 @@ const ChatArea = ({
       };
       recorder.current = mediaRecorder;
       mediaRecorder.start();
+      setEditing(null);
+      setMessage("");
       setRecording(true);
     } catch (err) {
       setError("مش قادر أفتح الميكروفون");
     }
   };
 
-  const stopRecording = () => {
+  // keep = true: ابعت التسجيل. keep = false: ارميه.
+  const finishRecording = (keep) => {
+    discard.current = !keep;
     if (recorder.current && recorder.current.state !== "inactive") {
       recorder.current.stop();
+    } else {
+      setRecording(false);
     }
-    setRecording(false);
   };
 
   return (
@@ -137,7 +227,15 @@ const ChatArea = ({
             ابدأ الكلام — أول رسالة بتفتح المحادثة.
           </p>
         ) : (
-          messages.map((item) => <Message key={item.id} message={item} />)
+          messages.map((item) => (
+            <Message
+              key={item.id}
+              message={item}
+              tools={tools}
+              onEdit={setEditing}
+              onDelete={removeMessage}
+            />
+          ))
         )}
         <div ref={bottom} />
       </div>
@@ -149,70 +247,138 @@ const ChatArea = ({
           {error}
         </p>
       )}
+      {editing && (
+        <div className="d-flex align-items-center gap-2 px-3 pt-1">
+          <span
+            style={{ fontSize: "0.8rem", color: "var(--secondary-color)" }}
+          >
+            بتعدّل رسالتك
+          </span>
+          <button
+            type="button"
+            className="border-0 bg-transparent px-1"
+            onClick={cancelEdit}
+            title="إلغاء التعديل"
+            style={{ color: "var(--address-color)" }}
+          >
+            <FontAwesomeIcon icon={faXmark} />
+          </button>
+        </div>
+      )}
       <div className="d-flex gap-2 px-3 mt-1 align-items-center">
         <button
-          onClick={() => (recording ? stopRecording() : send(message))}
+          onClick={() => (recording ? finishRecording(true) : send(message))}
           disabled={sending || (!recording && !message.trim())}
           style={{ width: "40px", height: "40px" }}
           className="border-0 px-2 bg-sec transition-main rounded-circle position-relative text-white"
-          title={recording ? "اقفل التسجيل" : "ابعت"}
+          title={recording ? "ابعت التسجيل" : editing ? "احفظ التعديل" : "ابعت"}
         >
           <FontAwesomeIcon
             className="position-absolute start-50 top-50 translate-middle"
-            icon={recording ? faStop : faPaperPlane}
+            icon={recording ? faStop : editing ? faCheck : faPaperPlane}
           />
         </button>
-        <div className="parent-input-focus transition-main border flex-grow-1 d-flex gap-1 align-items-center bg-light p-1 rounded-pill">
-          <button
-            style={{ fontSize: "1.1rem", color: "var(--address-color)" }}
-            className="border-0 px-2 bg-transparent"
-            type="button"
+        {recording ? (
+          <div
+            className={`flex-grow-1 d-flex align-items-center gap-2 bg-light border p-1 rounded-pill ${classes["record-bar"]}`}
           >
-            <FontAwesomeIcon icon={faSmile} />
-          </button>
-          <input
-            className=" w-100 border-0 outline-none bg-transparent p-2"
-            type="text"
-            placeholder={recording ? "بيسجل صوت..." : "مراسلة"}
-            onChange={(e) => {
-              setMessage(e.target.value);
-              if (onTyping) onTyping();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") send(message);
-            }}
-            value={message}
-          />
-          <button
-            style={{ fontSize: "1.1rem", color: "var(--address-color)" }}
-            className="border-0 px-2 bg-transparent"
-            type="button"
-            onClick={() => fileInput.current && fileInput.current.click()}
-            title="ابعت صورة"
-          >
-            <FontAwesomeIcon icon={faCamera} />
-          </button>
-          <button
-            style={{
-              fontSize: "1.1rem",
-              color: recording ? "#d00" : "var(--address-color)",
-            }}
-            className="border-0 px-2 bg-transparent"
-            type="button"
-            onClick={() => (recording ? stopRecording() : startRecording())}
-            title="ابعت فويس"
-          >
-            <FontAwesomeIcon icon={faMicrophone} />
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            className="d-none"
-            onChange={handlePickImage}
-          />
-        </div>
+            <button
+              type="button"
+              className="border-0 bg-transparent px-2"
+              style={{ color: "#c0392b" }}
+              title="إلغاء التسجيل"
+              onClick={() => finishRecording(false)}
+            >
+              <FontAwesomeIcon icon={faTrashCan} />
+            </button>
+            <span className={classes.dot} />
+            <span
+              className="fw-semibold"
+              style={{
+                fontSize: "0.9rem",
+                color: "#c0392b",
+                direction: "ltr",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {clockOf(seconds)}
+            </span>
+            <span
+              className="flex-grow-1 text-truncate opacity-75"
+              style={{ fontSize: "0.8rem", color: "var(--address-color)" }}
+            >
+              جاري التسجيل
+              <span className="d-none d-sm-inline"> — دوس الإرسال لما تخلص</span>
+            </span>
+          </div>
+        ) : (
+          <div className="parent-input-focus transition-main border flex-grow-1 d-flex gap-1 align-items-center bg-light p-1 rounded-pill">
+            <button
+              style={{ fontSize: "1.1rem", color: "var(--address-color)" }}
+              className="border-0 px-2 bg-transparent"
+              type="button"
+            >
+              <FontAwesomeIcon icon={faSmile} />
+            </button>
+            <input
+              className=" w-100 border-0 outline-none bg-transparent p-2"
+              type="text"
+              placeholder={editing ? "عدّل رسالتك..." : "مراسلة"}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                if (onTyping) onTyping();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") send(message);
+                if (e.key === "Escape" && editing) cancelEdit();
+              }}
+              value={message}
+            />
+            <button
+              style={{ fontSize: "1.1rem", color: "var(--address-color)" }}
+              className="border-0 px-2 bg-transparent"
+              type="button"
+              onClick={() => fileInput.current && fileInput.current.click()}
+              title="ابعت صورة"
+            >
+              <FontAwesomeIcon icon={faCamera} />
+            </button>
+            <button
+              style={{
+                fontSize: "1.1rem",
+                color: "var(--address-color)",
+              }}
+              className="border-0 px-2 bg-transparent"
+              type="button"
+              onClick={startRecording}
+              title="ابعت فويس"
+            >
+              <FontAwesomeIcon icon={faMicrophone} />
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*"
+              className="d-none"
+              onChange={handlePickImage}
+            />
+          </div>
+        )}
       </div>
+      {pendingDelete && (
+        <Confirm
+          title="حذف الرسالة"
+          confirmLabel="احذف"
+          actionHandler={confirmDelete}
+          closureHandler={() => setPendingDelete(null)}
+          loading={deleting}
+          style={{ maxWidth: "calc(100vw - 24px)" }}
+        >
+          الرسالة هتتشال عندك وعند الطرف التاني، ومش هينفع ترجّعها تاني.
+        </Confirm>
+      )}
     </div>
   );
 };

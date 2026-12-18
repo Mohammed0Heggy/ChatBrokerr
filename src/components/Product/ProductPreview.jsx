@@ -6,8 +6,10 @@ import {
   faExclamationCircle,
 } from "@fortawesome/free-solid-svg-icons";
 import { validateImages } from "../../utils/general";
+import { useI18n } from "../../i18n";
 
 const ProductPreview = ({ className, images, setImages, invalid }) => {
+  const { t } = useI18n();
   const [active, setActive] = useState(null);
   const [dragging, setDragging] = useState(false);
 
@@ -28,7 +30,7 @@ const ProductPreview = ({ className, images, setImages, invalid }) => {
           setImages((prev) => ({
             ...prev,
             value: [...prev.value, newImage],
-            invalid: validateImages([...prev.value, newImage]),
+            invalid: validateImages([...prev.value, newImage], t),
           }));
         };
         reader.readAsDataURL(file);
@@ -106,7 +108,7 @@ const ProductPreview = ({ className, images, setImages, invalid }) => {
                     src={require("../../assets/add_photo_alternate.png")}
                     alt=""
                   />
-                  أفلت هنا
+                  {t("أفلت هنا")}
                 </h4>
               </>
             ) : (
@@ -123,7 +125,9 @@ const ProductPreview = ({ className, images, setImages, invalid }) => {
                     src={require("../../assets/add_photo_alternate.png")}
                     alt=""
                   />
-                  <h5 className="mb-0">اضغط أو قم بالسحب والإفلات هنا</h5>
+                  <h5 className="mb-0">
+                    {t("اضغط أو قم بالسحب والإفلات هنا")}
+                  </h5>
                 </div>
               </>
             )}
@@ -176,7 +180,7 @@ const ProductPreview = ({ className, images, setImages, invalid }) => {
                         return {
                           ...prev,
                           value: newImages,
-                          invalid: validateImages(newImages),
+                          invalid: validateImages(newImages, t),
                         };
                       });
                     }}

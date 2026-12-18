@@ -6,8 +6,10 @@ import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchCategories } from "../store/categories-slice";
 import { backend } from "../App";
+import { useI18n } from "../i18n";
 
 const SingleCategory = () => {
+  const { t } = useI18n();
   const { categoryId } = useParams();
   const dispatch = useDispatch();
   const { categories } = useSelector((state) => state.categories);
@@ -42,11 +44,13 @@ const SingleCategory = () => {
 
   return (
     <>
-      <p className={SCategory.title}>{category ? category.title : "المنتجات"}</p>
+      <p className={SCategory.title}>
+        {category ? category.title : t("المنتجات")}
+      </p>
       <div className={SCategory.offersContainer}>
-        {loading && <p>جاري التحميل...</p>}
+        {loading && <p>{t("جاري التحميل...")}</p>}
         {!loading && products && products.length === 0 && (
-          <p>لا توجد منتجات في هذه الفئة حالياً</p>
+          <p>{t("لا توجد منتجات في هذه الفئة حالياً")}</p>
         )}
         {!loading &&
           products &&

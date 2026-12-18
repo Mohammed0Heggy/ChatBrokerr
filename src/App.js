@@ -25,10 +25,12 @@ import Chat from "./pages/Chat";
 import Search from "./pages/Search";
 import NotFound from "./pages/NotFound";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { useI18n } from "./i18n";
 
 export const backend = "https://chat-broker-api.azurewebsites.net/api/v1";
 
 function App() {
+  const { t } = useI18n();
   const [screenSize, setScreenSize] = useState(window.innerWidth);
   const authedUser = useSelector((state) => state.auth.user);
   const [params, setParams] = useSearchParams();
@@ -128,16 +130,16 @@ function App() {
           >
             <div style={{ fontSize: "2.5rem" }}>👋</div>
             <h4 style={{ fontWeight: 800, margin: "0.5rem 0 0.25rem" }}>
-              Welcome to Chat Broker
+              {t("أهلًا بيك في Chat Broker")}
             </h4>
             <p style={{ opacity: 0.9, marginBottom: "1.25rem" }}>
               {supabaseConfigured
-                ? "سجّل حساب جديد أو ادخل بحسابك"
-                : "Try the app with this demo account"}
+                ? t("سجّل حساب جديد أو ادخل بحسابك")
+                : t("جرّب التطبيق بحساب الديمو ده")}
             </p>
             {!supabaseConfigured && [
-              ["Email", "demo@chatbroker.com"],
-              ["Password", "Demo1234"],
+              [t("البريد الإلكتروني"), "demo@chatbroker.com"],
+              [t("كلمة السر"), "Demo1234"],
             ].map(([label, value]) => (
               <div
                 key={label}
@@ -153,7 +155,8 @@ function App() {
                 }}
               >
                 <div style={{ fontSize: "0.7rem", opacity: 0.9, color: "var(--pink-color)", textTransform: "uppercase", letterSpacing: 1 }}>
-                  {label} {copied === label ? "· copied ✓" : "· tap to copy"}
+                  {label}{" "}
+                  {copied === label ? t("· اتنسخ ✓") : t("· دوس عشان تنسخ")}
                 </div>
                 <div style={{ fontWeight: 700, fontFamily: "monospace", fontSize: "1.05rem" }}>
                   {value}
@@ -173,7 +176,7 @@ function App() {
                 background: "var(--secondary-color)",
               }}
             >
-              Let's go
+              {t("يلا بينا")}
             </button>
           </div>
         </div>

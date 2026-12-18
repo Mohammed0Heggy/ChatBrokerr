@@ -1,10 +1,11 @@
 import { memo } from "react";
 import classes from "./Person.module.css";
+import { useI18n } from "../../i18n";
 
-const timeOf = (value) => {
+const timeOf = (value, locale) => {
   if (!value) return "";
   try {
-    return new Date(value).toLocaleTimeString("ar-EG", {
+    return new Date(value).toLocaleTimeString(locale, {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -14,6 +15,7 @@ const timeOf = (value) => {
 };
 
 const Person = ({ conversation, active, setActive, onToggleAside }) => {
+  const { t, locale } = useI18n();
   const { other, lastMessage, unread } = conversation;
   return (
     <div
@@ -48,12 +50,12 @@ const Person = ({ conversation, active, setActive, onToggleAside }) => {
           className="text-truncate opacity-75 mb-0"
           style={{ color: "var(--address-color)", fontSize: "0.9rem" }}
         >
-          {lastMessage ? lastMessage.text : "ابدأ الكلام"}
+          {lastMessage ? lastMessage.text : t("ابدأ الكلام")}
         </p>
       </div>
       <div className="d-flex flex-column align-items-end">
         <h6 className="opacity-75" style={{ fontSize: "0.8rem" }}>
-          {timeOf(lastMessage?.at)}
+          {timeOf(lastMessage?.at, locale)}
         </h6>
         {unread > 0 && (
           <span
