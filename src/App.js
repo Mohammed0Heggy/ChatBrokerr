@@ -1,6 +1,7 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.min.js";
 import "./App.css";
+import "./mobile-fix.css";
 import { Route, Routes, useSearchParams } from "react-router-dom";
 import Home from "./pages/Home";
 import { useCallback, useEffect, useState } from "react";

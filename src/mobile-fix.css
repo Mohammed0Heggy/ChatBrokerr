@@ -1,0 +1,64 @@
+/* Mobile layout guard.
+   The page was wider than the phone screen: the header row (logo + search +
+   menu) and the product rows pushed past the viewport, so everything on the
+   right edge was cut off. These rules keep the page inside the screen without
+   touching the desktop layout. */
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  -webkit-text-size-adjust: 100%;
+}
+
+img,
+video,
+svg {
+  max-width: 100%;
+}
+
+@media (max-width: 767.98px) {
+  /* The header: let the search box shrink instead of pushing the row wide. */
+  header {
+    max-width: 100vw;
+    gap: 0.5rem !important;
+    padding-inline: 0.5rem !important;
+  }
+
+  header > a {
+    font-size: 1.1rem !important;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  header form,
+  header input {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  header > form,
+  header > div {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Grids: a column may never be wider than its row. */
+  .row > * {
+    min-width: 0;
+  }
+
+  .container,
+  .container-fluid {
+    padding-inline: 0.75rem !important;
+  }
+
+  /* Long Arabic titles inside cards wrap instead of widening the card. */
+  h1, h2, h3, h4, h5, h6, p, span, a {
+    overflow-wrap: anywhere;
+  }
+}

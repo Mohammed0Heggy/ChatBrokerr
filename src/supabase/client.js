@@ -1410,6 +1410,19 @@ const answer = async (endpoint, init = {}) => {
       ""
     ).trim();
 
+    // A search goes through the ranked full-text function: it also catches
+    // typos through trigram similarity, which a plain ILIKE never did.
+    if (search && !categoryId) {
+      const size = Math.min(Math.max(1, Number(query.get("limit") || 0) || 12), 50);
+      const { data } = await rest("rpc/search_products", {
+        method: "POST",
+        body: { q: search, page_size: size, page },
+      });
+      const items = ((data && data.items) || []).map(toListItem);
+      const total = (data && data.total) || 0;
+      return listAnswer(items, Math.max(1, Math.ceil(total / size)));
+    }
+
     const filters = [];
     if (categoryId) {
       filters.push(`category_id=eq.${encodeURIComponent(categoryId)}`);

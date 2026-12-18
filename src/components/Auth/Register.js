@@ -10,7 +10,15 @@ import Spinner from "../../UI/Spinner";
 import { backend } from "../../App";
 import { useNavigate } from "react-router";
 
-const nameConstraint = (value) => /^[a-zA-Z0-9_]{3,20}$/.test(value);
+// A real name, not a username: Arabic or Latin letters, spaces between the
+// parts, and the few marks people actually write (like "عبد الله" or "Al-Sayed").
+const nameConstraint = (value) => {
+  const text = String(value || "").trim();
+  if (text.length < 2 || text.length > 50) return false;
+  if (!/^[\p{L}\p{M}][\p{L}\p{M} '.-]*$/u.test(text)) return false;
+  // At least two letters, so "a" or "-" alone does not pass.
+  return (text.match(/[\p{L}\p{M}]/gu) || []).length >= 2;
+};
 const telConstraint = (value) => /^\d{6,}$/.test(value);
 const emailConstraint = (value) =>
   /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);

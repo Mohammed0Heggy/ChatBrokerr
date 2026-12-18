@@ -517,3 +517,74 @@ drop trigger if exists reports_rate_limit on public.reports;
 create trigger reports_rate_limit
   before insert on public.reports
   for each row execute function public.limit_reports();
+
+-- ------------------------------------------------------- faster search ----
+-- The search box used a plain ILIKE, which scans every row and misses typos.
+-- Trigram indexes keep the substring match fast, and the tsvector gives a
+-- ranked full-text pass on top of it.
+
+create extension if not exists pg_trgm;
+
+create index if not exists products_title_trgm
+  on public.products using gin (title gin_trgm_ops);
+create index if not exists products_desc_trgm
+  on public.products using gin (description gin_trgm_ops);
+
+alter table public.products
+  add column if not exists search_vector tsvector
+  generated always as (
+    to_tsvector('simple', coalesce(title, '') || ' ' || coalesce(description, ''))
+  ) stored;
+
+create index if not exists products_search_idx
+  on public.products using gin (search_vector);
+
+create or replace function public.search_products(
+  q text,
+  page_size int default 12,
+  page int default 1
+)
+returns json
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with term as (
+    select
+      coalesce(nullif(trim(q), ''), '') as raw,
+      websearch_to_tsquery('simple', coalesce(nullif(trim(q), ''), '')) as tsq
+  ),
+  hits as (
+    select
+      p.*,
+      greatest(
+        ts_rank_cd(p.search_vector, term.tsq),
+        similarity(p.title, term.raw)
+      ) as rank
+    from public.products p, term
+    where term.raw <> ''
+      and (
+        p.search_vector @@ term.tsq
+        or p.title ilike '%' || term.raw || '%'
+        or p.description ilike '%' || term.raw || '%'
+        or similarity(p.title, term.raw) > 0.25
+      )
+  )
+  select json_build_object(
+    'items', coalesce((
+      select json_agg(row_to_json(t))
+      from (
+        select h.id, h.title, h.description, h.price, h.city, h.category_id,
+               h.user_id, h.image, h.image_key, h.duration, h.enum_durations,
+               h.rate, h.available, h.rooms, h.size_m2, h.deal, h.discount,
+               h.created_at
+        from hits h
+        order by h.rank desc, h.created_at desc, h.id desc
+        limit greatest(1, least(coalesce(page_size, 12), 50))
+        offset greatest(0, (greatest(1, coalesce(page, 1)) - 1) * greatest(1, least(coalesce(page_size, 12), 50)))
+      ) t
+    ), '[]'::json),
+    'total', (select count(*) from hits)
+  );
+$$;

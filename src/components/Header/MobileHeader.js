@@ -2,14 +2,15 @@ import classes from "./Header.module.css";
 import { } from "@fortawesome/free-regular-svg-icons";
 import { faBars } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { memo, useCallback, useState } from "react";
-import { Link } from "react-router-dom";
+import { memo, useCallback, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import Aside from "./Aside";
 import SearchBox from "./SearchBox";
 
 const MobileHeader = () => {
   const [dispalyAside, setDisplayAside] = useState(false);
   const [closingAside, setClosingAside] = useState(false);
+  const location = useLocation();
   const closeAsideHandler = useCallback(() => {
     setClosingAside(true);
     setTimeout(() => {
@@ -17,6 +18,14 @@ const MobileHeader = () => {
       setClosingAside(false);
     }, 200);
   }, []);
+
+  // Opening a page from the sidebar must close it: the route changes but the
+  // header stays mounted, so the panel used to stay open over the new page.
+  useEffect(() => {
+    if (!dispalyAside) return;
+    closeAsideHandler();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.search]);
 
   return (
     <header
