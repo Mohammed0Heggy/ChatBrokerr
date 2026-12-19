@@ -291,7 +291,11 @@ begin
   foreach pid in array p_product_ids loop
     select * into listing from public.products where id = pid;
     if not found then
-      raise exception 'الإعلان رقم % مش موجود', pid using errcode = 'P0002';
+      -- The row is gone, so there is no title left to name here; the cart
+      -- does know it, and the page names it by that. The id stays in the
+      -- message so the logs can be matched to it.
+      raise exception 'الإعلان رقم % مش موجود (يمكن صاحبه شاله من الموقع)', pid
+        using errcode = 'P0002';
     end if;
     if listing.user_id is null then
       raise exception 'الإعلان «%» ملوش صاحب', listing.title using errcode = 'P0001';

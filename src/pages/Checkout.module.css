@@ -190,6 +190,82 @@
 
 /* ------------------------------- the states ----------------------------- */
 
+/* A listing that disappeared while it sat in the cart. */
+.missing {
+  margin-bottom: 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  border: 1px solid #f0b4b0;
+  background-color: #fdf1f0;
+}
+
+.missingTitle {
+  margin: 0 0 0.6rem;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #b3261e;
+  line-height: 1.8;
+}
+
+.missingRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid #f6d9d6;
+}
+
+.missingThumb {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #fff;
+}
+
+.missingThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.missingName {
+  flex-grow: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--main-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.missingDrop {
+  flex-shrink: 0;
+  border: 1px solid #b3261e;
+  background-color: #fff;
+  color: #b3261e;
+  border-radius: 10px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.missingDrop:hover {
+  background-color: #b3261e;
+  color: #fff;
+}
+
+.missingHint {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: #8b5b57;
+}
+
 .state {
   display: flex;
   flex-direction: column;

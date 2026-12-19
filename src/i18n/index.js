@@ -475,6 +475,9 @@ export const EN = {
   "مش قادر أجيب حالة الدفع": "Can't read the payment status",
   "بوابة الدفع مارجعتش رابط دفع": "The payment gateway didn't return a payment link",
   "دفعت أونلاين. البايع بيأكد التسليم والصفقة بتخلص.": "You paid online. The seller confirms the handover and the deal closes.",
+  "الإعلانات دي مش موجودة خلاص، شيلها من العربة وكمّل الدفع للباقي:": "These listings are gone. Take them out of the cart and pay for the rest:",
+  "شيله من العربة": "Remove it",
+  "الإعلان ده صاحبه شاله من الموقع. لو شيلته من العربة، الدفع هيكمّل على اللي فاضل.": "The owner removed this listing from the site. Once it is out of the cart, the payment continues with what is left.",
   "الدفع شغال من العربة: بتدفع مرة واحدة لكل الإعلانات اللي فيها، وكل إعلان بيبقى صفقة لوحده مع البايع بتاعه. بعد كده البايع بيأكد التسليم، الإعلان بيتقفل والتقييم بيفتح للمشتري.": "Payment works from the cart: you pay once for everything in it, and each listing becomes its own deal with its own seller. Then the seller confirms the handover, the listing closes and rating opens for the buyer.",
 };
 

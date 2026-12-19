@@ -21,7 +21,7 @@ import {
 import Spinner from "../UI/Spinner";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
-import { clearCart } from "../store/cartSlice";
+import { clearCart, removeFromCart } from "../store/cartSlice";
 import classes from "./Checkout.module.css";
 
 const POLL_EVERY_MS = 3000;
@@ -38,6 +38,7 @@ const Checkout = () => {
   const [checkout, setCheckout] = useState(null);
   const [error, setError] = useState("");
   const [slow, setSlow] = useState(false);
+  const [missing, setMissing] = useState([]);
   const timer = useRef(null);
 
   const total = items.reduce((sum, item) => sum + Number(item.price || 0), 0);
@@ -110,8 +111,40 @@ const Checkout = () => {
     setStage("waiting");
   };
 
+  // A listing can disappear between the cart and the payment (the seller
+  // deleted it). The database refuses the whole cart, which is right: it must
+  // not guess. But the cart knows the name and the picture of what is gone, so
+  // the page can say «شاليه على البحر» instead of a number, and let him take
+  // it out and pay for the rest.
+  const findMissing = async () => {
+    const checked = await Promise.all(
+      items.map(async (item) => {
+        try {
+          const res = await fetch(`${backend}/product/${item.id}`, {
+            headers: authHeaders,
+          });
+          if (res.status === 404) return item;
+          const data = await res.json().catch(() => null);
+          const product =
+            data && (data.data ?? data.product ?? data.payload ?? null);
+          return product ? null : item;
+        } catch (err) {
+          // A network blip is not a missing listing.
+          return null;
+        }
+      })
+    );
+    return checked.filter(Boolean);
+  };
+
+  const dropItem = (item) => {
+    dispatch(removeFromCart(item.id));
+    setMissing((current) => current.filter((row) => row.id !== item.id));
+  };
+
   const pay = async () => {
     setError("");
+    setMissing([]);
     setStage("opening");
     try {
       const res = await fetch(`${backend}/checkout`, {
@@ -123,6 +156,13 @@ const Checkout = () => {
       });
       const data = await res.json();
       if (!res.ok) {
+        const gone = await findMissing();
+        if (gone.length) {
+          setMissing(gone);
+          setError("");
+          setStage("review");
+          return;
+        }
         throw new Error(
           [data.message, data.detail].filter(Boolean).join("\n") ||
             t("حصل خطأ، جرّب تاني")
@@ -205,6 +245,38 @@ const Checkout = () => {
             </div>
           ) : (
             <>
+              {missing.length > 0 && (
+                <div className={classes.missing}>
+                  <p className={classes.missingTitle}>
+                    {t("الإعلانات دي مش موجودة خلاص، شيلها من العربة وكمّل الدفع للباقي:")}
+                  </p>
+                  {missing.map((item) => (
+                    <div key={item.id} className={classes.missingRow}>
+                      <span className={classes.missingThumb}>
+                        {item.image ? (
+                          <img src={item.image} alt={item.title || ""} />
+                        ) : null}
+                      </span>
+                      <span className={classes.missingName}>
+                        {item.title || t("إعلان")}
+                      </span>
+                      <button
+                        type="button"
+                        className={classes.missingDrop}
+                        onClick={() => dropItem(item)}
+                      >
+                        {t("شيله من العربة")}
+                      </button>
+                    </div>
+                  ))}
+                  <p className={classes.missingHint}>
+                    {t(
+                      "الإعلان ده صاحبه شاله من الموقع. لو شيلته من العربة، الدفع هيكمّل على اللي فاضل."
+                    )}
+                  </p>
+                </div>
+              )}
+
               {summary}
               {error && <p className={classes.error}>{error}</p>}
               <button
