@@ -24,6 +24,15 @@ import { useI18n } from "../i18n";
 import { clearCart, removeFromCart } from "../store/cartSlice";
 import classes from "./Checkout.module.css";
 
+// Every route in src/supabase/client.js answers with a wrapper
+// ({ data, payload, checkout }), never the raw body. Reading .url or .status
+// off the wrapper is what made the first version of this page say the gateway
+// returned no link when it had. One place to unwrap, used by both calls.
+const unwrap = (body) => {
+  if (!body || typeof body !== "object") return {};
+  return body.checkout || body.data || body.payload || body;
+};
+
 const POLL_EVERY_MS = 3000;
 const POLL_LIMIT = 40; // about two minutes
 
@@ -53,7 +62,7 @@ const Checkout = () => {
       const res = await fetch(`${backend}/checkout/${id}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      const data = await res.json();
+      const data = unwrap(await res.json());
       if (!res.ok) throw new Error(data.message || t("مش قادر أجيب حالة الدفع"));
       return data;
     },
@@ -120,13 +129,14 @@ const Checkout = () => {
     const checked = await Promise.all(
       items.map(async (item) => {
         try {
-          const res = await fetch(`${backend}/product/${item.id}`, {
+          const res = await fetch(`${backend}/products/${item.id}`, {
             headers: authHeaders,
           });
           if (res.status === 404) return item;
-          const data = await res.json().catch(() => null);
+          const body = await res.json().catch(() => null);
           const product =
-            data && (data.data ?? data.product ?? data.payload ?? null);
+            body &&
+            (body.data ?? body.product ?? body.payload ?? (body.id ? body : null));
           return product ? null : item;
         } catch (err) {
           // A network blip is not a missing listing.
@@ -154,7 +164,7 @@ const Checkout = () => {
           product_ids: items.map((item) => Number(item.id)),
         }),
       });
-      const data = await res.json();
+      const data = unwrap(await res.json());
       if (!res.ok) {
         const gone = await findMissing();
         if (gone.length) {
@@ -168,10 +178,7 @@ const Checkout = () => {
             t("حصل خطأ، جرّب تاني")
         );
       }
-      // The route hands back the server answer as { data, payload, checkout };
-      // a bare answer is possible too, so take the first that carries a link.
-      const result = data.checkout || data.data || data;
-      if (!result.url) {
+      if (!data.url) {
         console.error("Chat Broker: paymob-checkout answered without a link", data);
         throw new Error(
           [data.message, data.detail].filter(Boolean).join("\n") ||
@@ -179,7 +186,7 @@ const Checkout = () => {
         );
       }
       // Off to Paymob's own page. The card details never touch this site.
-      window.location.href = result.url;
+      window.location.href = data.url;
     } catch (err) {
       setError(err.message || t("حصل خطأ، جرّب تاني"));
       setStage("review");
