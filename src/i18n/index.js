@@ -86,6 +86,8 @@ export const EN = {
   "اضغط أو قم بالسحب والإفلات هنا": "Click or drag and drop here",
   "برجاء أرفق صور المنتج.": "Please attach product photos.",
   "يجب أن تكون الصورة بإحدى الصيغ ({formats}).": "Each image must be one of these formats ({formats}).",
+  "الصورة كبيرة أوي. أقصى حجم للصورة ٥ ميجابايت.": "That photo is too large. The limit is 5 MB per photo.",
+  "أقصى عدد صور للإعلان {count} صور.": "A listing can have {count} photos at most.",
   "عملية شراء معتمدة": "Verified purchase",
   "أبلغ عن إساءة": "Report abuse",
   "الحذف مش شغال": "Couldn't remove it",

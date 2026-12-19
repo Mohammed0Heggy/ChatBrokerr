@@ -635,6 +635,29 @@ const DEAL_WORD = {
   },
 };
 
+// فعل التعامل في السؤال، وصيغته مع الضمير في التعريف بالمساعد.
+const DEAL_VERB = {
+  buy: { ar: "تشتري", en: "buy" },
+  rent: { ar: "تأجر", en: "rent" },
+  swap: { ar: "تستبدل", en: "swap" },
+};
+
+const DEAL_VERB_IT = {
+  buy: { ar: "تشتريها", en: "buy it" },
+  rent: { ar: "تأجرها", en: "rent it" },
+  swap: { ar: "تستبدلها", en: "swap it" },
+};
+
+// "أ و ب و ج" بالعربي، و"a, b and c" أو "a or b" بالإنجليزي.
+const listOf = (items, lang, kind = "and") => {
+  const list = (items || []).filter(Boolean);
+  if (!list.length) return "";
+  if (list.length === 1) return list[0];
+  if (lang === "ar") return list.join(kind === "or" ? " أو " : " و");
+  const joiner = kind === "or" ? "or" : "and";
+  return `${list.slice(0, -1).join(", ")} ${joiner} ${list[list.length - 1]}`;
+};
+
 const dealOf = (product) => {
   const value = String((product && product.deal) || "").toLowerCase();
   if (DEAL_KEYS.includes(value)) return value;
@@ -824,12 +847,12 @@ export const rankProducts = (criteria, catalog) => {
 
 const TEXT = {
   greeting: {
-    ar: "أهلًا! أنا مساعد Chat Broker الشخصي بتاعك. عندنا حاجات للبيع وللإيجار وللاستبدال، وأنا أقولك عندنا إيه وأرشحلك اللي يناسبك. تحب نبدأ بإيه؟",
-    en: "Hi! I'm your personal Chat Broker assistant. Things here are up to buy, rent or swap, and I can tell you what we have and suggest what fits you. Where do we start?",
+    ar: "أهلًا! أنا مساعد Chat Broker الشخصي بتاعك. عندنا حاجات {deals}، وأنا أقولك عندنا إيه وأرشحلك اللي يناسبك. تحب نبدأ بإيه؟",
+    en: "Hi! I'm your personal Chat Broker assistant. Here you can {deals} things, and I can tell you what we have and suggest what fits you. Where do we start?",
   },
   whoAmI: {
-    ar: "أنا مساعد Chat Broker الشخصي بتاعك. بساعدك تلاقي حاجة تشتريها أو تأجرها أو تستبدلها، وأقولك عندنا إيه، وأرشحلك اللي يناسبك. تحب نبدأ بإيه؟",
-    en: "I'm your personal Chat Broker assistant. I help you buy, rent or swap, tell you what we have, and suggest what fits you. Where do we start?",
+    ar: "أنا مساعد Chat Broker الشخصي بتاعك. بساعدك تلاقي حاجة {deals}، وأقولك عندنا إيه، وأرشحلك اللي يناسبك. تحب نبدأ بإيه؟",
+    en: "I'm your personal Chat Broker assistant. I help you {deals}, tell you what we have, and suggest what fits you. Where do we start?",
   },
   whatWeHave: {
     ar: "عندنا أقسام زي {sections}. تحب تدور على حاجة معينة؟",
@@ -840,8 +863,12 @@ const TEXT = {
     en: "What are you looking for? (for example an apartment, a car, a phone, furniture)",
   },
   askDeal: {
-    ar: "تحب تشتري ولا تأجر ولا تستبدل؟",
-    en: "Do you want to buy, rent, or swap?",
+    ar: "تحب {deals}؟",
+    en: "Do you want to {deals}?",
+  },
+  askDealOne: {
+    ar: "عندنا {deal} بس — تحب أدورلك؟",
+    en: "We only have {deal} — shall I look?",
   },
   askLocation: {
     ar: "تحب تدور في أنهي منطقة؟",
@@ -911,6 +938,10 @@ const TEXT = {
     ar: "مفيش عندنا {type} {deal} دلوقتي. تحب أدورلك على حاجة تانية؟",
     en: "We have no {type} {deal} right now. Shall I look for something else?",
   },
+  noDealHere: {
+    ar: "مفيش عندنا {type} {deal} دلوقتي — عندنا {type} {also}. تحب أوريك؟",
+    en: "There is no {type} {deal} right now — we do have {type} {also}. Want to see it?",
+  },
   otherChip: {
     ar: "وريني من أقسام تانية",
     en: "Show other categories",
@@ -973,21 +1004,47 @@ const criteriaSummary = (criteria, lang) => {
   return parts.join(" · ");
 };
 
+// اللي القسم بيعرضه فعلًا: بيع/إيجار/استبدال. لو القسم فاضي من التلاتة كلهم
+// بنرجّع التلاتة عشان السؤال يبقى ليه معنى.
+const dealsIn = (catalog, criteria) => {
+  const products = (catalog && catalog.products) || [];
+  const kinds = DEAL_KEYS.filter((kind) =>
+    products.some(
+      (product) =>
+        (!criteria ||
+          !criteria.categoryKey ||
+          product._categoryKey === criteria.categoryKey) &&
+        dealOf(product) === kind
+    )
+  );
+  return kinds.length ? kinds : DEAL_KEYS;
+};
+
+// نصّ التعامل في جملة: أسماء بالعربي ("للبيع وللاستبدال")، أفعال بالإنجليزي
+// ("buy and swap").
+const dealWordsFor = (kinds, lang) =>
+  listOf(
+    kinds.map((kind) =>
+      lang === "ar" ? DEAL_WORD[kind][lang] : DEAL_VERB[kind][lang]
+    ),
+    lang
+  );
+
+// صيغة الضمير للتعريف بالمساعد: "تشتريها أو تستبدلها".
+const dealVerbsFor = (kinds, lang) =>
+  listOf(
+    kinds.map((kind) =>
+      lang === "ar" ? DEAL_VERB_IT[kind][lang] : DEAL_VERB[kind][lang]
+    ),
+    lang,
+    "or"
+  );
+
 const chipsFor = (slot, catalog, criteria, lang) => {
   if (slot === "deal") {
-    const inSection = (kind) =>
-      catalog.products.some(
-        (product) =>
-          (!criteria.categoryKey ||
-            product._categoryKey === criteria.categoryKey) &&
-          dealOf(product) === kind
-      );
-    // A section with no swap listings does not offer the swap chip: the answer
-    // to it would only be "we have nothing like that".
-    const kinds = DEAL_KEYS.filter(inSection);
-    return (kinds.length ? kinds : DEAL_KEYS).map(
-      (kind) => DEAL_WORD[kind][lang]
-    );
+    // Only the ways this section actually deals in: a chip whose only answer
+    // would be "we have nothing like that" is a promise we cannot keep.
+    return dealsIn(catalog, criteria).map((kind) => DEAL_WORD[kind][lang]);
   }
   if (slot === "type") {
     const chips = catalog.categories.map((category) => category.title).slice(0, 8);
@@ -1044,7 +1101,10 @@ const nextSlot = (session, catalog) => {
       if (slot === "location") return !criteria.location;
       if (slot === "size") return criteria.size == null;
       if (slot === "rooms") return criteria.rooms == null;
-      if (slot === "budget") return criteria.budget == null;
+      // A swap is not a purchase: no budget question when the way to deal is
+      // swap. The area still matters, a swap happens somewhere.
+      if (slot === "budget")
+        return criteria.deal === "swap" ? false : criteria.budget == null;
       return false;
     }) || null
   );
@@ -1052,13 +1112,24 @@ const nextSlot = (session, catalog) => {
 
 const askReply = (session, catalog, slot) => {
   const lang = session.lang;
+  const chips = chipsFor(slot, catalog, session.criteria, lang);
+  if (slot === "deal") {
+    // The question names the ways this section holds, and nothing else.
+    const kinds = dealsIn(catalog, session.criteria);
+    const text =
+      kinds.length > 1
+        ? say("askDeal", lang, {
+            deals: listOf(
+              kinds.map((kind) => DEAL_VERB[kind][lang]),
+              lang,
+              "or"
+            ),
+          })
+        : say("askDealOne", lang, { deal: DEAL_WORD[kinds[0]][lang] });
+    return { text, chips, slot };
+  }
   const key = `ask${slot.charAt(0).toUpperCase()}${slot.slice(1)}`;
-  const text = say(key, lang);
-  return {
-    text,
-    chips: chipsFor(slot, catalog, session.criteria, lang),
-    slot,
-  };
+  return { text: say(key, lang), chips, slot };
 };
 
 const summaryLine = (criteria, lang) => {
@@ -1171,15 +1242,58 @@ const finishSearch = (session, catalog, lang) => {
   if (session.other.length) session.pending = "other";
   const typeLabel = session.criteria.typeLabel || session.criteria.typeWord;
   const typeExists = other.some((entry) => entry.typeOk);
+
+  // The type is here, the way to deal is not (no furniture to swap). Say that
+  // plainly, then offer the ways this section does hold, so the answer is a
+  // step forward and not a dead end.
+  const sectionDeals =
+    session.criteria.deal && typeExists && typeLabel
+      ? DEAL_KEYS.filter(
+          (kind) =>
+            kind !== session.criteria.deal &&
+            catalog.products.some(
+              (product) =>
+                (!session.criteria.categoryKey ||
+                  product._categoryKey === session.criteria.categoryKey) &&
+                dealOf(product) === kind
+            )
+        )
+      : [];
+
+  if (session.criteria.deal && typeExists) {
+    const chips = [
+      ...sectionDeals.map((kind) => DEAL_WORD[kind][lang]),
+      ...(session.other.length ? [say("otherChip", lang)] : []),
+      say("restartChip", lang),
+    ];
+    if (sectionDeals.length) {
+      return [
+        {
+          text: say("noDealHere", lang, {
+            type: typeLabel,
+            deal: DEAL_WORD[session.criteria.deal][lang],
+            also: sectionDeals
+              .map((kind) => DEAL_WORD[kind][lang])
+              .join(lang === "ar" ? " و" : " and "),
+          }),
+          chips,
+        },
+      ];
+    }
+    return [
+      {
+        text: say("noDeal", lang, {
+          type: typeLabel,
+          deal: DEAL_WORD[session.criteria.deal][lang],
+        }),
+        chips,
+      },
+    ];
+  }
+
   return [
     {
-      text:
-        session.criteria.deal && typeExists
-          ? say("noDeal", lang, {
-              type: typeLabel,
-              deal: DEAL_WORD[session.criteria.deal][lang],
-            })
-          : say("noType", lang, { type: typeLabel }),
+      text: say("noType", lang, { type: typeLabel }),
       chips: session.other.length
         ? [say("otherChip", lang), say("restartChip", lang)]
         : [say("restartChip", lang)],
@@ -1208,7 +1322,9 @@ const showOtherCategories = (session, lang) => {
 };
 
 export const greeting = (catalog, lang = "ar") => ({
-  text: say("greeting", lang),
+  text: say("greeting", lang, {
+    deals: dealWordsFor(dealsIn(catalog, {}), lang),
+  }),
   chips: chipsFor("type", catalog, {}, lang),
 });
 
@@ -1274,18 +1390,23 @@ const applyExtraction = async (session, rawText, catalog) => {
   // Buy, rent or swap, read before the rest so "عايز أستبدل موبايل" settles the
   // way to deal and the type in the same message. Swap first: an exchange is
   // the one nobody expects to be offered, and its words appear nowhere else.
+  // The deal counts as read, so a bare "للإيجار" is not also taken as the
+  // answer to the next question (it used to land in the area field).
   if (
     /استبدال|للاستبدال|استبدل|نستبدل|بستبدل|ابدل|مقايض|مقايضه|تبديل|swap|exchange|trade in/.test(
       text
     )
   ) {
     criteria.deal = "swap";
+    extracted = true;
   } else if (
     /(ايجار|للايجار|ااجر|اجر(?![ا-ي])|تاجير|مستاجر|استاجر|rent|rental)/.test(text)
   ) {
     criteria.deal = "rent";
+    extracted = true;
   } else if (/للبيع|بيع|اشتري|شراء|buy|purchase/.test(text)) {
     criteria.deal = "buy";
+    extracted = true;
   }
 
   const known = extractLocation(rawText, catalog.cities);
@@ -1425,7 +1546,12 @@ const rulesHandle = async (session, rawText, catalog) => {
       session: { ...session, lang },
       replies: [
         {
-          text: say("whoAmI", lang),
+          text: say("whoAmI", lang, {
+            deals: dealVerbsFor(
+              dealsIn(catalog, session.criteria || {}),
+              lang
+            ),
+          }),
           chips: chipsFor("type", catalog, session.criteria || {}, lang),
         },
       ],
@@ -2002,6 +2128,12 @@ export const handleMessage = async (session, rawText, catalog) => {
       total: catalog.products.length,
       sections: sectionList(catalog),
       deal: ruled.session.criteria.deal || "",
+      // اللي القسم بيعرضه فعلًا، عشان الموديل ما يوعدش بحاجة مش موجودة.
+      deals: dealsIn(catalog, ruled.session.criteria).map((kind) => ({
+        key: kind,
+        ar: DEAL_WORD[kind].ar,
+        en: DEAL_WORD[kind].en,
+      })),
       budget: ruled.session.criteria.budget,
       conversion: ruled.conversion,
       lang,

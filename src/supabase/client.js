@@ -15,6 +15,12 @@
 // localStorage under "chatBrokerSession" so a refresh does not log anyone out.
 
 import { backend } from "../App";
+import {
+  MAX_AVATAR_BYTES,
+  MAX_CHAT_MEDIA_BYTES,
+  MAX_IMAGES,
+  MAX_IMAGE_BYTES,
+} from "../utils/general";
 
 const SUPABASE_URL = (process.env.REACT_APP_SUPABASE_URL || "").replace(
   /\/+$/,
@@ -76,7 +82,7 @@ const PRODUCT_COLUMNS = [
   "discount",
 ].join(",");
 
-const DETAIL_COLUMNS = `${PRODUCT_COLUMNS},category:categories(id,title),product_images(id,image,image_key,position),reviews(author_name,rate,title,description),seller:profiles(id,name,email,phone_number,image,image_key)`;
+const DETAIL_COLUMNS = `${PRODUCT_COLUMNS},category:categories(id,title),product_images(id,image,image_key,position),reviews(author_name,rate,title,description),seller:profiles(id,name,image,image_key)`;
 
 // ---------------------------------------------------------------- errors ----
 
@@ -300,10 +306,11 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
     return cachedProfile.profile;
   }
 
+  // The contact columns are not readable through public.profiles any more
+  // (supabase/privacy-limits-and-llm.sql). public.my_profile is the one place
+  // that returns them, and only for the caller's own row.
   const found = await rest(
-    `profiles?auth_id=eq.${encodeURIComponent(
-      user.id
-    )}&select=id,name,email,phone_number,image,image_key,is_admin,is_blocked,can_view_dashboard`
+    "my_profile?select=id,name,email,phone_number,image,image_key,is_admin,is_blocked,can_view_dashboard"
   );
   let row = (found.data || [])[0];
 
@@ -313,14 +320,26 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
       (user.email ? String(user.email).split("@")[0] : "مستخدم");
     const phone =
       (user.user_metadata && user.user_metadata.phone_number) || null;
-    const inserted = await rest("profiles", {
-      method: "POST",
-      body: [
-        { auth_id: user.id, name, email: user.email || null, phone_number: phone },
-      ],
-      prefer: "return=representation",
-    });
+    const inserted = await rest(
+      "profiles?select=id,name,image,image_key,is_admin,is_blocked,can_view_dashboard",
+      {
+        method: "POST",
+        body: [
+          {
+            auth_id: user.id,
+            name,
+            email: user.email || null,
+            phone_number: phone,
+          },
+        ],
+        prefer: "return=representation",
+      }
+    );
     row = (inserted.data || [])[0];
+    if (row) {
+      row.email = user.email || null;
+      row.phone_number = phone || null;
+    }
   }
 
   if (!row) throw new BackendError("مفيش ملف شخصي للحساب ده", 404);
@@ -459,7 +478,18 @@ const extensionOf = (file) => {
 };
 
 // Uploads one file to a public bucket and returns its public URL.
-const upload = async (bucket, file, path) => {
+const upload = async (bucket, file, path, maxBytes) => {
+  // The bucket refuses this too (supabase/privacy-limits-and-llm.sql); saying
+  // it here means the person reads a sentence instead of a storage error.
+  if (maxBytes && Number(file.size) > maxBytes) {
+    throw new BackendError(
+      `الملف كبير أوي (${Math.max(
+        1,
+        Math.round(Number(file.size) / 1024)
+      )} كيلوبايت). أقصى حجم ${Math.round(maxBytes / (1024 * 1024))} ميجابايت.`,
+      413
+    );
+  }
   const token = (await accessToken()) || SUPABASE_KEY;
   const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
     method: "POST",
@@ -581,15 +611,19 @@ const updateDetails = async (body) => {
     patch.phone_number = String(body.phone_number);
 
   const updated = await rest(
-    `profiles?id=eq.${encodeURIComponent(profile.id)}`,
+    `profiles?id=eq.${encodeURIComponent(
+      profile.id
+    )}&select=id,name,image,image_key`,
     { method: "PATCH", body: patch, prefer: "return=representation" }
   );
   const row = (updated.data || [])[0] || { ...profile, ...patch };
   const user = {
     id: row.id,
     name: row.name,
-    email: row.email,
-    phone_number: row.phone_number,
+    // The patch's answer cannot carry these any more; the cached profile can.
+    email: profile.email,
+    phone_number:
+      patch.phone_number !== undefined ? patch.phone_number : profile.phone_number,
     image: row.image || null,
   };
   cachedProfile = { authId: cachedAuthId, profile: user };
@@ -605,18 +639,19 @@ const updateImage = async (body) => {
   const url = await upload(
     AVATARS_BUCKET,
     file,
-    `${await authUserId()}/avatar-${Date.now()}.${extensionOf(file)}`
+    `${await authUserId()}/avatar-${Date.now()}.${extensionOf(file)}`,
+    MAX_AVATAR_BYTES
   );
   const updated = await rest(
-    `profiles?id=eq.${encodeURIComponent(profile.id)}`,
+    `profiles?id=eq.${encodeURIComponent(profile.id)}&select=id,name,image,image_key`,
     { method: "PATCH", body: { image: url }, prefer: "return=representation" }
   );
   const row = (updated.data || [])[0] || { ...profile, image: url };
   const user = {
     id: row.id,
     name: row.name,
-    email: row.email,
-    phone_number: row.phone_number,
+    email: profile.email,
+    phone_number: profile.phone_number,
     image: row.image || null,
   };
   cachedProfile = { authId: cachedAuthId, profile: user };
@@ -628,6 +663,12 @@ const createProduct = async (body) => {
   const files = []
     .concat(body["images[]"] || body.images || [])
     .filter((file) => file && typeof file !== "string");
+
+  // The same cap the form checks and the database enforces
+  // (supabase/privacy-limits-and-llm.sql): 6 pictures to a listing.
+  if (files.length > MAX_IMAGES) {
+    throw new BackendError(`أقصى عدد صور للإعلان ${MAX_IMAGES} صور.`, 400);
+  }
 
   const city =
     (body.city && String(body.city)) ||
@@ -671,7 +712,8 @@ const createProduct = async (body) => {
       const url = await upload(
         PRODUCTS_BUCKET,
         file,
-        `${owner}/${row.id}-${index}-${Date.now()}.${extensionOf(file)}`
+        `${owner}/${row.id}-${index}-${Date.now()}.${extensionOf(file)}`,
+        MAX_IMAGE_BYTES
       );
       rows.push({ product_id: row.id, image: url, position: index });
     }
@@ -960,7 +1002,8 @@ const sendMessage = async (conversationId, payload) => {
       file,
       `${profile.id}/${Date.now()}-${Math.random()
         .toString(36)
-        .slice(2)}.${extensionOf(file)}`
+        .slice(2)}.${extensionOf(file)}`,
+      MAX_CHAT_MEDIA_BYTES
     );
   }
 
@@ -1362,28 +1405,23 @@ const answer = async (endpoint, init = {}) => {
   }
   if (path.startsWith("users/get_user_profile")) {
     const id = path.split("/").pop();
-    // Only the public columns: an email or a phone number is not something
-    // every visitor gets to read.
+    // Only the public columns: a name and a picture are what a listing or a
+    // chat bubble shows. The contact columns are not readable through the API
+    // at all any more (supabase/privacy-limits-and-llm.sql); a seller's own
+    // details reach only that seller, through public.my_profile.
     const { data } = await rest(
       `profiles?id=eq.${encodeURIComponent(
         id
-      )}&select=id,name,image,image_key,auth_id,created_at`
+      )}&select=id,name,image,image_key,created_at`
     );
     const row = Array.isArray(data) ? data[0] : null;
     if (!row) return { data: null, payload: null, user: null };
     // The owner sees their own contact details; everybody else does not.
-    const isMine = Boolean(
-      session && session.user && String(row.auth_id) === String(session.user.id)
-    );
-    if (isMine) {
-      const { data: own } = await rest(
-        `profiles?id=eq.${encodeURIComponent(
-          id
-        )}&select=email,phone_number`
-      );
-      const extra = (own || [])[0] || {};
-      row.email = extra.email;
-      row.phone_number = extra.phone_number;
+    const { data: own } = await rest("my_profile?select=id,email,phone_number");
+    const ownRow = (own || [])[0];
+    if (ownRow && String(ownRow.id) === String(row.id)) {
+      row.email = ownRow.email;
+      row.phone_number = ownRow.phone_number;
     }
     const mine = await rest(
       `products?user_id=eq.${encodeURIComponent(row.id)}&select=${PRODUCT_COLUMNS}&order=id`

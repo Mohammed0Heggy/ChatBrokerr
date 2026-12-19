@@ -70,6 +70,26 @@ const TEMPERATURE =
 const PROXY_URL = env(() => process.env.REACT_APP_LLM_PROXY_URL).replace(/\/+$/, "");
 const SUPABASE_ANON = env(() => process.env.REACT_APP_SUPABASE_ANON_KEY);
 
+// The function meters each caller: a signed-in visitor is identified by their
+// own access token, a visitor who is not signed in is counted by address. The
+// token is the one src/supabase/client.js keeps in localStorage, and the
+// function checks it with Supabase Auth before trusting it. An expired token is
+// not sent at all: the anon key is the honest "not signed in" answer, and it
+// still works.
+const SESSION_KEY = "chatBrokerSession";
+const callerToken = () => {
+  try {
+    const session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    const token = session && session.access_token;
+    const expiresAt = Number(session && session.expires_at) || 0;
+    if (!token) return "";
+    if (expiresAt && expiresAt - 60000 < Date.now()) return "";
+    return String(token);
+  } catch (err) {
+    return "";
+  }
+};
+
 const provider = () => {
   if (PROVIDER === "off") return null;
   if (PROXY_URL) return "proxy";
@@ -130,12 +150,13 @@ const chat = async (messages) => {
   if (!kind) return null;
 
   if (kind === "proxy") {
+    const token = callerToken() || SUPABASE_ANON;
     const data = await request(PROXY_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         apikey: SUPABASE_ANON,
-        Authorization: `Bearer ${SUPABASE_ANON}`,
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         model: API_MODEL,

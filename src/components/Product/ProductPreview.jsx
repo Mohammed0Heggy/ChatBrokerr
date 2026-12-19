@@ -5,7 +5,7 @@ import {
   faClose,
   faExclamationCircle,
 } from "@fortawesome/free-solid-svg-icons";
-import { validateImages } from "../../utils/general";
+import { MAX_IMAGES, validateImages } from "../../utils/general";
 import { useI18n } from "../../i18n";
 
 const ProductPreview = ({ className, images, setImages, invalid }) => {
@@ -18,23 +18,45 @@ const ProductPreview = ({ className, images, setImages, invalid }) => {
   }, [images]);
 
   const viewImage = (files) => {
-    files.forEach((file) => {
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const newImage = {
-            id: Math.random().toString(),
-            image: e.target.result,
-            file,
-          };
-          setImages((prev) => ({
-            ...prev,
-            value: [...prev.value, newImage],
-            invalid: validateImages([...prev.value, newImage], t),
-          }));
+    const list = [...files].filter(Boolean);
+    const current = Array.isArray(images) ? images.length : images.value.length;
+    // A listing holds MAX_IMAGES pictures. Picking ten at once adds the ones
+    // that still fit and says why, instead of filling the form and only
+    // failing when it is submitted.
+    const room = Math.max(0, MAX_IMAGES - current);
+    const accepted = list.slice(0, room);
+    const tooMany = t("أقصى عدد صور للإعلان {count} صور.", { count: MAX_IMAGES });
+
+    if (!accepted.length) {
+      setImages((prev) => ({ ...prev, invalid: tooMany }));
+      return;
+    }
+
+    const dropped = list.length - accepted.length;
+    Promise.all(
+      accepted.map(
+        (file) =>
+          new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) =>
+              resolve({
+                id: Math.random().toString(),
+                image: e.target.result,
+                file,
+              });
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((loaded) => {
+      setImages((prev) => {
+        const value = [...prev.value, ...loaded.filter(Boolean)];
+        return {
+          ...prev,
+          value,
+          invalid: validateImages(value, t) || (dropped ? tooMany : ""),
         };
-        reader.readAsDataURL(file);
-      }
+      });
     });
   };
 
