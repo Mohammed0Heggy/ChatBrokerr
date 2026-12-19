@@ -17,6 +17,7 @@ import {
   ListingStateActions,
   ListingStateBadge,
 } from "../Product/ListingState";
+import { showsDuration } from "../Home/Badge";
 
 const ProductItem = ({ minWidth, product, setProfile }) => {
   const { t } = useI18n();
@@ -121,12 +122,14 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
             <span className="fw-semibold">
               {product.amount} {t("جنيه")}
             </span>
-            <span className={classes.duration}>
-              {t("لمدة {duration} {unit}", {
-                duration: product.duration,
-                unit: product.enum_durations,
-              })}
-            </span>
+            {showsDuration(product) && (
+              <span className={classes.duration}>
+                {t("لمدة {duration} {unit}", {
+                  duration: product.duration,
+                  unit: product.enum_durations,
+                })}
+              </span>
+            )}
           </div>
           <div className={`d-flex gap-1 align-items-center my-2 flex-wrap ${styles.actions}`}>
             <button

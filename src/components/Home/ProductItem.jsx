@@ -9,7 +9,7 @@ import { memo, useState } from "react";
 import { faHeart } from "@fortawesome/free-regular-svg-icons";
 import { faHeart as heart } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate } from "react-router-dom";
-import Badge, { dealsOf } from "./Badge";
+import Badge, { dealsOf, showsDuration } from "./Badge";
 import { ListingStateBadge } from "../Product/ListingState";
 import AddToCartButton from "../Cart/AddToCartButton";
 import { useDispatch, useSelector } from "react-redux";
@@ -132,12 +132,14 @@ const ProductItem = ({ minWidth, product }) => {
           <span className="fw-semibold">
             {product.amount} {t("جنيه")}
           </span>
-          <span className={classes.duration}>
-            {t("لمدة {duration} {unit}", {
-              duration: product.duration,
-              unit: product.enum_durations,
-            })}
-          </span>
+          {showsDuration(product) && (
+            <span className={classes.duration}>
+              {t("لمدة {duration} {unit}", {
+                duration: product.duration,
+                unit: product.enum_durations,
+              })}
+            </span>
+          )}
         </div>
         <div className="flex-grow-1 d-flex align-items-end flex-wrap gap-1">
           {dealsOf(product).map((deal) => (

@@ -4,7 +4,7 @@ import { faHeart } from "@fortawesome/free-solid-svg-icons";
 import { memo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { dealsOf } from "./Home/Badge";
+import { dealsOf, showsDuration } from "./Home/Badge";
 import {
   deleteFavorite,
   removeFromFavorites,
@@ -37,7 +37,7 @@ const FavoriteCard = ({ product }) => {
   const [error, setError] = useState("");
 
   const deals = dealsOf(product);
-  const isRent = deals.includes("rent") && Number(product.duration) > 0;
+  const isRent = showsDuration(product);
   const price = Number(product.amount ?? product.price ?? 0);
 
   const handleRemove = (event) => {

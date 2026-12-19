@@ -453,6 +453,29 @@ export const EN = {
   "حصل خطأ، جرّب تاني": "Something went wrong, try again",
   "الحالة": "State",
   "قاعدة البيانات لسه مش جاهزة: شغّل ملف listing-state-20261219.sql في الـSQL Editor الأول.": "The database isn't ready: run listing-state-20261219.sql in the SQL Editor first.",
+
+  // ---- paying for the cart ----
+  "إتمام الشراء": "Checkout",
+  "الدفع على صفحة باي موب. الكارت مش بيوصل للموقع.": "Payment happens on Paymob's page. Your card never reaches this site.",
+  "الدفع": "Payment",
+  "كل إعلان في العربة بيتحول لصفقة لوحده مع البايع بتاعه، والدفع واحد للكل. الكارت بيتكتب على صفحة باي موب، ومش بيوصل للموقع.": "Every listing in the cart becomes its own deal with its own seller, and the payment covers them all at once. The card is entered on Paymob's page and never reaches this site.",
+  "ادفع {amount} جنيه": "Pay {amount} EGP",
+  "رجوع للعربة": "Back to the cart",
+  "بنجهز صفحة الدفع…": "Preparing the payment page…",
+  "مستنيين تأكيد الدفع من بوابة الدفع…": "Waiting for the payment gateway to confirm…",
+  "متقفلش الصفحة. الصفحة دي بتتأكد من السيرفر، مش من المتصفح، فممكن تاخد ثانية.": "Keep this page open. It is confirmed by the server, not the browser, so it can take a moment.",
+  "لسه مستنيين تأكيد الدفع من البوابة.": "Still waiting for the gateway to confirm.",
+  "لو خلصت الدفع فعلًا، اضغط «حدّث الحالة». لو قفلت الصفحة قبل ما تدفع، العملية هتتلغي والإعلانات ترجع متاحة.": "If you did finish paying, press «Refresh». If you closed the page before paying, the attempt is cancelled and the listings become available again.",
+  "حدّث الحالة": "Refresh",
+  "اتدفعت خلاص ✓": "Paid ✓",
+  "الفلوس وصلت لبوابة الدفع، وكل إعلان بقى صفقة مدفوعة. البايع بيلاقيها في «الصفقات» ويأكد التسليم، وبعدها التقييم بيفتح لك.": "The money reached the payment gateway and every listing is now a paid deal. The seller finds it in «Deals» and confirms the handover, then rating opens for you.",
+  "الدفع ماحصلش": "The payment didn't go through",
+  "مفيش فلوس اتخصمت. الإعلانات رجعت متاحة، وتقدر تجرب تاني.": "No money was taken. The listings are available again, and you can try again.",
+  "ارجع للعربة وجرّب تاني": "Back to the cart and try again",
+  "مش قادر أجيب حالة الدفع": "Can't read the payment status",
+  "بوابة الدفع مارجعتش رابط دفع": "The payment gateway didn't return a payment link",
+  "دفعت أونلاين. البايع بيأكد التسليم والصفقة بتخلص.": "You paid online. The seller confirms the handover and the deal closes.",
+  "الدفع شغال من العربة: بتدفع مرة واحدة لكل الإعلانات اللي فيها، وكل إعلان بيبقى صفقة لوحده مع البايع بتاعه. بعد كده البايع بيأكد التسليم، الإعلان بيتقفل والتقييم بيفتح للمشتري.": "Payment works from the cart: you pay once for everything in it, and each listing becomes its own deal with its own seller. Then the seller confirms the handover, the listing closes and rating opens for the buyer.",
 };
 
 const fill = (text, params) => {

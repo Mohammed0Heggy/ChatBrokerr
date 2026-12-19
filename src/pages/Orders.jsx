@@ -34,6 +34,11 @@ const Orders = () => {
   const [tab, setTab] = useState("buying");
   const [orders, setOrders] = useState({ buying: [], selling: [] });
   const [allOrders, setAllOrders] = useState([]);
+  // The admin's open disputes (supabase/admin-disputes-20261219.sql). Loaded as
+  // soon as an admin opens the page, so the tab carries the count.
+  const [disputes, setDisputes] = useState([]);
+  const [disputesLoading, setDisputesLoading] = useState(false);
+  const [disputesError, setDisputesError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(null);
@@ -89,6 +94,27 @@ const Orders = () => {
     if (tab === "all" && isAdmin) loadAll();
   }, [tab, isAdmin, loadAll]);
 
+  const loadDisputes = useCallback(async () => {
+    if (!isAdmin) return;
+    setDisputesLoading(true);
+    setDisputesError("");
+    try {
+      const res = await fetch(`${backend}/admin/disputes`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || t("مش قادر أجيب النزاعات"));
+      setDisputes(data.disputes || data.data || []);
+    } catch (err) {
+      setDisputesError(err.message || t("مش قادر أجيب النزاعات"));
+    }
+    setDisputesLoading(false);
+  }, [isAdmin, t, token]);
+
+  useEffect(() => {
+    if (isAdmin) loadDisputes();
+  }, [isAdmin, loadDisputes]);
+
   const move = async (order, status) => {
     setBusy(order.id);
     setActionError("");
@@ -102,6 +128,7 @@ const Orders = () => {
       if (!res.ok) throw new Error(data.message || t("حصل خطأ، جرّب تاني"));
       await load();
       if (isAdmin && tab === "all") await loadAll();
+      if (isAdmin) await loadDisputes();
     } catch (err) {
       setActionError(err.message || t("حصل خطأ، جرّب تاني"));
     }
@@ -125,6 +152,7 @@ const Orders = () => {
       setDetails("");
       await load();
       if (isAdmin && tab === "all") await loadAll();
+      if (isAdmin) await loadDisputes();
     } catch (err) {
       setActionError(err.message || t("حصل خطأ، جرّب تاني"));
     }
@@ -190,7 +218,7 @@ const Orders = () => {
             <span className={classes.num}>#{order.id}</span>
           </div>
 
-          {order.status === "agreed" && (
+          {(order.status === "agreed" || order.status === "paid") && (
             <div className={classes.actions}>
               {mine && (
                 <button
@@ -220,13 +248,13 @@ const Orders = () => {
                 <FontAwesomeIcon icon={faFlag} />
                 {t("افتح نزاع")}
               </button>
-              <span
-                className={classes.soon}
-                title={t("الدفع بيتفتح لما حساب الدفع يتربط.")}
-              >
-                {t("الدفع قريبًا")}
-              </span>
             </div>
+          )}
+
+          {order.status === "paid" && !mine && (
+            <p className={classes.note}>
+              {t("دفعت أونلاين. البايع بيأكد التسليم والصفقة بتخلص.")}
+            </p>
           )}
 
           {order.status === "completed" && !mine && (
@@ -259,7 +287,7 @@ const Orders = () => {
         </h1>
         <p className={classes.sub}>
           {t(
-            "مفيش فلوس بتتحرك هنا. انت والطرف التاني بتأكدوا إن الصفقة حصلت، وبعدها الإعلان بيتقفل والتقييم بيفتح للمشتري."
+            "الدفع شغال من العربة: بتدفع مرة واحدة لكل الإعلانات اللي فيها، وكل إعلان بيبقى صفقة لوحده مع البايع بتاعه. بعد كده البايع بيأكد التسليم، الإعلان بيتقفل والتقييم بيفتح للمشتري."
           )}
         </p>
       </div>
@@ -292,6 +320,24 @@ const Orders = () => {
           >
             {t("كل الأوردرات")}
             <span className={classes.count}>{allOrders.length}</span>
+          </button>
+        )}
+        {isAdmin && (
+          <button
+            type="button"
+            className={`${classes.tab} ${
+              tab === "disputes" ? classes.tabActive : ""
+            }`}
+            onClick={() => setTab("disputes")}
+          >
+            {t("النزاعات")}
+            <span
+              className={`${classes.count} ${
+                disputes.length ? classes.countAlert : ""
+              }`}
+            >
+              {disputes.length}
+            </span>
           </button>
         )}
       </div>
@@ -330,6 +376,105 @@ const Orders = () => {
           </div>
         ) : (
           <p className={classes.empty}>{t("مفيش أوردرات لسه.")}</p>
+        )
+      ) : tab === "disputes" ? (
+        disputesLoading ? (
+          <Spinner
+            side={50}
+            color="var(--secondary-color)"
+            className="mx-auto"
+          />
+        ) : disputesError ? (
+          <p className={classes.empty}>{disputesError}</p>
+        ) : disputes.length ? (
+          <div className={classes.list}>
+            {disputes.map((dispute) => (
+              <article key={dispute.id} className={classes.card}>
+                <Link
+                  to={`/product/${dispute.product_id}`}
+                  className={classes.thumb}
+                >
+                  {dispute.product_image ? (
+                    <img
+                      src={dispute.product_image}
+                      alt={dispute.product_title || ""}
+                    />
+                  ) : (
+                    <span className={classes.noImage}>
+                      <FontAwesomeIcon icon={faHandshake} />
+                    </span>
+                  )}
+                </Link>
+                <div className={classes.body}>
+                  <div className={classes.head}>
+                    <Link
+                      to={`/product/${dispute.product_id}`}
+                      className={classes.title}
+                    >
+                      {dispute.product_title || t("إعلان")}
+                    </Link>
+                    <span className={`${classes.chip} ${classes.chip_disputed}`}>
+                      {t("نزاع مفتوح")}
+                    </span>
+                  </div>
+
+                  <div className={classes.meta}>
+                    <span className={classes.num}>#{dispute.order_id}</span>
+                    <span className={classes.deal}>
+                      {dealLabel(t, dispute.order_deal)}
+                    </span>
+                    <span>
+                      {t("المشتري")}: {dispute.buyer_name || "—"}
+                    </span>
+                    <span>
+                      {t("البائع")}: {dispute.seller_name || "—"}
+                    </span>
+                  </div>
+
+                  <p className={classes.reason}>{dispute.reason}</p>
+                  {dispute.details && (
+                    <p className={classes.details}>{dispute.details}</p>
+                  )}
+                  <p className={classes.opener}>
+                    <FontAwesomeIcon icon={faFlag} />
+                    {t("فتحه")} {dispute.opened_by_name || "—"} ·{" "}
+                    {when(dispute.created_at)}
+                  </p>
+
+                  <div className={classes.actions}>
+                    <button
+                      type="button"
+                      className={classes.primary}
+                      disabled={busy === dispute.order_id}
+                      onClick={() =>
+                        move({ id: dispute.order_id }, "completed")
+                      }
+                    >
+                      <FontAwesomeIcon icon={faCheck} />
+                      {t("أكّد إن الصفقة تمت")}
+                    </button>
+                    <button
+                      type="button"
+                      className={classes.danger}
+                      disabled={busy === dispute.order_id}
+                      onClick={() =>
+                        move({ id: dispute.order_id }, "cancelled")
+                      }
+                    >
+                      {t("إلغاء الصفقة")}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className={classes.emptyBox}>
+            <p className={classes.empty}>{t("مفيش نزاعات مفتوحة.")}</p>
+            <p className={classes.hint}>
+              {t("لما حد يفتح نزاع على صفقة، هتلاقيه هنا بسبب مكتوب.")}
+            </p>
+          </div>
         )
       ) : list.length ? (
         <div className={classes.list}>

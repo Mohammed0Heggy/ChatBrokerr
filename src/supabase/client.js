@@ -1018,10 +1018,18 @@ const productOrderState = async (productId) => {
     body: { p_product_id: Number(productId) || null },
   });
   const state = data || {};
+  // The page reads the names the database function answers with
+  // (can_review, already_reviewed). They are repeated at the top level here,
+  // next to the camelCase copies, so this endpoint and the demo mock answer
+  // the same shape. Without them the page read undefined and kept the review
+  // form shut on a deal that was already completed.
   return {
+    ...state,
     data: state,
     payload: state,
     order: state.order || null,
+    can_review: Boolean(state.can_review),
+    already_reviewed: Boolean(state.already_reviewed),
     canReview: Boolean(state.can_review),
     alreadyReviewed: Boolean(state.already_reviewed),
   };
@@ -1057,6 +1065,15 @@ const openDispute = async (orderId, body) => {
   return { data, payload: data, order: data };
 };
 
+// The admin's open disputes, with the reason and both people
+// (supabase/admin-disputes-20261219.sql). Refused to anyone else by the
+// function itself.
+const adminDisputes = async () => {
+  const { data } = await rest("rpc/admin_disputes", { method: "POST", body: {} });
+  const list = Array.isArray(data) ? data : [];
+  return { data: list, payload: list, disputes: list };
+};
+
 const adminOrders = async () => {
   const { data } = await rest("rpc/admin_orders", {
     method: "POST",
@@ -1064,6 +1081,80 @@ const adminOrders = async () => {
   });
   const list = Array.isArray(data) ? data : [];
   return { data: list, payload: list, orders: list };
+};
+
+// -------------------------------------------------------------- payments ----
+// Paying for the cart. Both calls go to the Paymob Edge Function
+// (supabase/functions/paymob-checkout), which holds the secret key, reads
+// every price from the database itself and answers with the hosted checkout
+// link. Nothing here decides what anything costs, and nothing here can mark an
+// order paid: only the provider's signed callback does that
+// (supabase/functions/paymob-callback).
+
+const paymentFunction = async (body) => {
+  const token = await accessToken();
+  if (!token) throw new BackendError("لازم تسجل الدخول الأول", 401);
+
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/paymob-checkout`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body || {}),
+    });
+  } catch (err) {
+    throw new BackendError("مش قادر أوصل لسيرفر الدفع. اتأكد من النت وجرّب تاني.", 0);
+  }
+
+  if (res.status === 404) {
+    throw new BackendError(
+      "دالة الدفع مش منشورة على Supabase لسه. اتبع خطوات النشر في README-PAYMENTS.md.",
+      404
+    );
+  }
+
+  const raw = await res.text().catch(() => "");
+  let data = null;
+  try {
+    data = raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    data = null;
+  }
+  if (!res.ok) {
+    const detail =
+      (data && (data.detail || data.message)) || raw.slice(0, 200) || "";
+    throw new BackendError(
+      detail || `سيرفر الدفع رد بـ ${res.status}`,
+      res.status
+    );
+  }
+  return data || {};
+};
+
+// One payment for the whole cart: the database turns every listing in it into
+// its own order, and the provider is asked for the total once.
+const startCheckout = async (body) => {
+  const ids = (Array.isArray(body && body.product_ids) ? body.product_ids : [])
+    .map((value) => Number(value))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  if (!ids.length) throw new BackendError("العربة فاضية", 400);
+
+  const data = await paymentFunction({ action: "start", product_ids: ids });
+  return { data, payload: data, checkout: data };
+};
+
+// What the page is allowed to know while it waits: the attempt and its orders.
+const checkoutStatus = async (checkoutId) => {
+  const id = Number(checkoutId);
+  if (!Number.isFinite(id) || id <= 0) {
+    throw new BackendError("رقم الدفعة مش معروف", 400);
+  }
+  const data = await paymentFunction({ action: "status", checkout_id: id });
+  return { data, payload: data, checkout: data };
 };
 
 // ------------------------------------------------------------ favourites ----
@@ -1930,6 +2021,18 @@ const answer = async (endpoint, init = {}) => {
   }
   if (path === "admin/orders" && method === "GET") {
     return adminOrders();
+  }
+  if (path === "admin/disputes" && method === "GET") {
+    return adminDisputes();
+  }
+
+  // ---- payments: paying for the cart through Paymob ----
+  if (path === "checkout" && method === "POST") {
+    return startCheckout(parseBody(init.body));
+  }
+  const checkoutGet = path.match(/^checkout\/(\d+)$/);
+  if (checkoutGet && method === "GET") {
+    return checkoutStatus(checkoutGet[1]);
   }
 
   // ---- chat ----

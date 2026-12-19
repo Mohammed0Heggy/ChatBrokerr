@@ -9,8 +9,10 @@ import {
 import { memo, useEffect, useMemo, useState } from "react";
 import SingleReview from "./SingleReview";
 import Spinner from "../../UI/Spinner";
+import Confirm from "../../UI/Confirm";
 import AddToCartButton from "../Cart/AddToCartButton";
 import DealButton from "../Order/DealButton";
+import { showsDuration } from "../Home/Badge";
 import { backend } from "../../App";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -18,6 +20,8 @@ import {
   faHeart as faHeartSolid,
   faStar as faStarSolid,
   faFlag,
+  faPen,
+  faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   addFavorite,
@@ -122,6 +126,10 @@ const ProductDetails = ({ className, details, error, loading }) => {
   // Marking the listing sold, swapped or rented answers with the saved row, so
   // the page shows the new state straight away.
   const [stateChange, setStateChange] = useState({});
+  // Deleting the listing from its own page, for the owner.
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const productId = details?.productId ?? details?.id;
   const listing = { ...(details || {}), ...stateChange };
   const listingState = stateOf(listing);
@@ -152,9 +160,17 @@ const ProductDetails = ({ className, details, error, loading }) => {
       })
       .then((data) => {
         if (!alive) return;
+        // The endpoint answers the database's names (can_review) and, from the
+        // Supabase client, camelCase copies too. Either one opens the form.
         setDealState({
-          can_review: Boolean(data.can_review),
-          already_reviewed: Boolean(data.already_reviewed),
+          can_review: Boolean(
+            data.can_review ?? data.canReview ?? data.data?.can_review
+          ),
+          already_reviewed: Boolean(
+            data.already_reviewed ??
+              data.alreadyReviewed ??
+              data.data?.already_reviewed
+          ),
         });
       })
       .catch(() => {
@@ -208,6 +224,27 @@ const ProductDetails = ({ className, details, error, loading }) => {
       () => allReviews.reduce((prev, cur) => prev + cur.rate, 0) / allReviews.length,
       [allReviews]
     ) || 0;
+
+  // Same request the card in «منتجاتي» sends: only the owner can delete, and
+  // afterwards the listing is gone, so the page has nowhere left to stand.
+  const deleteListing = async () => {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      const res = await fetch(`${backend}/products/${productId}`, {
+        method: "DELETE",
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || t("الحذف مش شغال"));
+      }
+      navigate("/profile/products");
+    } catch (err) {
+      setDeleteError(err.message || t("الحذف مش شغال"));
+    }
+    setDeleting(false);
+  };
 
   const submitReview = async () => {
     if (!reviewRate || reviewSending) return;
@@ -289,23 +326,27 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     {t("محادثات وإحصائيات")}
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleToggleFavorites();
-                  }}
-                  className={`border-0 rounded-circle ${classes["add-to-fav"]}`}
-                  title={
-                    isFavorite
-                      ? t("إزالة من المفضلة")
-                      : t("أضف إلى المفضلة")
-                  }
-                  aria-pressed={isFavorite}
-                  style={isFavorite ? { color: "#E0245E" } : undefined}
-                >
-                  <FontAwesomeIcon icon={isFavorite ? faHeartSolid : faHeart} />
-                </button>
+                {!isOwner && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleFavorites();
+                    }}
+                    className={`border-0 rounded-circle ${classes["add-to-fav"]}`}
+                    title={
+                      isFavorite
+                        ? t("إزالة من المفضلة")
+                        : t("أضف إلى المفضلة")
+                    }
+                    aria-pressed={isFavorite}
+                    style={isFavorite ? { color: "#E0245E" } : undefined}
+                  >
+                    <FontAwesomeIcon
+                      icon={isFavorite ? faHeartSolid : faHeart}
+                    />
+                  </button>
+                )}
               </div>
               <div className="d-flex align-items-center gap-2">
                 <button
@@ -459,15 +500,42 @@ const ProductDetails = ({ className, details, error, loading }) => {
                 <h6 className="text-main mb-0">
                   {details.price} {t("جنيه")}
                 </h6>
-                <p className="text-sec mb-0">
-                  {t("لمدة {duration} {unit}", {
-                    duration: details.duration,
-                    unit: details.enum_durations,
-                  })}
-                </p>
+                {showsDuration(details) && (
+                  <p className="text-sec mb-0">
+                    {t("لمدة {duration} {unit}", {
+                      duration: details.duration,
+                      unit: details.enum_durations,
+                    })}
+                  </p>
+                )}
               </div>
             </div>
-            <AddToCartButton product={details} className="w-100 my-3" />
+            {isOwner ? (
+              <div className="d-flex gap-2 my-3 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/product/${productId}/edit`)}
+                  className="border border-2 bg-white rounded-2 py-2 px-4 fw-semibold d-flex align-items-center gap-2"
+                  style={{ color: "var(--main-color)" }}
+                >
+                  <FontAwesomeIcon icon={faPen} />
+                  {t("تعديل")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError("");
+                    setDeleteOpen(true);
+                  }}
+                  className="border border-2 bg-white rounded-2 py-2 px-4 fw-semibold d-flex align-items-center gap-2 text-danger"
+                >
+                  <FontAwesomeIcon icon={faTrash} />
+                  {t("حذف")}
+                </button>
+              </div>
+            ) : (
+              <AddToCartButton product={details} className="w-100 my-3" />
+            )}
             <div className="my-3">
               <h6 className="text-main">{t("شروط الحجز")}</h6>
               <div
@@ -519,7 +587,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   </p>
                 )}
               </div>
-              {authedUser && reviewOpen ? (
+              {isOwner ? null : authedUser && reviewOpen ? (
                 <div
                   className="p-3 my-4 rounded-3"
                   style={{ backgroundColor: "#FFF1E1" }}
@@ -592,6 +660,29 @@ const ProductDetails = ({ className, details, error, loading }) => {
                 </button>
               )}
             </div>
+            {deleteOpen && (
+              <Confirm
+                actionHandler={deleteListing}
+                closureHandler={() => {
+                  if (deleting) return;
+                  setDeleteOpen(false);
+                  setDeleteError("");
+                }}
+                closing={false}
+                loading={deleting}
+                title={t("حذف")}
+                confirmLabel={t("حذف")}
+              >
+                {t("هل تريد حقًا حذف هذا المنتج")}{" "}
+                <span className="fw-semibold">({details.title})</span>
+                {t("؟")}
+                {deleteError && (
+                  <span className="d-block text-danger fw-semibold mt-2">
+                    {deleteError}
+                  </span>
+                )}
+              </Confirm>
+            )}
           </>
         )
       )}

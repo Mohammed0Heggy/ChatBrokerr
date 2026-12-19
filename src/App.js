@@ -2,7 +2,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.min.js";
 import "./App.css";
 import "./mobile-fix.css";
-import { Route, Routes, useSearchParams } from "react-router-dom";
+import { Route, Routes, useSearchParams, useNavigate } from "react-router-dom";
 import Home from "./pages/Home";
 import { useCallback, useEffect, useState } from "react";
 import Header from "./components/Header/Header";
@@ -27,6 +27,7 @@ import Search from "./pages/Search";
 import NotFound from "./pages/NotFound";
 import Legal from "./pages/Legal";
 import Orders from "./pages/Orders";
+import Checkout from "./pages/Checkout";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { useI18n } from "./i18n";
 
@@ -38,6 +39,7 @@ function App() {
   const authedUser = useSelector((state) => state.auth.user);
   const [params, setParams] = useSearchParams();
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const [authClosing, setAuthClosing] = useState(false);
 
   const closeAuthHandler = useCallback(() => {
@@ -105,6 +107,15 @@ function App() {
     window.addEventListener("resize", changeSize);
     return () => window.removeEventListener("resize", changeSize);
   }, []);
+
+  // Paymob sends the customer back to "/?checkout=<id>": a deep link would be
+  // a 404 on a static deploy, while the home address always exists. This hands
+  // them to the checkout page, which then asks the server what really happened.
+  useEffect(() => {
+    const paid = params.get("checkout");
+    if (!paid) return;
+    navigate(`/checkout/${paid}`, { replace: true });
+  }, [params, navigate]);
 
   return (
     <div className="App d-flex flex-column">
@@ -208,6 +219,8 @@ function App() {
             <Route path="/chat" element={<Chat />} />
             <Route path="/favorites" element={<Favorites />} />
             <Route path="/cart" element={<Cart />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/checkout/:checkoutId" element={<Checkout />} />
             <Route path="/orders" element={<Orders />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/product/:id" element={<AdminProduct />} />

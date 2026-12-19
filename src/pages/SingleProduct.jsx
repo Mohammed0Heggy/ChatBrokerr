@@ -8,14 +8,20 @@ import { backend } from "../App";
 import { useParams } from "react-router";
 import Spinner from "../UI/Spinner";
 import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { useI18n } from "../i18n";
+import { isOwnerOf } from "../components/Product/ListingState";
 
 const SingleProduct = () => {
   const { t } = useI18n();
+  const authedUser = useSelector((state) => state.auth.user);
   const [product, setProduct] = useState(null);
   const { productId } = useParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Your own listing: there is nobody to contact, so the seller card is not
+  // rendered at all.
+  const isOwner = isOwnerOf(product, authedUser);
 
   console.log(product);
 
@@ -39,8 +45,11 @@ const SingleProduct = () => {
   }, [productId]);
   return (
     <main className="container my-4 d-flex gap-4 flex-wrap flex-xl-nowrap">
+      {/* With the seller card gone, the two columns take the whole width
+          instead of stopping at the 77% the three-column layout uses. */}
       <div
         className={`d-flex gap-4 flex-wrap w-100 flex-lg-nowrap ${classes.details}`}
+        style={isOwner ? { maxWidth: "100%" } : undefined}
       >
         {loading ? (
           <Spinner
@@ -75,65 +84,67 @@ const SingleProduct = () => {
           />
         )}
       </div>
-      <div className="flex-grow-1">
-        {loading ? (
-          <Spinner
-            side={50}
-            color="var(--secondary-color)"
-            className="mx-auto"
-          />
-        ) : (
-          <div
-            style={{ border: "1px solid #707070" }}
-            className="rounded-3 p-2"
-          >
-            <h5 className="text-main text-center">{t("للمزيد من البيانات")}</h5>
-            <p
-              className="text-sec text-center fw-semibold"
-              style={{ fontSize: "0.8rem" }}
-            >
-              {t("تواصل مع البائع")}
-            </p>
+      {!isOwner && (
+        <div className="flex-grow-1">
+          {loading ? (
+            <Spinner
+              side={50}
+              color="var(--secondary-color)"
+              className="mx-auto"
+            />
+          ) : (
             <div
-              style={{ height: "100px", border: "1px solid #707070" }}
-              className="position-relative rounded-3 bg-light my-5"
+              style={{ border: "1px solid #707070" }}
+              className="rounded-3 p-2"
             >
+              <h5 className="text-main text-center">{t("للمزيد من البيانات")}</h5>
+              <p
+                className="text-sec text-center fw-semibold"
+                style={{ fontSize: "0.8rem" }}
+              >
+                {t("تواصل مع البائع")}
+              </p>
               <div
-                style={{
-                  transform: "translateY(-50%)",
-                  border: "1px solid #707070",
-                }}
-                className="bg-light text-main position-absolute end-0 rounded-pill d-flex align-items-center gap-2"
+                style={{ height: "100px", border: "1px solid #707070" }}
+                className="position-relative rounded-3 bg-light my-5"
               >
                 <div
-                  style={{ maxWidth: "33px", maxHeight: "33px" }}
-                  className="rounded-circle overflow-hidden"
+                  style={{
+                    transform: "translateY(-50%)",
+                    border: "1px solid #707070",
+                  }}
+                  className="bg-light text-main position-absolute end-0 rounded-pill d-flex align-items-center gap-2"
                 >
-                  <img
-                    src={product?.user.image}
-                    className="w-100 h-100 object-fit-cover"
-                    alt=""
-                  />
+                  <div
+                    style={{ maxWidth: "33px", maxHeight: "33px" }}
+                    className="rounded-circle overflow-hidden"
+                  >
+                    <img
+                      src={product?.user.image}
+                      className="w-100 h-100 object-fit-cover"
+                      alt=""
+                    />
+                  </div>
+                  <span
+                    className="d-block ms-3 fw-semibold text-truncate"
+                    style={{ fontSize: "0.8rem" }}
+                  >
+                    {product?.user.name}
+                  </span>
                 </div>
-                <span
-                  className="d-block ms-3 fw-semibold text-truncate"
-                  style={{ fontSize: "0.8rem" }}
+                <Link
+                  to={`/chat?product=${productId}`}
+                  style={{ fontSize: "0.9rem" }}
+                  className="text-white text-decoration-none bg-sec border-0 text-nowrap rounded-2 px-2 py-1 position-absolute start-50 top-100 translate-middle"
                 >
-                  {product?.user.name}
-                </span>
+                  <FontAwesomeIcon icon={faComments} className="ms-1" />
+                  {t("تواصل معي")}
+                </Link>
               </div>
-              <Link
-                to={`/chat?product=${productId}`}
-                style={{ fontSize: "0.9rem" }}
-                className="text-white text-decoration-none bg-sec border-0 text-nowrap rounded-2 px-2 py-1 position-absolute start-50 top-100 translate-middle"
-              >
-                <FontAwesomeIcon icon={faComments} className="ms-1" />
-                {t("تواصل معي")}
-              </Link>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </main>
   );
 };

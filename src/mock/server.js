@@ -714,6 +714,11 @@ PRODUCTS.forEach((p) => {
   // What happened to the listing: active, sold, swapped, or rented until a day.
   p.listing_state = "active";
   p.rent_until = null;
+  // What the listing is offered for. The demo rentals are the ones carrying a
+  // duration; a sale-only listing has none, and its card hides the duration.
+  p.deal = p.duration > 0 ? "rent" : "buy";
+  // One listing offered both ways, to see the combined case.
+  if (p.productId === 22) p.deal = "buy,rent";
 });
 
 // Booking conditions shown on the product page (rendered line by line).
@@ -989,13 +994,72 @@ const handle = (endpoint, options) => {
       return jsonResponse({ message: "اكتب سبب النزاع" }, 400);
     }
     order.status = "disputed";
+    // Kept so the admin's dispute queue has something to show in the demo.
+    order.dispute = {
+      id: order.id,
+      reason: String(body.reason || "").trim(),
+      details: String(body.details || "").trim() || null,
+      opened_by: DEMO_ME,
+      created_at: nowIso(),
+    };
     const saved = orderWithListing(order);
     return jsonResponse({ data: saved, payload: saved, order: saved });
+  }
+
+  // The admin's open disputes (supabase/admin-disputes-20261219.sql).
+  if (path === "admin/disputes") {
+    const open = ORDERS.filter((o) => o.status === "disputed" && o.dispute).map(
+      (o) => {
+        const listing =
+          PRODUCTS.find((p) => String(p.productId) === String(o.product_id)) ||
+          {};
+        return {
+          id: o.dispute.id,
+          order_id: o.id,
+          reason: o.dispute.reason,
+          details: o.dispute.details,
+          status: "open",
+          created_at: o.dispute.created_at,
+          opened_by_name:
+            o.dispute.opened_by === DEMO_ME ? "مستخدم تجريبي" : OTHER_NAME,
+          order_status: o.status,
+          order_deal: o.deal,
+          order_amount: o.amount,
+          order_currency: o.currency,
+          product_id: o.product_id,
+          product_title: listing.title || "",
+          product_image: listing.image || "",
+          buyer_name: o.buyer_id === DEMO_ME ? "مستخدم تجريبي" : OTHER_NAME,
+          seller_name: o.seller_id === DEMO_ME ? "مستخدم تجريبي" : OTHER_NAME,
+        };
+      }
+    );
+    return jsonResponse({ data: open, payload: open, disputes: open });
   }
 
   if (path === "admin/orders") {
     const all = ORDERS.map(orderWithListing);
     return jsonResponse({ data: all, payload: all, orders: all });
+  }
+
+  // ---- payments: paying for the cart ----
+  // The demo has no payment gateway behind it, so it says so instead of
+  // pretending a payment went through. The real thing goes through
+  // supabase/functions/paymob-checkout.
+  if (path === "checkout" && options.method && options.method !== "GET") {
+    return jsonResponse(
+      {
+        message:
+          "الدفع بيشتغل على النسخة المتصلة بـSupabase بس. الديمو مش متوصل ببوابة دفع.",
+      },
+      503
+    );
+  }
+  if (/^checkout\/\d+$/.test(path)) {
+    return jsonResponse(
+      { message: "الدفع بيشتغل على النسخة المتصلة بـSupabase بس." },
+      503
+    );
   }
 
   // The owner saying what happened to a listing: sold, swapped, or rented.

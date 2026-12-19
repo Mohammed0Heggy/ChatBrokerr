@@ -26,6 +26,12 @@ export const dealsOf = (product) => {
   return chosen.length ? chosen : ["buy"];
 };
 
+// A duration belongs to a rental only. It shows when the listing is offered
+// for rent and carries a real number of days, so a sale or a swap never shows
+// «لمدة 0», and a rental never shows a zero either.
+export const showsDuration = (product) =>
+  dealsOf(product).includes("rent") && Number(product && product.duration) > 0;
+
 const Badge = (props) => {
   const { t } = useI18n();
   const deal =

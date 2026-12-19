@@ -210,6 +210,12 @@
   color: var(--main-color);
 }
 
+.chip_paid {
+  background-color: #e7f5ee;
+  color: #1f7a4d;
+  border-color: #b7e2c9;
+}
+
 /* ------------------------------ the actions ----------------------------- */
 
 .actions {
@@ -366,4 +372,35 @@
     width: 76px;
     height: 76px;
   }
+}
+
+/* --------------------------- the dispute queue --------------------------- */
+
+.countAlert {
+  background-color: #b3261e;
+  color: #fff;
+}
+
+.reason {
+  margin: 0.55rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--main-color);
+  white-space: pre-wrap;
+}
+
+.details {
+  margin: 0.25rem 0 0;
+  font-size: 0.82rem;
+  color: #6b7280;
+  white-space: pre-wrap;
+}
+
+.opener {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.45rem 0 0;
+  font-size: 0.76rem;
+  color: #9aa1aa;
 }

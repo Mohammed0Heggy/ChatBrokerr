@@ -2,6 +2,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faTrashCan,
   faCartShopping,
+  faCreditCard,
 } from "@fortawesome/free-solid-svg-icons";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -114,6 +115,21 @@ const Cart = () => {
               {total.toLocaleString("en-US")} {t("جنيه")}
             </span>
           </div>
+
+          <Link
+            to="/checkout"
+            className="d-flex align-items-center justify-content-center gap-2 mt-3 text-white text-decoration-none rounded-2 py-2 px-4 fw-bold"
+            style={{ backgroundColor: "var(--main-color)" }}
+          >
+            <FontAwesomeIcon icon={faCreditCard} />
+            {t("إتمام الشراء")}
+          </Link>
+          <p
+            className="text-sec fw-semibold text-center mt-2 mb-0"
+            style={{ fontSize: "0.8rem" }}
+          >
+            {t("الدفع على صفحة باي موب. الكارت مش بيوصل للموقع.")}
+          </p>
         </>
       )}
     </main>
