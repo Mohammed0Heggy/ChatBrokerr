@@ -6,10 +6,11 @@ import {
   faLocationDot,
   faStarHalf,
 } from "@fortawesome/free-solid-svg-icons";
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import SingleReview from "./SingleReview";
 import Spinner from "../../UI/Spinner";
 import AddToCartButton from "../Cart/AddToCartButton";
+import DealButton from "../Order/DealButton";
 import { backend } from "../../App";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -125,6 +126,48 @@ const ProductDetails = ({ className, details, error, loading }) => {
   const listing = { ...(details || {}), ...stateChange };
   const listingState = stateOf(listing);
   const isOwner = isOwnerOf(details, authedUser);
+
+  // What this person's own deal on this listing is, and whether the review
+  // form is open for them: it opens once both sides confirmed the deal
+  // (supabase/orders-stage1-20261219.sql). If the question cannot be answered
+  // — the SQL was not run yet, the request failed — the form stays open, so the
+  // site never loses its reviews because of a missing answer.
+  const [dealState, setDealState] = useState(null);
+
+  useEffect(() => {
+    if (!authedUser || !productId) {
+      setDealState(null);
+      return undefined;
+    }
+    let alive = true;
+    setDealState(null);
+    fetch(`${backend}/orders/for/${productId}`, {
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    })
+      .then((res) => {
+        // A refused answer is no answer: keep the form open rather than
+        // locking reviews because the new SQL is not in the database yet.
+        if (!res.ok) throw new Error("order state unavailable");
+        return res.json();
+      })
+      .then((data) => {
+        if (!alive) return;
+        setDealState({
+          can_review: Boolean(data.can_review),
+          already_reviewed: Boolean(data.already_reviewed),
+        });
+      })
+      .catch(() => {
+        if (alive) setDealState({ can_review: true, already_reviewed: false });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [authedUser, productId, authToken]);
+
+  const reviewOpen = Boolean(dealState && dealState.can_review);
+  const alreadyReviewed = Boolean(dealState && dealState.already_reviewed);
+  const reviewPending = Boolean(authedUser) && dealState === null;
   const isFavorite =
     Boolean(productId) &&
     favoritesList.some(
@@ -303,6 +346,11 @@ const ProductDetails = ({ className, details, error, loading }) => {
                 />
               </div>
             )}
+            {!isOwner && (
+              <div className="my-2">
+                <DealButton product={listing} />
+              </div>
+            )}
             {reportOpen && (
               <div
                 className="p-3 my-3 rounded-3"
@@ -471,7 +519,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   </p>
                 )}
               </div>
-              {authedUser ? (
+              {authedUser && reviewOpen ? (
                 <div
                   className="p-3 my-4 rounded-3"
                   style={{ backgroundColor: "#FFF1E1" }}
@@ -519,9 +567,17 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     {reviewSending ? t("بيتحفظ...") : t("احفظ التقييم")}
                   </button>
                 </div>
-              ) : (
+              ) : !authedUser ? (
                 <p className="text-sec fw-semibold text-center my-3">
                   {t("سجّل الدخول علشان تقيّم المنتج.")}
+                </p>
+              ) : reviewPending ? null : alreadyReviewed ? (
+                <p className="text-sec fw-semibold text-center my-3">
+                  {t("قيّمت المنتج ده قبل كده.")}
+                </p>
+              ) : isOwner ? null : (
+                <p className="text-sec fw-semibold text-center my-3">
+                  {t("التقييم بيتفتح بعد ما الصفقة تتأكد من الطرفين.")}
                 </p>
               )}
               {page < Math.ceil(allReviews.length / itemsPerPage) && (

@@ -10,6 +10,7 @@ import {
   faShoppingCart,
   faRightFromBracket,
   faGlobe,
+  faHandshake,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { memo, useEffect, useState } from "react";
@@ -41,12 +42,7 @@ const Header = () => {
     navigate("/");
   };
   const favoritesCount = useSelector((state) => state.favorites.list.length);
-  const cartCount = useSelector((state) =>
-    state.cart.items.reduce(
-      (sum, item) => sum + (Number(item.quantity) || 0),
-      0
-    )
-  );
+  const cartCount = useSelector((state) => state.cart.items.length);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [notificationsVanishing, setNotificationsVanishing] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -258,6 +254,15 @@ const Header = () => {
             )}
             <FontAwesomeIcon icon={faMessage} className="fs-5" />
           </div>
+        </Link>
+        <Link
+          className={`px-xl-2 py-1 text-decoration-none d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
+          to={authedUser ? "/orders" : "?auth=login"}
+        >
+          <span className={`d-none d-xl-inline-block ${classes.label}`}>
+            {t("الصفقات")}
+          </span>
+          <FontAwesomeIcon icon={faHandshake} className="fs-5" />
         </Link>
         <Link
           className={`px-xl-2 py-1 text-decoration-none d-flex align-items-center gap-2 text-nowrap ${classes.button}`}

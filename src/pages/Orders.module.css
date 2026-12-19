@@ -1,0 +1,369 @@
+/* The deals area: buying, selling, and the admin's list. */
+
+.page {
+  padding: 1.5rem 0 3rem;
+  max-width: 900px;
+}
+
+.header {
+  margin-bottom: 1.25rem;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--main-color);
+  margin: 0 0 0.35rem;
+}
+
+.sub {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.9;
+  color: #5b6470;
+}
+
+/* ------------------------------- the tabs ------------------------------- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #ecebe8;
+  padding-bottom: 0.6rem;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid #e3e0da;
+  background-color: #fff;
+  color: var(--main-color);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.tab:hover {
+  border-color: var(--secondary-color);
+}
+
+.tabActive {
+  background-color: var(--main-color);
+  border-color: var(--main-color);
+  color: #fff;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background-color: var(--pink-color);
+  color: var(--main-color);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+/* ------------------------------ the cards ------------------------------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.card {
+  display: flex;
+  gap: 0.85rem;
+  background-color: #fff;
+  border: 1px solid #ecebe8;
+  border-radius: 18px;
+  padding: 0.75rem;
+  box-shadow: 0 6px 18px rgba(8, 50, 75, 0.05);
+}
+
+.thumb {
+  flex: 0 0 92px;
+  width: 92px;
+  height: 92px;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: #f4f1ec;
+  display: block;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.noImage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--secondary-color);
+  font-size: 1.5rem;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.title {
+  color: var(--main-color);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.title:hover {
+  color: var(--secondary-color);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.deal {
+  background-color: #fff1e1;
+  color: #a9743d;
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+  font-weight: 700;
+}
+
+.num {
+  color: #9aa1aa;
+  font-weight: 600;
+}
+
+/* ------------------------------- the chips ------------------------------ */
+
+.chip {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 0.12rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.chip_agreed {
+  background-color: #fff1e1;
+  color: #a9743d;
+  border-color: var(--secondary-color);
+}
+
+.chip_completed {
+  background-color: #08324b;
+  color: #fff;
+}
+
+.chip_cancelled {
+  background-color: #f2f2f2;
+  color: #6b7280;
+}
+
+.chip_disputed {
+  background-color: #fdecec;
+  color: #b3261e;
+  border-color: #f0b4b0;
+}
+
+.chip_created {
+  background-color: #eef3f7;
+  color: var(--main-color);
+}
+
+/* ------------------------------ the actions ----------------------------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.primary,
+.ghost,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 10px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: 0.15s;
+}
+
+.primary {
+  background-color: var(--main-color);
+  color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  background-color: #0d4a6e;
+}
+
+.ghost {
+  background-color: #fff;
+  color: #555;
+  border-color: #dcdcdc;
+}
+
+.ghost:hover:not(:disabled) {
+  border-color: #555;
+}
+
+.danger {
+  background-color: #fff;
+  color: #b3261e;
+  border-color: #f0b4b0;
+}
+
+.danger:hover:not(:disabled) {
+  background-color: #b3261e;
+  color: #fff;
+}
+
+.primary:disabled,
+.ghost:disabled,
+.danger:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.soon {
+  display: inline-flex;
+  align-items: center;
+  border: 1px dashed #cfcac2;
+  border-radius: 10px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #9aa1aa;
+  cursor: default;
+}
+
+.review {
+  display: inline-block;
+  margin-top: 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #a9743d;
+  text-decoration: none;
+}
+
+.review:hover {
+  text-decoration: underline;
+}
+
+.note {
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+/* ---------------------------- empty and admin --------------------------- */
+
+.emptyBox {
+  background-color: #fff;
+  border: 1px dashed #ddd8d0;
+  border-radius: 18px;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.empty {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--main-color);
+}
+
+.hint {
+  margin: 0.4rem 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.adminList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.adminRow {
+  display: grid;
+  grid-template-columns: 52px 1.6fr 1.4fr 64px 110px 90px;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #fff;
+  border: 1px solid #ecebe8;
+  border-radius: 12px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.78rem;
+  color: #444b55;
+}
+
+.adminTitle {
+  font-weight: 700;
+  color: var(--main-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .adminRow {
+    grid-template-columns: 40px 1fr 1fr;
+    grid-auto-rows: auto;
+  }
+  .card {
+    gap: 0.6rem;
+  }
+  .thumb {
+    flex-basis: 76px;
+    width: 76px;
+    height: 76px;
+  }
+}

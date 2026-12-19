@@ -780,9 +780,223 @@ const singleProductResponse = (id) => {
   return jsonResponse({ ...product, data: product, payload: product, product });
 };
 
+// ------------------------------------------------------------------ orders --
+// Stage 1 of payments, in demo mode: deals between two people, kept in memory
+// so the screens work without a backend. The real rules live in the database
+// (supabase/orders-stage1-20261219.sql); this is only enough to look at them.
+
+const DEMO_ME = 1;
+const DEMO_OTHER = 2;
+const OTHER_NAME = "عمرو نسيم عبد القادر";
+const OPEN_STATUSES = ["created", "agreed", "disputed"];
+
+const nowIso = () => new Date().toISOString();
+let ORDER_SEQ = 4;
+
+// An order with the bits of the listing the card shows, the way the database's
+// order_json() answers it.
+const orderWithListing = (order) => {
+  const listing =
+    PRODUCTS.find((p) => String(p.productId) === String(order.product_id)) || {};
+  return {
+    ...order,
+    product_title: listing.title || "",
+    product_image: listing.image || "",
+    product_state: listing.listing_state || "active",
+    buyer_name: order.buyer_id === DEMO_ME ? "مستخدم تجريبي" : OTHER_NAME,
+    seller_name: order.seller_id === DEMO_ME ? "مستخدم تجريبي" : OTHER_NAME,
+  };
+};
+
+// One deal the demo user is buying and one they are selling, so both tabs have
+// something in them on the first visit.
+const ORDERS = [
+  {
+    id: 1,
+    product_id: 3,
+    buyer_id: DEMO_ME,
+    seller_id: DEMO_OTHER,
+    deal: "buy",
+    amount: 1200,
+    currency: "EGP",
+    status: "agreed",
+    buyer_confirmed_at: nowIso(),
+    seller_confirmed_at: null,
+    created_at: nowIso(),
+  },
+  {
+    id: 2,
+    product_id: 8,
+    buyer_id: DEMO_OTHER,
+    seller_id: DEMO_ME,
+    deal: "rent",
+    amount: 300,
+    currency: "EGP",
+    status: "agreed",
+    buyer_confirmed_at: nowIso(),
+    seller_confirmed_at: null,
+    created_at: nowIso(),
+  },
+  {
+    id: 3,
+    product_id: 5,
+    buyer_id: DEMO_ME,
+    seller_id: DEMO_OTHER,
+    deal: "buy",
+    amount: 850,
+    currency: "EGP",
+    status: "completed",
+    buyer_confirmed_at: nowIso(),
+    seller_confirmed_at: nowIso(),
+    created_at: nowIso(),
+    closed_at: nowIso(),
+  },
+];
+
 const handle = (endpoint, options) => {
   const [path, queryString] = endpoint.split("?");
   const query = new URLSearchParams(queryString || "");
+
+  // ---- orders: stage 1 of payments ----
+  if (path === "orders") {
+    if (options.method && options.method !== "GET") {
+      const body = parseBody(options.body);
+      const productId = Number(body.product_id ?? body.productId);
+      const listing = PRODUCTS.find(
+        (p) => String(p.productId) === String(productId)
+      );
+      if (!listing) return jsonResponse({ message: "الإعلان مش موجود" }, 404);
+      if (MY_PRODUCT_IDS.includes(listing.productId)) {
+        return jsonResponse(
+          { message: "ده إعلانك انت، مش صفقة مع نفسك" },
+          400
+        );
+      }
+      const already = ORDERS.find(
+        (o) =>
+          String(o.product_id) === String(productId) &&
+          OPEN_STATUSES.includes(o.status)
+      );
+      if (already) {
+        return jsonResponse(
+          { message: "فيه صفقة مفتوحة على الإعلان ده بالفعل" },
+          400
+        );
+      }
+      const deal = String(
+        body.deal || String(listing.deal || "buy").split(",")[0]
+      ).trim();
+      const order = {
+        id: ORDER_SEQ++,
+        product_id: listing.productId,
+        buyer_id: DEMO_ME,
+        seller_id: listing.user_id,
+        deal,
+        amount: deal === "swap" ? 0 : listing.amount,
+        currency: "EGP",
+        status: "agreed",
+        buyer_confirmed_at: nowIso(),
+        seller_confirmed_at: null,
+        created_at: nowIso(),
+      };
+      ORDERS.unshift(order);
+      const saved = orderWithListing(order);
+      return jsonResponse({
+        data: saved,
+        payload: saved,
+        order: saved,
+        message: "الصفقة اتبعتت للبايع يأكدها",
+      });
+    }
+    const buying = ORDERS.filter((o) => o.buyer_id === DEMO_ME).map(
+      orderWithListing
+    );
+    const selling = ORDERS.filter((o) => o.seller_id === DEMO_ME).map(
+      orderWithListing
+    );
+    return jsonResponse({
+      data: { buying, selling },
+      payload: { buying, selling },
+      buying,
+      selling,
+    });
+  }
+
+  const orderFor = path.match(/^orders\/for\/(\d+)$/);
+  if (orderFor) {
+    const order = ORDERS.find(
+      (o) =>
+        String(o.product_id) === String(orderFor[1]) &&
+        (o.buyer_id === DEMO_ME || o.seller_id === DEMO_ME)
+    );
+    const canReview = ORDERS.some(
+      (o) =>
+        String(o.product_id) === String(orderFor[1]) &&
+        o.buyer_id === DEMO_ME &&
+        o.status === "completed"
+    );
+    const state = {
+      order: order ? orderWithListing(order) : null,
+      can_review: canReview,
+      already_reviewed: false,
+    };
+    return jsonResponse({ ...state, data: state, payload: state });
+  }
+
+  const orderMove = path.match(/^orders\/(\d+)\/transition$/);
+  if (orderMove && options.method && options.method !== "GET") {
+    const body = parseBody(options.body);
+    const target = String(body.status || body.new_status || "");
+    const order = ORDERS.find((o) => String(o.id) === String(orderMove[1]));
+    if (!order) return jsonResponse({ message: "الأوردر مش موجود" }, 404);
+    if (target === "completed") {
+      if (order.buyer_id === DEMO_ME) order.buyer_confirmed_at = nowIso();
+      if (order.seller_id === DEMO_ME) order.seller_confirmed_at = nowIso();
+      if (!order.buyer_confirmed_at || !order.seller_confirmed_at) {
+        return jsonResponse(
+          { message: "لسه مستني تأكيد الطرف التاني" },
+          400
+        );
+      }
+      order.status = "completed";
+      const listing = PRODUCTS.find(
+        (p) => String(p.productId) === String(order.product_id)
+      );
+      if (listing) {
+        listing.listing_state =
+          order.deal === "buy"
+            ? "sold"
+            : order.deal === "swap"
+            ? "swapped"
+            : "rented";
+        listing.available = listing.listing_state === "rented";
+      }
+    } else if (["agreed", "cancelled", "disputed"].includes(target)) {
+      order.status = target;
+    } else {
+      return jsonResponse({ message: "الحالة دي مش مسموحة" }, 400);
+    }
+    const saved = orderWithListing(order);
+    return jsonResponse({ data: saved, payload: saved, order: saved });
+  }
+
+  const orderDispute = path.match(/^orders\/(\d+)\/dispute$/);
+  if (orderDispute && options.method && options.method !== "GET") {
+    const body = parseBody(options.body);
+    const order = ORDERS.find((o) => String(o.id) === String(orderDispute[1]));
+    if (!order) return jsonResponse({ message: "الأوردر مش موجود" }, 404);
+    if (!String(body.reason || "").trim()) {
+      return jsonResponse({ message: "اكتب سبب النزاع" }, 400);
+    }
+    order.status = "disputed";
+    const saved = orderWithListing(order);
+    return jsonResponse({ data: saved, payload: saved, order: saved });
+  }
+
+  if (path === "admin/orders") {
+    const all = ORDERS.map(orderWithListing);
+    return jsonResponse({ data: all, payload: all, orders: all });
+  }
 
   // The owner saying what happened to a listing: sold, swapped, or rented.
   // The demo keeps it in memory, so the buttons show their result in demo mode.

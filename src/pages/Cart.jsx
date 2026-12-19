@@ -1,8 +1,6 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faTrashCan,
-  faMinus,
-  faPlus,
   faCartShopping,
 } from "@fortawesome/free-solid-svg-icons";
 import { Link } from "react-router-dom";
@@ -10,7 +8,6 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   clearCart,
   removeFromCart,
-  setQuantity,
 } from "../store/cartSlice";
 import { useI18n } from "../i18n";
 
@@ -18,10 +15,7 @@ const Cart = () => {
   const { t } = useI18n();
   const dispatch = useDispatch();
   const items = useSelector((state) => state.cart.items);
-  const total = items.reduce(
-    (sum, item) => sum + Number(item.price || 0) * (item.quantity || 1),
-    0
-  );
+  const total = items.reduce((sum, item) => sum + Number(item.price || 0), 0);
 
   return (
     <main className="container my-4">
@@ -98,44 +92,6 @@ const Cart = () => {
                   </p>
                 </div>
                 <div className="d-flex align-items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      dispatch(
-                        setQuantity({ id: item.id, quantity: item.quantity - 1 })
-                      )
-                    }
-                    disabled={item.quantity <= 1}
-                    className="border-0 rounded-circle d-flex align-items-center justify-content-center"
-                    style={{
-                      width: "30px",
-                      height: "30px",
-                      backgroundColor: "#FFF1E1",
-                      color: "var(--main-color)",
-                    }}
-                  >
-                    <FontAwesomeIcon icon={faMinus} style={{ fontSize: "0.7rem" }} />
-                  </button>
-                  <span className="fw-semibold" style={{ minWidth: "24px" }}>
-                    {item.quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      dispatch(
-                        setQuantity({ id: item.id, quantity: item.quantity + 1 })
-                      )
-                    }
-                    className="border-0 rounded-circle d-flex align-items-center justify-content-center"
-                    style={{
-                      width: "30px",
-                      height: "30px",
-                      backgroundColor: "#FFF1E1",
-                      color: "var(--main-color)",
-                    }}
-                  >
-                    <FontAwesomeIcon icon={faPlus} style={{ fontSize: "0.7rem" }} />
-                  </button>
                   <button
                     type="button"
                     onClick={() => dispatch(removeFromCart(item.id))}

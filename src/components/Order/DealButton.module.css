@@ -1,0 +1,54 @@
+/* «تمت الصفقة» on somebody else's listing. */
+
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 2px solid #08324b;
+  background-color: #fff;
+  color: #08324b;
+  border-radius: 999px;
+  padding: 0.25rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.9;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.button:hover:not(:disabled) {
+  background-color: #08324b;
+  color: #fff;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.82rem;
+  color: #08324b;
+}
+
+.link {
+  color: #a9743d;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}

@@ -235,6 +235,10 @@ const rest = async (path, { method = "GET", body, prefer } = {}) => {
           "الجدول ده مش موجود في قاعدة البيانات. شغّل ملف supabase/migration-auth-and-writes.sql في الـSQL Editor.";
       } else if (parsed && parsed.code === "42501") {
         hint = "مفيش صلاحية للعملية دي في قاعدة البيانات. راجع الـRLS policies.";
+      } else if (parsed && parsed.code === "PGRST202") {
+        // A function the app calls is not in the database yet.
+        hint =
+          "فيه دالة مش موجودة في قاعدة البيانات. شغّل ملف supabase/orders-stage1-20261219.sql في الـSQL Editor.";
       } else if (parsed && parsed.code === "PGRST205") {
         hint =
           "فيه جدول مش موجود في الداتابيز. شغّل ملفات supabase: chat.sql للشات، و migration-auth-and-writes.sql للمفضلة.";
@@ -967,6 +971,99 @@ const setListingState = async (id, body) => {
         ? "تم تسجيل الإيجار"
         : "الإعلان رجع متاح",
   };
+};
+
+// ------------------------------------------------------------------ orders ----
+// Stage 1 of payments: two people closing a deal on a listing, with no money
+// moving yet. Every rule lives in the database
+// (supabase/orders-stage1-20261219.sql): who may move an order, that a deal
+// needs both sides, and what a finished deal does to the listing. This file
+// only calls its functions.
+
+const createOrder = async (body) => {
+  const productId = Number((body && (body.product_id ?? body.productId)) || 0);
+  if (!productId) throw new BackendError("الإعلان مش معروف", 400);
+  const { data } = await rest("rpc/create_order", {
+    method: "POST",
+    body: {
+      p_product_id: productId,
+      p_deal: (body && body.deal) || null,
+    },
+  });
+  return {
+    data,
+    payload: data,
+    order: data,
+    message: "الصفقة اتبعتت للبايع يأكدها",
+  };
+};
+
+const myOrders = async () => {
+  const { data } = await rest("rpc/my_orders", { method: "POST", body: {} });
+  const buying = (data && data.buying) || [];
+  const selling = (data && data.selling) || [];
+  return {
+    data: { buying, selling },
+    payload: { buying, selling },
+    buying,
+    selling,
+  };
+};
+
+// What the listing page needs about this person and this listing: the order
+// they already have on it, and whether the review form should be open.
+const productOrderState = async (productId) => {
+  const { data } = await rest("rpc/product_order_state", {
+    method: "POST",
+    body: { p_product_id: Number(productId) || null },
+  });
+  const state = data || {};
+  return {
+    data: state,
+    payload: state,
+    order: state.order || null,
+    canReview: Boolean(state.can_review),
+    alreadyReviewed: Boolean(state.already_reviewed),
+  };
+};
+
+const transitionOrder = async (orderId, body) => {
+  const status = String(
+    (body && (body.status || body.new_status)) || ""
+  ).toLowerCase();
+  if (!status) throw new BackendError("الحالة الجديدة مش معروفة", 400);
+  const { data } = await rest("rpc/transition_order", {
+    method: "POST",
+    body: {
+      p_order_id: Number(orderId),
+      p_new_status: status,
+      p_reason: (body && body.reason) || null,
+    },
+  });
+  return { data, payload: data, order: data };
+};
+
+const openDispute = async (orderId, body) => {
+  const reason = String((body && body.reason) || "").trim();
+  if (!reason) throw new BackendError("اكتب سبب النزاع", 400);
+  const { data } = await rest("rpc/open_dispute", {
+    method: "POST",
+    body: {
+      p_order_id: Number(orderId),
+      p_reason: reason,
+      p_details: (body && body.details) || null,
+    },
+  });
+  return { data, payload: data, order: data };
+};
+
+const adminOrders = async () => {
+  const { data } = await rest("rpc/admin_orders", {
+    method: "POST",
+    body: { p_limit: 200 },
+  });
+  const list = Array.isArray(data) ? data : [];
+  return { data: list, payload: list, orders: list };
 };
 
 // ------------------------------------------------------------ favourites ----
@@ -1812,6 +1909,27 @@ const answer = async (endpoint, init = {}) => {
   const adminProductMatch = path.match(/^admin\/products\/(\d+)$/);
   if (adminProductMatch && method === "DELETE") {
     return adminDeleteProduct(adminProductMatch[1]);
+  }
+
+  // ---- orders: stage 1 of payments ----
+  if (path === "orders") {
+    if (method === "POST") return createOrder(parseBody(init.body));
+    return myOrders();
+  }
+  const orderFor = path.match(/^orders\/for\/(\d+)$/);
+  if (orderFor && method === "GET") {
+    return productOrderState(orderFor[1]);
+  }
+  const orderMove = path.match(/^orders\/(\d+)\/transition$/);
+  if (orderMove && method === "POST") {
+    return transitionOrder(orderMove[1], parseBody(init.body));
+  }
+  const orderDispute = path.match(/^orders\/(\d+)\/dispute$/);
+  if (orderDispute && method === "POST") {
+    return openDispute(orderDispute[1], parseBody(init.body));
+  }
+  if (path === "admin/orders" && method === "GET") {
+    return adminOrders();
   }
 
   // ---- chat ----

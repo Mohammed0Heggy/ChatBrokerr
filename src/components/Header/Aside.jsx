@@ -3,6 +3,7 @@ import {
   faShoppingCart,
   faRightFromBracket,
   faGlobe,
+  faHandshake,
 } from "@fortawesome/free-solid-svg-icons";
 import classes from "./Header.module.css";
 import {
@@ -37,12 +38,7 @@ const Aside = ({ onClick, closing }) => {
   const dispatch = useDispatch();
   const favoriteProducts = useSelector((state) => state.favorites.list);
 
-  const cartCount = useSelector((state) =>
-    state.cart.items.reduce(
-      (sum, item) => sum + (Number(item.quantity) || 0),
-      0
-    )
-  );
+  const cartCount = useSelector((state) => state.cart.items.length);
   const handleLogout = async () => {
     setConfirmLogout(false);
     await fetch(`${backend}/users/logout`, { method: "POST" }).catch(() => {});
@@ -152,6 +148,13 @@ const Aside = ({ onClick, closing }) => {
               <FontAwesomeIcon icon={faMessage} className="fs-5" />
             </div>
             <span>{t("الدردشة")}</span>
+          </Link>
+          <Link
+            className={`px-3 my-2 py-1 text-decoration-none fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
+            to={authedUser ? "/orders" : "?auth=login"}
+          >
+            <FontAwesomeIcon icon={faHandshake} className="fs-5" />
+            <span>{t("الصفقات")}</span>
           </Link>
           <Link
             className={`px-3 my-2 py-1 text-decoration-none fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}

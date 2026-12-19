@@ -4,21 +4,39 @@ import { createSlice } from "@reduxjs/toolkit";
 // survives a refresh, and it works before signing in.
 const STORAGE_KEY = "chatbroker-cart";
 
-const load = () => {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    const list = JSON.parse(raw || "[]");
-    return Array.isArray(list) ? list.filter(Boolean) : [];
-  } catch (err) {
-    return [];
-  }
-};
-
 const persist = (items) => {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   } catch (err) {
     // Private mode or a full quota: the cart still works for this session.
+  }
+};
+
+const normalizeItems = (items) => {
+  if (!Array.isArray(items)) return [];
+
+  const seen = new Set();
+  return items.reduce((normalized, item) => {
+    if (!item || typeof item !== "object") return normalized;
+    const id = String(item.id ?? item.productId ?? "");
+    if (!id || seen.has(id)) return normalized;
+    seen.add(id);
+    normalized.push({ ...item, id, quantity: 1 });
+    return normalized;
+  }, []);
+};
+
+const load = () => {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const list = JSON.parse(raw || "[]");
+    const normalized = normalizeItems(list);
+    if (Array.isArray(list) && JSON.stringify(list) !== JSON.stringify(normalized)) {
+      persist(normalized);
+    }
+    return normalized;
+  } catch (err) {
+    return [];
   }
 };
 
@@ -33,9 +51,7 @@ const cartSlice = createSlice({
       const id = idOf(product || {});
       if (!id) return;
       const found = state.items.find((item) => String(item.id) === id);
-      if (found) {
-        found.quantity += 1;
-      } else {
+      if (!found) {
         state.items.push({
           id,
           title: product.title || product.name || "",
@@ -54,14 +70,6 @@ const cartSlice = createSlice({
       state.items = state.items.filter((item) => String(item.id) !== id);
       persist(state.items);
     },
-    setQuantity: (state, action) => {
-      const { id, quantity } = action.payload || {};
-      const found = state.items.find((item) => String(item.id) === String(id));
-      if (!found) return;
-      const next = Math.max(1, Math.min(99, Number(quantity) || 1));
-      found.quantity = next;
-      persist(state.items);
-    },
     clearCart: (state) => {
       state.items = [];
       persist(state.items);
@@ -69,11 +77,9 @@ const cartSlice = createSlice({
   },
 });
 
-export const { addToCart, removeFromCart, setQuantity, clearCart } =
-  cartSlice.actions;
+export const { addToCart, removeFromCart, clearCart } = cartSlice.actions;
 
 export const selectCartItems = (state) => state.cart.items;
-export const selectCartCount = (state) =>
-  state.cart.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+export const selectCartCount = (state) => state.cart.items.length;
 
 export default cartSlice.reducer;

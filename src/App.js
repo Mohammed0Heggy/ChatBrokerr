@@ -26,6 +26,7 @@ import MessageAlerts from "./components/MessageAlerts";
 import Search from "./pages/Search";
 import NotFound from "./pages/NotFound";
 import Legal from "./pages/Legal";
+import Orders from "./pages/Orders";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { useI18n } from "./i18n";
 
@@ -207,6 +208,7 @@ function App() {
             <Route path="/chat" element={<Chat />} />
             <Route path="/favorites" element={<Favorites />} />
             <Route path="/cart" element={<Cart />} />
+            <Route path="/orders" element={<Orders />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/product/:id" element={<AdminProduct />} />
             <Route path="/new-product" element={<NewProduct />} />
