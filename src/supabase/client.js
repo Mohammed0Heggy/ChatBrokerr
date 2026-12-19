@@ -162,6 +162,12 @@ const refreshSession = async () => {
   }
 };
 
+// The token a request would use right now, or null when nobody is signed in:
+// no session at all, or one that expired and could not be refreshed. The app
+// checks this on load, so a page never shows a signed-in header while every
+// request answers "سجّل الدخول الأول".
+export const sessionToken = () => accessToken();
+
 // A fresh access token, or null when nobody is signed in.
 const accessToken = async () => {
   if (!session) return null;
@@ -1325,6 +1331,98 @@ const setBlocked = async (profileId, blocked) => {
   };
 };
 
+// ------------------------------------------------- admin: the people ------
+
+// Search by name or by email. The email column is not readable through the API
+// any more (supabase/privacy-limits-and-llm.sql), so the search runs inside
+// admin_search_users(), which answers only an admin.
+const adminSearchUsers = async (searchTerm) => {
+  await requireAdmin();
+  const { data } = await rest("rpc/admin_search_users", {
+    method: "POST",
+    body: { p_query: String(searchTerm || ""), p_limit: 20 },
+  });
+  const rows = Array.isArray(data) ? data : [];
+  return {
+    data: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      email: row.email || null,
+      image: profileImage(row),
+      isAdmin: Boolean(row.is_admin),
+      isBlocked: Boolean(row.is_blocked),
+      isVerified: Boolean(row.is_verified) || Boolean(row.phone_verified),
+      joinedAt: row.created_at,
+      listings: Number(row.listings_count) || 0,
+      reports: Number(row.reports_count) || 0,
+    })),
+  };
+};
+
+// One person: their row, their listings and the reports filed on those
+// listings, in a single call.
+const adminUserDetail = async (profileId) => {
+  await requireAdmin();
+  const id = Number(profileId);
+  if (!id) throw new BackendError("مفيش مستخدم في الطلب", 400);
+  const { data } = await rest("rpc/admin_user_detail", {
+    method: "POST",
+    body: { p_id: id },
+  });
+  const user = (data && data.user) || null;
+  if (!user) return { data: null };
+  return {
+    data: {
+      id: user.id,
+      name: user.name,
+      email: user.email || null,
+      image: profileImage(user),
+      isAdmin: Boolean(user.is_admin),
+      isBlocked: Boolean(user.is_blocked),
+      isVerified: Boolean(user.is_verified) || Boolean(user.phone_verified),
+      joinedAt: user.created_at,
+      listings: Number(user.listings_count) || 0,
+      reports: Number(user.reports_count) || 0,
+      items: (data.listings || []).map((row) => ({
+        id: row.id,
+        title: row.title,
+        price: row.price,
+        image: imageFor(row),
+        city: row.city,
+        available: row.available !== false,
+        at: row.created_at,
+        reports: Number(row.reports) || 0,
+      })),
+      reportList: (data.reports || []).map((row) => ({
+        id: row.id,
+        reason: row.reason,
+        details: row.details || "",
+        status: row.status,
+        at: row.created_at,
+        productId: row.product_id,
+        productTitle: row.product_title || null,
+        reporter: row.reporter_name || null,
+      })),
+    },
+  };
+};
+
+// The admin's half of the new-account cap: verify somebody, or take it back.
+const setVerified = async (profileId, verified) => {
+  await requireAdmin();
+  const id = Number(profileId);
+  if (!id) throw new BackendError("مفيش مستخدم في الطلب", 400);
+  await rest(`profiles?id=eq.${id}`, {
+    method: "PATCH",
+    body: { is_verified: Boolean(verified) },
+    prefer: "return=minimal",
+  });
+  return {
+    success: true,
+    message: verified ? "الحساب اتوثّق" : "التوثيق اتشال",
+  };
+};
+
 // ------------------------------------------------- admin: one product ------
 
 const adminProductStats = async (productId) => {
@@ -1485,6 +1583,17 @@ const answer = async (endpoint, init = {}) => {
   const adminChatMatch = path.match(/^admin\/chats\/(\d+)\/messages$/);
   if (adminChatMatch && method === "GET") {
     return adminChatMessages(adminChatMatch[1]);
+  }
+  if (path === "admin/users" && method === "GET") {
+    return adminSearchUsers(query.get("search") || query.get("q") || "");
+  }
+  const adminUserMatch = path.match(/^admin\/users\/(\d+)$/);
+  if (adminUserMatch && method === "GET") {
+    return adminUserDetail(adminUserMatch[1]);
+  }
+  const verifyMatch = path.match(/^admin\/users\/(\d+)\/(verify|unverify)$/);
+  if (verifyMatch && method === "POST") {
+    return setVerified(verifyMatch[1], verifyMatch[2] === "verify");
   }
   const blockMatch = path.match(/^admin\/users\/(\d+)\/(block|unblock)$/);
   if (blockMatch && method === "POST") {

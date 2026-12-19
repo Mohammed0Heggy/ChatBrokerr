@@ -1,0 +1,285 @@
+/* Legal pages (terms, privacy, disputes): the site palette, RTL-safe. */
+.page {
+  background-color: var(--category-background);
+  padding-bottom: 64px;
+}
+.hero {
+  background: linear-gradient(135deg, var(--main-color) 0%, #0d4a6e 100%);
+  color: #fff;
+  padding: 52px 0 38px;
+  border-bottom: 4px solid var(--secondary-color);
+}
+.title {
+  font-weight: 800;
+  font-size: clamp(1.7rem, 4vw, 2.35rem);
+  margin-bottom: 14px;
+}
+.lead {
+  max-width: 760px;
+  line-height: 1.95;
+  font-size: 1rem;
+  opacity: 0.92;
+  margin-bottom: 16px;
+}
+.updated {
+  display: inline-block;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: var(--pink-color);
+  background: rgba(203, 149, 91, 0.2);
+  border: 1px solid rgba(203, 149, 91, 0.5);
+}
+.body {
+  display: grid;
+  /* minmax(0, 1fr) keeps the phone's scrolling chip row from widening the
+     column and pushing the whole page sideways. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  padding-top: 32px;
+}
+.toc {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #ece7e0;
+  border-radius: 16px;
+  padding: 18px;
+}
+.tocTitle {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--main-color);
+  margin-bottom: 10px;
+}
+.tocList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tocLink {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 7px 8px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #4a4a4a;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  transition: 0.15s;
+}
+.tocLink:hover {
+  background: var(--pink-color);
+  color: var(--main-color);
+}
+.tocNum {
+  color: var(--secondary-color);
+  font-weight: 800;
+  min-width: 16px;
+}
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.section {
+  background: #fff;
+  border: 1px solid #ece7e0;
+  border-radius: 16px;
+  padding: 24px;
+  scroll-margin-top: 90px;
+}
+.heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--main-color);
+  margin-bottom: 14px;
+}
+.num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--main-color);
+  color: #fff;
+  font-size: 0.82rem;
+}
+.paragraph {
+  color: #3d3d3d;
+  line-height: 1.95;
+  font-size: 0.95rem;
+  margin-bottom: 12px;
+}
+.list {
+  margin: 0 0 12px;
+  padding-inline-start: 22px;
+  color: #3d3d3d;
+  line-height: 1.95;
+  font-size: 0.95rem;
+}
+.list li {
+  margin-bottom: 6px;
+}
+.list li::marker {
+  color: var(--secondary-color);
+  font-weight: 700;
+}
+.note {
+  margin: 6px 0 12px;
+  padding: 14px 16px;
+  border-inline-start: 4px solid var(--secondary-color);
+  border-radius: 10px;
+  background: #fdf7f0;
+  color: #5b4a36;
+  line-height: 1.9;
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+.owner {
+  background: linear-gradient(135deg, var(--main-color) 0%, #0d4a6e 100%);
+  border-radius: 16px;
+  padding: 26px;
+  color: #fff;
+  scroll-margin-top: 90px;
+}
+.ownerHeading {
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.ownerText {
+  line-height: 1.9;
+  font-size: 0.93rem;
+  opacity: 0.92;
+  margin-bottom: 4px;
+}
+.ownerList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 0;
+}
+.ownerItem {
+  flex: 1 1 190px;
+  min-width: 170px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(203, 149, 91, 0.45);
+}
+.ownerLabel {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pink-color);
+  margin-bottom: 4px;
+}
+.ownerValue {
+  font-weight: 700;
+  font-size: 0.95rem;
+  word-break: break-word;
+}
+.placeholder {
+  color: var(--pink-color);
+}
+.other {
+  background: #fff;
+  border: 1px solid #ece7e0;
+  border-radius: 16px;
+  padding: 20px 24px;
+}
+.otherTitle {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--main-color);
+  margin-bottom: 12px;
+}
+.otherLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.otherLink {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--secondary-color);
+  color: var(--main-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.15s;
+}
+.otherLink:hover {
+  background: var(--secondary-color);
+  color: #fff;
+}
+@media (min-width: 992px) {
+  .body {
+    grid-template-columns: 275px minmax(0, 1fr);
+    align-items: start;
+  }
+  .toc {
+    position: sticky;
+    top: 24px;
+  }
+}
+@media (max-width: 575px) {
+  .hero {
+    padding: 36px 0 28px;
+  }
+  .section,
+  .other {
+    padding: 18px;
+  }
+  .owner {
+    padding: 20px;
+  }
+}
+/* On a phone the contents list becomes one scrolling row of chips, so the
+   document itself starts near the top of the screen. */
+@media (max-width: 991px) {
+  .toc {
+    padding: 12px 14px;
+  }
+  .tocTitle {
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+  }
+  .tocList {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .tocList::-webkit-scrollbar {
+    display: none;
+  }
+  .tocList > li {
+    flex: 0 0 auto;
+  }
+  .tocLink {
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #f6f2ec;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+  .tocNum {
+    min-width: 0;
+  }
+}

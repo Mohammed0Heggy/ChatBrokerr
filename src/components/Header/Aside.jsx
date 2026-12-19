@@ -44,6 +44,7 @@ const Aside = ({ onClick, closing }) => {
     )
   );
   const handleLogout = async () => {
+    setConfirmLogout(false);
     await fetch(`${backend}/users/logout`, { method: "POST" }).catch(() => {});
     dispatch(logout());
     navigate("/");

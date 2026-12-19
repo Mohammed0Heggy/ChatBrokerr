@@ -65,19 +65,34 @@ const Footer = () => {
           <div>
             <h5 className="pb-3">{t("الخصوصية")}</h5>
             <div className="d-flex flex-column mt-3 gap-2">
-              <Link className="text-decoration-none text-white">
+              <Link
+                to="/disputes#warranty"
+                className="text-decoration-none text-white"
+              >
                 {t("سياسة الضمان")}
               </Link>
-              <Link className="text-decoration-none text-white">
+              <Link
+                to="/disputes"
+                className="text-decoration-none text-white"
+              >
                 {t("شروط الاسترجاع")}
               </Link>
-              <Link className="text-decoration-none text-white">
+              <Link
+                to="/terms"
+                className="text-decoration-none text-white"
+              >
                 {t("شروط الاستخدام")}
               </Link>
-              <Link className="text-decoration-none text-white">
+              <Link
+                to="/terms#deals"
+                className="text-decoration-none text-white"
+              >
                 {t("شروط الإيجار")}
               </Link>
-              <Link className="text-decoration-none text-white">
+              <Link
+                to="/privacy"
+                className="text-decoration-none text-white"
+              >
                 {t("شروط الخصوصية")}
               </Link>
             </div>

@@ -19,8 +19,8 @@ import Auth from "./components/Auth/Auth";
 import NewProduct from "./pages/NewProduct";
 import { useDispatch, useSelector } from "react-redux";
 import Profile from "./pages/Profile";
-import { getCookie } from "./utils/general";
-import { authenticateUser } from "./store/auth-slice";
+import { logout } from "./store/auth-slice";
+import { sessionToken } from "./supabase/client";
 import Chat from "./pages/Chat";
 import Search from "./pages/Search";
 import NotFound from "./pages/NotFound";
@@ -81,10 +81,21 @@ function App() {
     setTimeout(() => setCopied(""), 1500);
   };
 
+  // The Supabase session is what authenticates every request; the store only
+  // remembers who was signed in. A leftover "userData" cookie from the old
+  // backend used to put a user back in the store on every load with no session
+  // behind it, so the header said "Mohammad" while /chat answered "سجّل الدخول
+  // الأول" and the profile page failed. Now the store follows the session.
   useEffect(() => {
-    const user = getCookie("userData");
-    if (user) dispatch(authenticateUser(JSON.parse(user)));
-  }, [dispatch]);
+    if (!authedUser) return undefined;
+    let alive = true;
+    sessionToken().then((token) => {
+      if (alive && !token) dispatch(logout());
+    });
+    return () => {
+      alive = false;
+    };
+  }, [authedUser, dispatch]);
 
   useEffect(() => {
     const changeSize = () => setScreenSize(window.innerWidth);

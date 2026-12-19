@@ -34,6 +34,7 @@ const Header = () => {
   const [confirmLogout, setConfirmLogout] = useState(false);
 
   const handleLogout = async () => {
+    setConfirmLogout(false);
     await fetch(`${backend}/users/logout`, { method: "POST" }).catch(() => {});
     dispatch(logout());
     navigate("/");
