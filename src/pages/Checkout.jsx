@@ -168,9 +168,18 @@ const Checkout = () => {
             t("حصل خطأ، جرّب تاني")
         );
       }
-      if (!data.url) throw new Error(t("بوابة الدفع مارجعتش رابط دفع"));
+      // The route hands back the server answer as { data, payload, checkout };
+      // a bare answer is possible too, so take the first that carries a link.
+      const result = data.checkout || data.data || data;
+      if (!result.url) {
+        console.error("Chat Broker: paymob-checkout answered without a link", data);
+        throw new Error(
+          [data.message, data.detail].filter(Boolean).join("\n") ||
+            t("بوابة الدفع مارجعتش رابط دفع")
+        );
+      }
       // Off to Paymob's own page. The card details never touch this site.
-      window.location.href = data.url;
+      window.location.href = result.url;
     } catch (err) {
       setError(err.message || t("حصل خطأ، جرّب تاني"));
       setStage("review");
