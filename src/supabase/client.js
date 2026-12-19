@@ -80,6 +80,8 @@ const PRODUCT_COLUMNS = [
   "size_m2",
   "deal",
   "discount",
+  "listing_state",
+  "rent_until",
 ].join(",");
 
 const DETAIL_COLUMNS = `${PRODUCT_COLUMNS},category:categories(id,title),product_images(id,image,image_key,position),reviews(author_name,rate,title,description),seller:profiles(id,name,image,image_key)`;
@@ -236,6 +238,9 @@ const rest = async (path, { method = "GET", body, prefer } = {}) => {
       } else if (parsed && parsed.code === "PGRST205") {
         hint =
           "فيه جدول مش موجود في الداتابيز. شغّل ملفات supabase: chat.sql للشات، و migration-auth-and-writes.sql للمفضلة.";
+      } else if (parsed && parsed.code === "42703") {
+        hint =
+          "فيه عمود مش موجود في قاعدة البيانات. شغّل ملف supabase/listing-state-20261219.sql في الـSQL Editor الأول.";
       } else if (parsed && parsed.code === "23514") {
         hint =
           "القيمة دي مش مسموحة في قاعدة البيانات. شغّل ملف supabase/deal-multi.sql في الـSQL Editor.";
@@ -394,6 +399,48 @@ const dealList = (value) => {
   return ["buy", "rent", "swap"].filter((deal) => parts.includes(deal));
 };
 
+// ------------------------------------------------------- listing states ----
+// What happened to a listing, once the owner says so:
+//   active  offered, as it always was
+//   sold    gone from the site, kept in منتجاتي
+//   swapped same, for a swap
+//   rented  still on the site, marked «متأجر الآن» until rent_until
+// listing_state is the column of record. products.available is kept in step
+// with it by a trigger (supabase/listing-state-20261219.sql), so the older
+// parts of the app that read `available` stay right.
+const LISTING_STATES = ["active", "sold", "swapped", "rented"];
+
+const today = () => {
+  const now = new Date();
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
+
+// A rental ends by itself: once rent_until is behind us the listing counts as
+// offered again, with nothing having to run in the database.
+const listingStateOf = (row) => {
+  const state = String((row && row.listing_state) || "active").toLowerCase();
+  if (!LISTING_STATES.includes(state)) return "active";
+  if (
+    state === "rented" &&
+    row.rent_until &&
+    String(row.rent_until).slice(0, 10) < today()
+  ) {
+    return "active";
+  }
+  return state;
+};
+
+const isGone = (row) => {
+  const state = listingStateOf(row);
+  return state === "sold" || state === "swapped";
+};
+
+// The PostgREST filter every public list carries, so a sold or swapped listing
+// stops appearing on the home page, in search, in a category, in offers and in
+// favourites. A rented one stays, because the item still exists.
+const NOT_GONE = "listing_state=not.in.(sold,swapped)";
+
 const toListItem = (row) => ({
   productId: row.id,
   id: row.id,
@@ -411,7 +458,10 @@ const toListItem = (row) => ({
   enum_durations: row.enum_durations || "",
   total_rate: row.rate,
   rate: row.rate,
-  available: row.available !== false,
+  available: !isGone(row),
+  state: listingStateOf(row),
+  listingState: listingStateOf(row),
+  rentUntil: row.rent_until || null,
   user_id: row.user_id,
   rooms: row.rooms,
   size_m2: row.size_m2,
@@ -753,6 +803,97 @@ const createProduct = async (body) => {
   };
 };
 
+// Editing a listing: the same fields the create form posts, written over the
+// row the person already owns. New photos replace the old gallery; picking no
+// photos leaves the pictures exactly as they were.
+const updateProduct = async (id, body) => {
+  const profile = await currentProfile({ create: true });
+  const files = []
+    .concat(body["images[]"] || body.images || [])
+    .filter((file) => file && typeof file !== "string");
+
+  // The same cap the form checks and the database enforces.
+  if (files.length > MAX_IMAGES) {
+    throw new BackendError(`أقصى عدد صور للإعلان ${MAX_IMAGES} صور.`, 400);
+  }
+
+  const patch = {};
+  if (body.title !== undefined) patch.title = String(body.title || "").trim();
+  if (body.desc !== undefined || body.description !== undefined)
+    patch.description = body.desc || body.description || null;
+  if (body.conditions !== undefined)
+    patch.conditions = body.conditions || null;
+  if (body.category_id) patch.category_id = Number(body.category_id);
+  if (body.amount !== undefined || body.price !== undefined) {
+    const price = Number(body.amount || body.price || 0);
+    patch.price = Number.isFinite(price) ? price : 0;
+  }
+  if (body.duration !== undefined) patch.duration = Number(body.duration) || 0;
+  if (body.enum_durations !== undefined)
+    patch.enum_durations = body.enum_durations || "";
+  if (body.deal !== undefined)
+    patch.deal = dealList(body.deal).join(",") || null;
+  if (body.discount !== undefined)
+    patch.discount = body.discount === "" ? null : Number(body.discount);
+  if (body.city) patch.city = String(body.city);
+
+  // The user_id filter is the same rule the RLS policy enforces, so an answer
+  // with no row means this listing is not the caller's.
+  const updated = await rest(
+    `products?id=eq.${encodeURIComponent(
+      id
+    )}&user_id=eq.${encodeURIComponent(profile.id)}`,
+    { method: "PATCH", body: patch, prefer: "return=representation" }
+  );
+  const row = (updated.data || [])[0];
+  if (!row) throw new BackendError("الإعلان ده مش بتاعك أو اتحذف", 403);
+
+  if (files.length) {
+    const owner = await authUserId();
+    const rows = [];
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
+      const url = await upload(
+        PRODUCTS_BUCKET,
+        file,
+        `${owner}/${row.id}-${index}-${Date.now()}.${extensionOf(file)}`,
+        MAX_IMAGE_BYTES
+      );
+      rows.push({ product_id: row.id, image: url, position: index });
+    }
+    // The old pictures go first: the database refuses a seventh one.
+    await rest(`product_images?product_id=eq.${encodeURIComponent(row.id)}`, {
+      method: "DELETE",
+      prefer: "return=minimal",
+    });
+    await rest("product_images", {
+      method: "POST",
+      body: rows,
+      prefer: "return=minimal",
+    });
+    await rest(`products?id=eq.${encodeURIComponent(row.id)}`, {
+      method: "PATCH",
+      body: { image: rows[0].image },
+      prefer: "return=minimal",
+    });
+    row.image = rows[0].image;
+  }
+
+  const saved = toListItem(row);
+  return {
+    data: saved,
+    payload: saved,
+    product: saved,
+    saved: {
+      id: row.id,
+      category_id: row.category_id,
+      city: row.city,
+      deal: row.deal,
+    },
+    message: "تم حفظ التعديل",
+  };
+};
+
 const deleteProduct = async (id) => {
   const profile = await currentProfile({ create: true });
   const deleted = await rest(
@@ -767,6 +908,65 @@ const deleteProduct = async (id) => {
     throw new BackendError("المنتج ده مش بتاعك أو اتحذف بالفعل", 403);
   }
   return { success: true, message: "تم حذف المنتج" };
+};
+
+// Marking what happened to a listing: sold, swapped, or rented until a date.
+// Only the owner can do it, twice over: the user_id filter here, and the
+// "own products update" policy in the database.
+const setListingState = async (id, body) => {
+  const profile = await currentProfile({ create: true });
+  const state = String(body.state || body.listing_state || "").toLowerCase();
+  if (!LISTING_STATES.includes(state)) {
+    throw new BackendError("حالة الإعلان غير معروفة", 400);
+  }
+
+  const patch = {
+    listing_state: state,
+    // A rental keeps the listing offered; the other two take it off the site.
+    available: state === "active" || state === "rented",
+    rent_until: null,
+  };
+
+  if (state === "rented") {
+    const days = Math.min(
+      365,
+      Math.max(1, Math.round(Number(body.days || body.duration || 0) || 0))
+    );
+    if (!Number.isFinite(days) || days < 1) {
+      throw new BackendError("اكتب عدد أيام الإيجار", 400);
+    }
+    const end = new Date();
+    end.setDate(end.getDate() + days);
+    const pad = (value) => String(value).padStart(2, "0");
+    patch.rent_until = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(
+      end.getDate()
+    )}`;
+  }
+
+  const updated = await rest(
+    `products?id=eq.${encodeURIComponent(
+      id
+    )}&user_id=eq.${encodeURIComponent(profile.id)}`,
+    { method: "PATCH", body: patch, prefer: "return=representation" }
+  );
+  const row = (updated.data || [])[0];
+  // RLS quietly updates nothing when the row is not yours.
+  if (!row) throw new BackendError("الإعلان ده مش بتاعك أو اتحذف", 403);
+
+  const saved = toListItem(row);
+  return {
+    data: saved,
+    payload: saved,
+    product: saved,
+    message:
+      state === "sold"
+        ? "تم تسجيل إن الإعلان اتباع"
+        : state === "swapped"
+        ? "تم تسجيل إن الإعلان اتبدّل"
+        : state === "rented"
+        ? "تم تسجيل الإيجار"
+        : "الإعلان رجع متاح",
+  };
 };
 
 // ------------------------------------------------------------ favourites ----
@@ -785,6 +985,9 @@ const listFavorites = async () => {
   const items = (data || [])
     .map((row) => row.product)
     .filter(Boolean)
+    // A favourite whose listing has been sold or swapped is not offered any
+    // more, so it leaves the favourites list with the rest of the site.
+    .filter((row) => !isGone(row))
     .map(toListItem);
   return { data: items, payload: items };
 };
@@ -1522,9 +1725,16 @@ const answer = async (endpoint, init = {}) => {
       row.phone_number = ownRow.phone_number;
     }
     const mine = await rest(
-      `products?user_id=eq.${encodeURIComponent(row.id)}&select=${PRODUCT_COLUMNS}&order=id`
+      `products?user_id=eq.${encodeURIComponent(
+        row.id
+      )}&select=${PRODUCT_COLUMNS}&order=id`
     );
-    const items = (mine.data || []).map(toListItem);
+    // His own page keeps every listing with its state; a visitor only sees the
+    // ones that are still offered.
+    const owner = ownRow && String(ownRow.id) === String(row.id);
+    const items = (mine.data || [])
+      .filter((item) => owner || !isGone(item))
+      .map(toListItem);
     const profile = {
       id: row.id,
       name: row.name,
@@ -1633,15 +1843,29 @@ const answer = async (endpoint, init = {}) => {
     return createProduct(parseBody(init.body));
   }
 
+  // ---- editing a product ----
+  const productUpdate = path.match(/^products\/(\d+)\/(update|edit)$/);
+  if (productUpdate && method !== "GET") {
+    return updateProduct(productUpdate[1], parseBody(init.body));
+  }
+
   const reviewMatch = path.match(/^products\/(\d+)\/reviews$/);
   if (reviewMatch && method === "POST") {
     return saveReview(reviewMatch[1], parseBody(init.body));
   }
 
   // ---- a single product ----
+  const stateMatch = path.match(/^products\/(\d+)\/state$/);
+  if (stateMatch && method === "POST") {
+    return setListingState(stateMatch[1], parseBody(init.body));
+  }
+
   const single = path.match(/^products\/(\d+)/);
   if (single) {
     if (method === "DELETE") return deleteProduct(single[1]);
+    if (method === "PATCH" || method === "PUT") {
+      return updateProduct(single[1], parseBody(init.body));
+    }
     const { data } = await rest(
       `products?id=eq.${encodeURIComponent(single[1])}&select=${DETAIL_COLUMNS}`
     );
@@ -1696,6 +1920,8 @@ const answer = async (endpoint, init = {}) => {
     if (query.get("discount") === "1" || query.get("offers") === "1") {
       filters.push("discount=gt.0");
     }
+    // Sold and swapped listings are not offered anywhere public.
+    filters.push(NOT_GONE);
 
     // The search suggestions ask for a handful, not a whole page.
     const wanted = Number(query.get("limit") || 0);

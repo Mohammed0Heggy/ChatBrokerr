@@ -1,4 +1,5 @@
-import React, { memo, useEffect, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import classes from "./NewProduct.module.css";
 import ProductPreview from "../components/Product/ProductPreview";
 import { useDispatch, useSelector } from "react-redux";
@@ -34,6 +35,23 @@ const NewProduct = () => {
   } = useSelector((state) => state.categories);
   const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);
+  const authedUser = useSelector((state) => state.auth.user);
+  const navigate = useNavigate();
+
+  // The same form does both jobs: /new-product creates a listing, and
+  // /product/:productId/edit (the تعديل button on منتجاتي) fills it with the
+  // listing as it stands and writes the change over it instead of adding a
+  // second one.
+  const { productId } = useParams();
+  const isEdit = Boolean(productId);
+  const [loadingProduct, setLoadingProduct] = useState(isEdit);
+  const [loadError, setLoadError] = useState("");
+  const [notOwner, setNotOwner] = useState(false);
+  const [currentImages, setCurrentImages] = useState([]);
+  // The prefill effect reads the translator through a ref so switching the
+  // language does not throw away what the person has typed.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const [category, setCategory] = useState(null);
   // A product can be offered more than one way at once: for sale and for rent,
@@ -70,8 +88,103 @@ const NewProduct = () => {
   }, [categories, catsLoading, error, dispatch]);
 
   useEffect(() => {
-    if (categories) setCategory(categories[0]);
+    if (!categories || !categories.length) return;
+    // A listing being edited keeps its own category; it is only re-resolved to
+    // the store's object so the select shows the right option.
+    setCategory((prev) => {
+      if (prev && prev.id) {
+        return (
+          categories.find((cat) => String(cat.id) === String(prev.id)) || prev
+        );
+      }
+      return categories[0];
+    });
   }, [categories]);
+
+  // Editing: read the listing and fill the form with it.
+  useEffect(() => {
+    if (!isEdit) return undefined;
+    let alive = true;
+    setLoadingProduct(true);
+    setLoadError("");
+    setNotOwner(false);
+    (async () => {
+      try {
+        const res = await fetch(`${backend}/products/${productId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        const product = data && (data.data || data);
+        if (!res.ok || !product || product.id == null) throw new Error();
+        if (!alive) return;
+        // Only the owner edits: anyone else is sent away before the form is
+        // ever filled in.
+        if (
+          authedUser &&
+          product.user_id != null &&
+          String(product.user_id) !== String(authedUser.id)
+        ) {
+          setNotOwner(true);
+          setLoadingProduct(false);
+          return;
+        }
+        setTitle({ value: product.title || "", valid: true });
+        setDescription({
+          value: product.description || product.desc || "",
+          valid: true,
+        });
+        setConstraints({ value: product.conditions || "", valid: true });
+        setPrice({
+          value: product.amount != null ? String(product.amount) : "",
+          valid: true,
+        });
+        setDiscount(
+          product.discount != null && product.discount !== ""
+            ? String(product.discount)
+            : ""
+        );
+        setGov(product.city || govs[0]);
+        // The listing's own ways of being offered; only a row that carries
+        // none falls back to the form's default.
+        const listedDeals = String(product.deal || "")
+          .split(",")
+          .map((item) => item.trim().toLowerCase())
+          .filter((item) => ["buy", "rent", "swap"].includes(item));
+        setDeals(
+          Array.isArray(product.deals) && product.deals.length
+            ? product.deals
+            : listedDeals.length
+            ? listedDeals
+            : ["rent"]
+        );
+        setDuration({
+          value: product.duration != null ? String(product.duration) : "1",
+          valid: true,
+        });
+        setTimeUnit(
+          units.includes(product.enum_durations)
+            ? product.enum_durations
+            : units[0]
+        );
+        if (product.category && product.category.id)
+          setCategory({
+            id: product.category.id,
+            title: product.category.title,
+          });
+        setCurrentImages(
+          (product.images || [])
+            .map((image) => image.image || image.src)
+            .filter(Boolean)
+        );
+      } catch (err) {
+        if (alive) setLoadError(tRef.current("مش قادر أحمّل الإعلان ده، جرّب تاني."));
+      }
+      if (alive) setLoadingProduct(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [isEdit, productId, token, authedUser]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -81,7 +194,8 @@ const NewProduct = () => {
       setFormError(t("اختار نوع المنتج الأول."));
       return;
     }
-    const areImagesInvalid = validateImages(images.value, t);
+    const areImagesInvalid =
+      isEdit && !images.value.length ? null : validateImages(images.value, t);
     setImages((prev) => ({ ...prev, invalid: areImagesInvalid }));
 
     if (!title.value.trim()) setTitle((prev) => ({ ...prev, valid: false }));
@@ -121,16 +235,28 @@ const NewProduct = () => {
       formData.append("discount", discount);
       try {
         setLoading(true);
-        const res = await fetch(`${backend}/products/store`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/json",
-          },
-          body: formData,
-        });
+        const res = await fetch(
+          isEdit
+            ? `${backend}/products/${productId}/update`
+            : `${backend}/products/store`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/json",
+            },
+            body: formData,
+          }
+        );
         if (!res.ok) throw new Error();
         const data = await res.json();
+        if (isEdit) {
+          // Back to منتجاتي, which reads the profile again, so the change is
+          // already there.
+          setLoading(false);
+          navigate("/profile/products");
+          return;
+        }
         setSaved({
           id: data?.saved?.id,
           category: category.title,
@@ -143,9 +269,58 @@ const NewProduct = () => {
       setLoading(false);
     }
   };
+  // The governorate list is fixed, but an older listing may carry a city that
+  // is not in it: it is kept as an option instead of being silently replaced.
+  const govOptions = govs.includes(gov) ? govs : [gov, ...govs];
+
+  if (isEdit && loadingProduct) {
+    return (
+      <main className="container my-5">
+        <Spinner
+          side={50}
+          stroke={4}
+          color="var(--secondary-color)"
+          className="mx-auto my-4"
+        />
+      </main>
+    );
+  }
+
+  if (isEdit && notOwner) {
+    return (
+      <main className="container my-5">
+        <p className="text-center fw-semibold text-danger">
+          {t("الإعلان ده مش بتاعك، مش هتقدر تعدّله.")}
+        </p>
+        <Link
+          to="/"
+          className="d-block text-center text-sec fw-semibold text-decoration-none"
+        >
+          {t("رجوع للرئيسية")}
+        </Link>
+      </main>
+    );
+  }
+
+  if (isEdit && loadError) {
+    return (
+      <main className="container my-5">
+        <p className="text-center fw-semibold text-danger">{loadError}</p>
+        <Link
+          to="/profile/products"
+          className="d-block text-center text-sec fw-semibold text-decoration-none"
+        >
+          {t("رجوع لمنتجاتي")}
+        </Link>
+      </main>
+    );
+  }
+
   return (
     <main>
-      <h4 className="text-main container mt-4">{t("إضافة منتج")}</h4>
+      <h4 className="text-main container mt-4">
+        {isEdit ? t("تعديل المنتج") : t("إضافة منتج")}
+      </h4>
       <div className="container d-flex gap-5 my-4 flex-wrap flex-lg-nowrap">
         <ProductPreview
           setImages={setImages}
@@ -153,6 +328,35 @@ const NewProduct = () => {
           invalid={images.invalid}
         />
         <form className="flex-grow-1" onSubmit={handleSubmit}>
+          {isEdit && !!currentImages.length && (
+            <div
+              className="my-4 p-2 rounded-2"
+              style={{ backgroundColor: "#FFF1E1" }}
+            >
+              <p className="fw-semibold mb-2" style={{ fontSize: "0.9rem" }}>
+                {t("الصور الحالية")}
+              </p>
+              <div className="d-flex gap-2 overflow-auto scrollbar-none">
+                {currentImages.map((src, i) => (
+                  <img
+                    key={i}
+                    src={src}
+                    alt=""
+                    className="rounded-2 border"
+                    style={{ width: 64, height: 64, objectFit: "cover" }}
+                  />
+                ))}
+              </div>
+              <p
+                className="text-sec fw-semibold mt-2 mb-0"
+                style={{ fontSize: "0.8rem" }}
+              >
+                {t(
+                  "لو ضفت صور جديدة من خانة الصور، هتستبدل دي كلها. سيبها فاضية لو مش عايز تغيّرها."
+                )}
+              </p>
+            </div>
+          )}
           {error ? (
             <p
               style={{ fontSize: "0.9rem" }}
@@ -359,7 +563,7 @@ const NewProduct = () => {
               onChange={(e) => setGov(e.target.value)}
               value={gov}
             >
-              {govs.map((g, i) => (
+              {govOptions.map((g, i) => (
                 <option key={i} value={g}>
                   {g}
                 </option>
@@ -447,9 +651,19 @@ const NewProduct = () => {
           {loading ? (
             <Spinner color="var(--secondary-color)" className="mx-auto" />
           ) : (
-            <button className="text-white bg-sec border-0 py-2 rounded-2 px-4 d-block mx-auto my-4">
-              {t("أضف الآن")}
-            </button>
+            <>
+              <button className="text-white bg-sec border-0 py-2 rounded-2 px-4 d-block mx-auto my-4">
+                {isEdit ? t("احفظ التعديل") : t("أضف الآن")}
+              </button>
+              {isEdit && (
+                <Link
+                  to="/profile/products"
+                  className="d-block text-center text-sec fw-semibold text-decoration-none mb-4"
+                >
+                  {t("إلغاء")}
+                </Link>
+              )}
+            </>
           )}
         </form>
       </div>

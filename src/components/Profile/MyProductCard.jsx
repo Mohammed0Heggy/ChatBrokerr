@@ -8,14 +8,19 @@ import {
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import { memo, useCallback, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Confirm from "../../UI/Confirm";
 import { backend } from "../../App";
 import { useSelector } from "react-redux";
 import { useI18n } from "../../i18n";
+import {
+  ListingStateActions,
+  ListingStateBadge,
+} from "../Product/ListingState";
 
 const ProductItem = ({ minWidth, product, setProfile }) => {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
   const [closing, setClosing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -65,6 +70,23 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
     setDeleting(false);
   }, [handleClosure, product, setProfile, token]);
 
+  // Marking a listing sold, swapped or rented returns the saved row, so the
+  // card shows its new state without reloading the whole profile.
+  const handleStateChanged = useCallback(
+    (saved) => {
+      setProfile((prev) => {
+        if (!prev || !Array.isArray(prev.products)) return prev;
+        return {
+          ...prev,
+          products: prev.products.map((item) =>
+            String(item.id) === String(saved.id) ? { ...item, ...saved } : item
+          ),
+        };
+      });
+    },
+    [setProfile]
+  );
+
   return (
     <>
       <Link
@@ -83,6 +105,7 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
           />
         </div>
         <div className={`${classes.body} ${styles.body} flex-grow-1 d-flex flex-column p-2`}>
+          <ListingStateBadge product={product} className="align-self-start mb-1" />
           <h5 className={styles.title}>{product.title}</h5>
           <p className="fw-semibold overflow-hidden text-ellipsis mt-2 mb-1">
             {product.desc}
@@ -105,10 +128,18 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
               })}
             </span>
           </div>
-          <div className={`d-flex gap-1 align-items-center my-2 ${styles.actions}`}>
+          <div className={`d-flex gap-1 align-items-center my-2 flex-wrap ${styles.actions}`}>
             <button
+              type="button"
               style={{ color: "var(--address-color)" }}
               className="border bg-transparent border-2 rounded-2 px-1"
+              onClick={(e) => {
+                // The whole card is a link to the product page, so the button
+                // has to stop that link before it can open the form instead.
+                e.stopPropagation();
+                e.preventDefault();
+                navigate(`/product/${product.id}/edit`);
+              }}
             >
               <FontAwesomeIcon
                 icon={faPen}
@@ -134,6 +165,11 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
               <span>{t("حذف")}</span>
             </button>
           </div>
+          <ListingStateActions
+            product={product}
+            onChanged={handleStateChanged}
+            compact
+          />
         </div>
       </Link>
       {confirm && (

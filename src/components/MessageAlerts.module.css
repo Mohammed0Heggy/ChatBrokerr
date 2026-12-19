@@ -1,0 +1,135 @@
+/* The toast sits in the bottom-left corner, above the chatbot launcher that
+   lives in the same corner, so the two never cover each other. */
+.toast {
+  position: fixed;
+  left: 1rem;
+  bottom: 5.75rem;
+  z-index: 1060;
+  width: min(21rem, calc(100vw - 2rem));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.6rem;
+  border-radius: 14px;
+  background-color: var(--main-color);
+  color: #fff;
+  border: 1px solid rgba(203, 149, 91, 0.6);
+  box-shadow: 0 14px 34px rgba(8, 50, 75, 0.35);
+  animation: toastIn 0.22s ease-out;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.main {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 0.15rem;
+}
+
+.main:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+  border: 1px solid var(--secondary-color);
+}
+
+.text {
+  min-width: 0;
+  text-align: right;
+}
+
+.title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--pink-color);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.offer {
+  margin-top: 0.35rem;
+  border: 1px solid var(--secondary-color);
+  background-color: transparent;
+  color: var(--secondary-color);
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 0 0 auto;
+}
+
+.icon {
+  border: 0;
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.85rem;
+  line-height: 1;
+  padding: 0.3rem;
+  border-radius: 6px;
+}
+
+.icon:hover {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.testOk,
+.testFail {
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.testOk {
+  color: #7ee2a8;
+}
+
+.testFail {
+  color: #ffb3b3;
+}

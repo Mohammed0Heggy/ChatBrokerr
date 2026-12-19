@@ -10,6 +10,7 @@ import { faHeart } from "@fortawesome/free-regular-svg-icons";
 import { faHeart as heart } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate } from "react-router-dom";
 import Badge, { dealsOf } from "./Badge";
+import { ListingStateBadge } from "../Product/ListingState";
 import AddToCartButton from "../Cart/AddToCartButton";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -110,6 +111,11 @@ const ProductItem = ({ minWidth, product }) => {
           className={`w-100 h-100 object-fit-cover ${classes.image}`}
           src={product.image}
           alt={product.title}
+        />
+        <ListingStateBadge
+          product={product}
+          compact
+          className="position-absolute bottom-0 start-0 m-2 z-1"
         />
       </div>
       <div className={`${classes.body} flex-grow-1 d-flex flex-column p-2`}>

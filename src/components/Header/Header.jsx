@@ -13,7 +13,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { memo, useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Categories from "./Categories";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchFavorites } from "../../store/favoritesSlice";
@@ -30,6 +30,7 @@ const Header = () => {
   const [, setParams] = useSearchParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const authedUser = useSelector((state) => state.auth.user);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
@@ -49,6 +50,7 @@ const Header = () => {
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [notificationsVanishing, setNotificationsVanishing] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
 
   // The favourites list lives in the store, so it has to be filled once after
   // a refresh — otherwise the header count reads 0 until the page is opened.
@@ -77,6 +79,33 @@ const Header = () => {
       stop();
     };
   }, [authedUser]);
+
+  useEffect(() => {
+    if (!authedUser) {
+      setUnreadMessages(0);
+      return () => {};
+    }
+    let alive = true;
+    const loadUnreadMessages = () => {
+      fetch(`${backend}/conversations`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!alive || !data || !Array.isArray(data.data)) return;
+          const count = data.data.reduce(
+            (sum, conversation) => sum + (Number(conversation.unread) || 0),
+            0
+          );
+          setUnreadMessages(count);
+        })
+        .catch(() => {});
+    };
+    loadUnreadMessages();
+    window.addEventListener("chatbroker:message-notification", loadUnreadMessages);
+    return () => {
+      alive = false;
+      window.removeEventListener("chatbroker:message-notification", loadUnreadMessages);
+    };
+  }, [authedUser, location.pathname]);
 
   const handleNotificationsClosure = () => {
     setNotificationsVanishing(true);
@@ -220,11 +249,13 @@ const Header = () => {
             {t("الدردشة")}
           </span>
           <div className="position-relative">
-            <span
-              className={`position-absolute top-0 end-0 rounded-circle text-white d-flex justify-content-center align-items-center ${classes.amount}`}
-            >
-              0
-            </span>
+            {unreadMessages > 0 && (
+              <span
+                className={`position-absolute top-0 end-0 rounded-circle text-white d-flex justify-content-center align-items-center ${classes.amount}`}
+              >
+                {unreadMessages}
+              </span>
+            )}
             <FontAwesomeIcon icon={faMessage} className="fs-5" />
           </div>
         </Link>

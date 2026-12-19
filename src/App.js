@@ -22,8 +22,10 @@ import Profile from "./pages/Profile";
 import { logout } from "./store/auth-slice";
 import { sessionToken } from "./supabase/client";
 import Chat from "./pages/Chat";
+import MessageAlerts from "./components/MessageAlerts";
 import Search from "./pages/Search";
 import NotFound from "./pages/NotFound";
+import Legal from "./pages/Legal";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { useI18n } from "./i18n";
 
@@ -208,6 +210,10 @@ function App() {
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/product/:id" element={<AdminProduct />} />
             <Route path="/new-product" element={<NewProduct />} />
+        <Route path="/terms" element={<Legal doc="terms" />} />
+        <Route path="/privacy" element={<Legal doc="privacy" />} />
+        <Route path="/disputes" element={<Legal doc="disputes" />} />
+            <Route path="/product/:productId/edit" element={<NewProduct />} />
           </>
         )}
         <Route path="/offers" element={<Offers />} />
@@ -218,6 +224,7 @@ function App() {
       </Routes>
       </ErrorBoundary>
       <Footer />
+      <MessageAlerts />
     </div>
   );
 }

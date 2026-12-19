@@ -711,6 +711,9 @@ PRODUCTS.forEach((p) => {
   p.rate = p.total_rate;
   p.location = p.city;
   p.available = true;
+  // What happened to the listing: active, sold, swapped, or rented until a day.
+  p.listing_state = "active";
+  p.rent_until = null;
 });
 
 // Booking conditions shown on the product page (rendered line by line).
@@ -781,6 +784,42 @@ const handle = (endpoint, options) => {
   const [path, queryString] = endpoint.split("?");
   const query = new URLSearchParams(queryString || "");
 
+  // The owner saying what happened to a listing: sold, swapped, or rented.
+  // The demo keeps it in memory, so the buttons show their result in demo mode.
+  const stateMatch = path.match(/^products\/(\d+)\/state$/);
+  if (stateMatch && options.method && options.method !== "GET") {
+    const body = parseBody(options.body);
+    const state = String(body.state || "active");
+    let until = null;
+    if (state === "rented") {
+      const end = new Date();
+      end.setDate(end.getDate() + Math.max(1, Number(body.days) || 7));
+      const pad = (value) => String(value).padStart(2, "0");
+      until = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(
+        end.getDate()
+      )}`;
+    }
+    const target = PRODUCTS.find(
+      (p) => String(p.productId) === String(stateMatch[1])
+    );
+    if (target) {
+      target.listing_state = state;
+      target.rent_until = until;
+      target.available = state === "active" || state === "rented";
+    }
+    const saved = target || {
+      id: Number(stateMatch[1]),
+      listing_state: state,
+      rent_until: until,
+    };
+    return jsonResponse({
+      data: saved,
+      payload: saved,
+      product: saved,
+      message: "تم",
+    });
+  }
+
   // A single product page: products/<id> returns one full product.
   const singleMatch = path.match(/^products\/(\d+)/);
   if (singleMatch) return singleProductResponse(singleMatch[1]);
@@ -819,6 +858,10 @@ const handle = (endpoint, options) => {
     if (query.get("user") || query.get("user_id") || query.get("owner"))
       list = list.filter((p) => MY_PRODUCT_IDS.includes(p.productId));
     if (search) list = list.filter((p) => (p.title + " " + p.desc).includes(search));
+    // Sold and swapped listings are not offered anywhere public.
+    list = list.filter(
+      (p) => p.listing_state !== "sold" && p.listing_state !== "swapped"
+    );
     const lastPage = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
     const start = (page - 1) * PAGE_SIZE;
     const pageItems = list.slice(start, start + PAGE_SIZE);

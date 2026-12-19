@@ -24,6 +24,12 @@ import {
   removeFromFavorites,
 } from "../../store/favoritesSlice";
 import { useI18n } from "../../i18n";
+import {
+  ListingStateActions,
+  ListingStateBadge,
+  isOwnerOf,
+  stateOf,
+} from "./ListingState";
 
 const getStar = (index, rate) =>
   rate < index + 1 && index < rate ? (
@@ -112,7 +118,13 @@ const ProductDetails = ({ className, details, error, loading }) => {
   const [reportDetails, setReportDetails] = useState("");
   const [reportError, setReportError] = useState("");
   const [reportSent, setReportSent] = useState(false);
+  // Marking the listing sold, swapped or rented answers with the saved row, so
+  // the page shows the new state straight away.
+  const [stateChange, setStateChange] = useState({});
   const productId = details?.productId ?? details?.id;
+  const listing = { ...(details || {}), ...stateChange };
+  const listingState = stateOf(listing);
+  const isOwner = isOwnerOf(details, authedUser);
   const isFavorite =
     Boolean(productId) &&
     favoritesList.some(
@@ -265,11 +277,32 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   <FontAwesomeIcon icon={faFlag} />
                   {t("بلّغ عن الإعلان")}
                 </button>
-                <button className="border-0 bg-sec text-white rounded-pill py-1 px-4">
-                  {details.available ? t("متاح") : t("غير متاح")}
-                </button>
+                {listingState === "active" && (
+                  <button className="border-0 bg-sec text-white rounded-pill py-1 px-4">
+                    {t("متاح")}
+                  </button>
+                )}
               </div>
             </div>
+            {listingState !== "active" && (
+              <div className="my-2">
+                <ListingStateBadge product={listing} />
+              </div>
+            )}
+            {isOwner && (
+              <div className="my-2 d-flex gap-2 flex-wrap align-items-center">
+                <span
+                  className="fw-semibold"
+                  style={{ fontSize: "0.8rem", color: "#424750" }}
+                >
+                  {t("الحالة")}:
+                </span>
+                <ListingStateActions
+                  product={listing}
+                  onChanged={(saved) => setStateChange(saved)}
+                />
+              </div>
+            )}
             {reportOpen && (
               <div
                 className="p-3 my-3 rounded-3"
