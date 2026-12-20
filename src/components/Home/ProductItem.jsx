@@ -19,6 +19,7 @@ import {
   removeFromFavorites,
 } from "../../store/favoritesSlice";
 import { useI18n } from "../../i18n";
+import VerifiedBadge from "../VerifiedBadge";
 
 const ProductItem = ({ minWidth, product }) => {
   const { t } = useI18n();
@@ -119,7 +120,10 @@ const ProductItem = ({ minWidth, product }) => {
         />
       </div>
       <div className={`${classes.body} flex-grow-1 d-flex flex-column p-2`}>
-        <h5>{product.title}</h5>
+        <div className="d-flex align-items-center gap-1 flex-wrap">
+          <h5 className="mb-0">{product.title}</h5>
+          {product.sellerVerified && <VerifiedBadge iconOnly />}
+        </div>
         <p className="fw-semibold overflow-hidden text-ellipsis mt-2 mb-1">
           {product.desc}
         </p>

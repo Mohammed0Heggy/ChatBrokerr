@@ -81,6 +81,9 @@ const NewProduct = () => {
 
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState("");
+  // The 3-listing cap answers with a code, so the form can offer the fix
+  // instead of only saying no (supabase/admin-verification-notifications-20261220.sql).
+  const [verifyNeeded, setVerifyNeeded] = useState(false);
   const [saved, setSaved] = useState(null);
 
   useEffect(() => {
@@ -248,7 +251,14 @@ const NewProduct = () => {
             body: formData,
           }
         );
-        if (!res.ok) throw new Error();
+        if (!res.ok) {
+          const problem = await res.json().catch(() => ({}));
+          const failure = new Error(
+            problem.message || t("المنتج ماتسجلش، جرّب تاني.")
+          );
+          failure.code = problem.code || null;
+          throw failure;
+        }
         const data = await res.json();
         if (isEdit) {
           // Back to منتجاتي, which reads the profile again, so the change is
@@ -264,7 +274,8 @@ const NewProduct = () => {
           deal: data?.saved?.deal || deals.join(","),
         });
       } catch (err) {
-        setFormError(t("المنتج ماتسجلش، جرّب تاني."));
+        setFormError(err.message || t("المنتج ماتسجلش، جرّب تاني."));
+        setVerifyNeeded(err.code === "verification_required");
       }
       setLoading(false);
     }
@@ -632,6 +643,23 @@ const NewProduct = () => {
               <FontAwesomeIcon icon={faCircleExclamation} />
               <span className="d-block">{formError}</span>
             </p>
+          )}
+          {verifyNeeded && (
+            <div
+              className="mt-3 p-3 rounded-3 text-center"
+              style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+            >
+              <p className="mb-2 fw-semibold" style={{ color: "var(--main-color)" }}>
+                {t("الحساب الموثّق بينشر من غير حد، وبياخد علامة «موثّق» جنب اسمه.")}
+              </p>
+              <Link
+                to="/profile/verification"
+                className="btn text-white fw-bold rounded-3 px-3 py-2"
+                style={{ backgroundColor: "var(--main-color)" }}
+              >
+                {t("اطلب توثيق حسابك")}
+              </Link>
+            </div>
           )}
           {saved && (
             <div

@@ -3,6 +3,9 @@ import {
   faUser,
   faRightFromBracket,
   faUserSlash,
+  faShieldHalved,
+  faCommentDots,
+  faHeadset,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -15,6 +18,9 @@ import {
 import PersonalData from "../components/Profile/PersonalData";
 import MyProducts from "../components/Profile/MyProducts";
 import DeleteAccount from "../components/Profile/DeleteAccount";
+import VerificationCard from "../components/Profile/VerificationCard";
+import MyMessages from "../components/Profile/MyMessages";
+import ContactAdmin from "../components/Admin/ContactAdmin";
 import { useEffect, useState } from "react";
 import { backend } from "../App";
 import { useDispatch, useSelector } from "react-redux";
@@ -37,6 +43,16 @@ const links = [
     label: "منتجاتي",
     icon: <FontAwesomeIcon icon={faBox} />,
   },
+  {
+    to: "verification",
+    label: "التوثيق",
+    icon: <FontAwesomeIcon icon={faShieldHalved} />,
+  },
+  {
+    to: "messages",
+    label: "رسائلي",
+    icon: <FontAwesomeIcon icon={faCommentDots} />,
+  },
 ];
 
 const Profile = () => {
@@ -56,8 +72,9 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [deleting, setDeleting] = useState(false);
-
-  console.log(profile);
+  // One contact form for the whole page: the verification card and the
+  // messages tab both open it with the kind they mean.
+  const [contact, setContact] = useState(null);
 
   useEffect(() => {
     const getProfile = async () => {
@@ -74,7 +91,6 @@ const Profile = () => {
         );
         if (!res.ok) throw new Error("خطأ في تحميل ");
         const data = await res.json();
-        console.log(data);
         setProfile(data);
       } catch (err) {
         setError(err);
@@ -84,6 +100,9 @@ const Profile = () => {
 
     getProfile();
   }, [user, token]);
+
+  const openContact = (kind) => setContact(kind || "complaint");
+
   return (
     <main className="container my-3">
       <div className="d-flex align-items-center my-3 flex-wrap gap-2">
@@ -93,6 +112,15 @@ const Profile = () => {
             <span className="d-inline-block me-2">{t(link.label)}</span>
           </NavLink>
         ))}
+        <button
+          type="button"
+          onClick={() => openContact("complaint")}
+          className="py-2 px-3 border-0 rounded-2 fw-semibold d-flex align-items-center gap-2"
+          style={{ backgroundColor: "#FFF1E1", color: "var(--main-color)" }}
+        >
+          <FontAwesomeIcon icon={faHeadset} />
+          {t("تواصل مع الإدارة")}
+        </button>
         <button
           type="button"
           onClick={handleLogout}
@@ -126,6 +154,12 @@ const Profile = () => {
           }}
         />
       )}
+      <ContactAdmin
+        open={Boolean(contact)}
+        kind={contact || "complaint"}
+        token={token}
+        onClose={() => setContact(null)}
+      />
       <Routes>
         <Route path="" element={<Navigate replace to="data" />} />
         <Route
@@ -148,6 +182,14 @@ const Profile = () => {
               setProfile={setProfile}
             />
           }
+        />
+        <Route
+          path="verification"
+          element={<VerificationCard token={token} onOpenContact={openContact} />}
+        />
+        <Route
+          path="messages"
+          element={<MyMessages token={token} onOpenContact={openContact} />}
         />
       </Routes>
     </main>

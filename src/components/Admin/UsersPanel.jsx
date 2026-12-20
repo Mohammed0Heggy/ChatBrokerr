@@ -1,0 +1,228 @@
+// The people page: search by name or email, open one person, and use the
+// powers the database already gives the admin — verify, un-verify, block.
+//
+// The search runs inside admin_search_users() because the email column is not
+// readable through the API for anyone else (supabase/privacy-limits-and-llm.sql).
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faMagnifyingGlass,
+  faUserShield,
+  faBan,
+  faCircleCheck,
+  faCircleXmark,
+} from "@fortawesome/free-solid-svg-icons";
+import { backend } from "../../App";
+import { useI18n } from "../../i18n";
+import { C, btn, chip, empty, field, sub, when } from "./adminStyles";
+
+const UsersPanel = ({ token, onChanged }) => {
+  const { t } = useI18n();
+  const [term, setTerm] = useState("");
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(null);
+  const [detail, setDetail] = useState(null);
+
+  const load = useCallback(
+    async (search) => {
+      setError("");
+      try {
+        const res = await fetch(
+          `${backend}/admin/users?search=${encodeURIComponent(search || "")}`,
+          { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || t("مش قادر أجيب المستخدمين"));
+        setRows(data.data || []);
+      } catch (err) {
+        setError(err.message || t("مش قادر أجيب المستخدمين"));
+        setRows([]);
+      }
+    },
+    [t, token]
+  );
+
+  useEffect(() => {
+    load("");
+  }, [load]);
+
+  const act = async (user, action) => {
+    setBusy(`${user.id}-${action}`);
+    setError("");
+    try {
+      const res = await fetch(`${backend}/admin/users/${user.id}/${action}`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || t("الحركة ماسجّلتش"));
+      await load(term);
+      if (detail && detail.id === user.id) {
+        const refreshed = await fetch(`${backend}/admin/users/${user.id}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }).then((r) => r.json());
+        setDetail(refreshed.data || null);
+      }
+      if (onChanged) onChanged();
+    } catch (err) {
+      setError(err.message || t("الحركة ماسجّلتش"));
+    }
+    setBusy(null);
+  };
+
+  const openUser = async (user) => {
+    if (detail && detail.id === user.id) {
+      setDetail(null);
+      return;
+    }
+    setError("");
+    try {
+      const res = await fetch(`${backend}/admin/users/${user.id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || t("مش قادر أفتح الحساب"));
+      setDetail(data.data || null);
+    } catch (err) {
+      setError(err.message || t("مش قادر أفتح الحساب"));
+    }
+  };
+
+  return (
+    <div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setRows(null);
+          load(term);
+        }}
+        style={{ display: "flex", gap: "0.45rem", marginBottom: "0.8rem", flexWrap: "wrap" }}
+      >
+        <div style={{ position: "relative", flex: 1, minWidth: 220 }}>
+          <FontAwesomeIcon
+            icon={faMagnifyingGlass}
+            style={{ position: "absolute", insetInlineStart: 12, top: 12, color: C.soft }}
+          />
+          <input
+            style={{ ...field, paddingInlineStart: 34 }}
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+            placeholder={t("دوّر بالاسم أو الإيميل")}
+          />
+        </div>
+        <button type="submit" style={btn("primary")}>
+          {t("دوّر")}
+        </button>
+      </form>
+
+      {error && <p style={{ ...sub, color: C.red, fontWeight: 700 }}>{error}</p>}
+
+      {rows === null ? (
+        <p style={empty}>{t("بنجيب المستخدمين…")}</p>
+      ) : rows.length === 0 ? (
+        <div style={empty}>
+          <FontAwesomeIcon icon={faUserShield} style={{ fontSize: "1.7rem", color: C.line }} />
+          <p style={{ marginTop: "0.5rem" }}>{t("مفيش حد بالاسم ده.")}</p>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+          {rows.map((user) => (
+            <article key={user.id} style={{ border: `1px solid ${C.line}`, borderRadius: 14, padding: "0.75rem 0.9rem" }}>
+              <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
+                <img src={user.image} alt="" style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover" }} />
+                <div style={{ flex: 1, minWidth: 150 }}>
+                  <button
+                    type="button"
+                    onClick={() => openUser(user)}
+                    style={{ border: 0, background: "transparent", padding: 0, color: C.navy, fontWeight: 800, textAlign: "start" }}
+                  >
+                    {user.name || t("مستخدم")}
+                  </button>
+                  <p style={{ ...sub, fontSize: "0.76rem" }}>{user.email}</p>
+                </div>
+                <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
+                  {user.isAdmin && <span style={chip("navy")}>{t("أدمن")}</span>}
+                  {user.isVerified ? <span style={chip("green")}>{t("موثّق")}</span> : <span style={chip("soft")}>{t("مش موثّق")}</span>}
+                  {user.isBlocked && <span style={chip("red")}>{t("محظور")}</span>}
+                  <span style={chip("soft")}>{t("{count} إعلان", { count: user.listings })}</span>
+                  {user.reports > 0 && <span style={chip("red")}>{t("{count} بلاغ", { count: user.reports })}</span>}
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.55rem", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  style={btn(user.isVerified ? "ghost" : "primary", busy === `${user.id}-${user.isVerified ? "unverify" : "verify"}`)}
+                  disabled={Boolean(busy)}
+                  onClick={() => act(user, user.isVerified ? "unverify" : "verify")}
+                >
+                  <FontAwesomeIcon icon={user.isVerified ? faCircleXmark : faCircleCheck} />
+                  {user.isVerified ? t("شيل التوثيق") : t("وثّق")}
+                </button>
+                <button
+                  type="button"
+                  style={btn(user.isBlocked ? "ghost" : "danger", busy === `${user.id}-${user.isBlocked ? "unblock" : "block"}`)}
+                  disabled={Boolean(busy)}
+                  onClick={() => act(user, user.isBlocked ? "unblock" : "block")}
+                >
+                  <FontAwesomeIcon icon={faBan} />
+                  {user.isBlocked ? t("شيل الحظر") : t("احظر")}
+                </button>
+                <button type="button" style={btn("ghost")} onClick={() => openUser(user)}>
+                  {detail && detail.id === user.id ? t("اقفل") : t("تفاصيل")}
+                </button>
+              </div>
+
+              {detail && detail.id === user.id && (
+                <div style={{ marginTop: "0.6rem", borderTop: `1px dashed ${C.line}`, paddingTop: "0.6rem" }}>
+                  <p style={{ ...sub, fontSize: "0.76rem" }}>
+                    {t("على الموقع من")}: {when(detail.joinedAt)} · {t("الإعلانات")}: {detail.listings} ·{" "}
+                    {t("البلاغات")}: {detail.reports}
+                  </p>
+                  {detail.items.length > 0 && (
+                    <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
+                      {detail.items.slice(0, 8).map((item) => (
+                        <Link
+                          key={item.id}
+                          to={`/admin/product/${item.id}`}
+                          style={{
+                            display: "flex",
+                            gap: "0.35rem",
+                            alignItems: "center",
+                            border: `1px solid ${C.line}`,
+                            borderRadius: 10,
+                            padding: "0.25rem 0.5rem",
+                            textDecoration: "none",
+                            color: C.ink,
+                            fontSize: "0.75rem",
+                            fontWeight: 700,
+                          }}
+                        >
+                          <img src={item.image} alt="" style={{ width: 22, height: 22, borderRadius: 6, objectFit: "cover" }} />
+                          {item.title}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {detail.reportList.length > 0 && (
+                    <ul style={{ margin: "0.45rem 0 0", paddingInlineStart: 18 }}>
+                      {detail.reportList.slice(0, 5).map((report) => (
+                        <li key={report.id} style={{ ...sub, fontSize: "0.76rem" }}>
+                          {report.reason} — {report.productTitle || t("إعلان")} ({report.status === "open" ? t("مفتوح") : t("مقفول")})
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default UsersPanel;

@@ -1,248 +1,229 @@
+// لوحة الإدارة — one door for everything an admin does.
+//
+// Four queues, each with its count on the tab, so nothing waits unseen:
+//   البلاغات     reports filed on listings
+//   التوثيق      people asking to be verified (the 3-listing cap)
+//   الرسايل      complaints, suggestions and questions
+//   المستخدمون   search a person, verify, block
+//
+// The tab lives in the address (?tab=verification) so a notification can point
+// straight at the right queue.
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faFlag,
-  faTrashCan,
-  faCheck,
-  faBan,
+  faShieldHalved,
+  faInbox,
+  faUsers,
+  faGaugeHigh,
+  faArrowsRotate,
 } from "@fortawesome/free-solid-svg-icons";
 import Spinner from "../UI/Spinner";
 import { backend } from "../App";
+import { useI18n } from "../i18n";
+import { C, btn, chip, head, panel, sub, title } from "../components/Admin/adminStyles";
+import ReportsPanel from "../components/Admin/ReportsPanel";
+import VerificationQueue from "../components/Admin/VerificationQueue";
+import InboxPanel from "../components/Admin/InboxPanel";
+import UsersPanel from "../components/Admin/UsersPanel";
+
+const TABS = [
+  { key: "reports", label: "البلاغات", icon: faFlag, count: "reports" },
+  { key: "verification", label: "التوثيق", icon: faShieldHalved, count: "verifications" },
+  { key: "inbox", label: "الرسايل", icon: faInbox, count: "messages" },
+  { key: "users", label: "المستخدمون", icon: faUsers, count: null },
+];
 
 const Admin = () => {
+  const { t } = useI18n();
   const authedUser = useSelector((state) => state.auth.user);
-  const [reports, setReports] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(null);
+  const token = useSelector((state) => state.auth.token);
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some((item) => item.key === params.get("tab"))
+    ? params.get("tab")
+    : "reports";
 
-  const load = useCallback(async () => {
-    const res = await fetch(`${backend}/admin/reports`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "مش قادر أجيب البلاغات");
-    setReports(data.data || []);
-  }, []);
+  const [counts, setCounts] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const loadCounts = useCallback(async () => {
+    setError("");
+    try {
+      const res = await fetch(`${backend}/admin/overview`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || t("مش قادر أجيب أرقام اللوحة"));
+      setCounts(data);
+    } catch (err) {
+      setError(err.message || t("مش قادر أجيب أرقام اللوحة"));
+    }
+    setLoading(false);
+  }, [t, token]);
 
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      if (!authedUser) {
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      setError("");
-      try {
-        await load();
-      } catch (err) {
-        if (alive) setError(err.message || "حصل خطأ");
-      }
-      if (alive) setLoading(false);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [authedUser, load]);
+    if (!authedUser) {
+      setLoading(false);
+      return;
+    }
+    loadCounts();
+  }, [authedUser, loadCounts]);
 
-  const close = async (id) => {
-    setBusy(id);
-    await fetch(`${backend}/admin/reports/${id}/close`, { method: "POST" }).catch(
-      () => {}
-    );
-    setReports((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: "closed" } : item))
-    );
-    setBusy(null);
-  };
-
-  const removeProduct = async (id, reportId) => {
-    setBusy(reportId);
-    await fetch(`${backend}/admin/products/${id}`, { method: "DELETE" }).catch(
-      () => {}
-    );
-    setReports((prev) =>
-      prev.map((item) =>
-        item.id === reportId
-          ? { ...item, status: "closed", product: null }
-          : item
-      )
-    );
-    setBusy(null);
-  };
-
-  const toggleBlock = async (owner, reportId) => {
-    if (!owner) return;
-    setBusy(reportId);
-    const action = owner.isBlocked ? "unblock" : "block";
-    await fetch(`${backend}/admin/users/${owner.id}/${action}`, {
-      method: "POST",
-    }).catch(() => {});
-    setReports((prev) =>
-      prev.map((item) =>
-        item.product && item.product.owner && item.product.owner.id === owner.id
-          ? {
-              ...item,
-              product: {
-                ...item.product,
-                owner: { ...item.product.owner, isBlocked: !owner.isBlocked },
-              },
-            }
-          : item
-      )
-    );
-    setBusy(null);
+  const goTab = (key) => {
+    const next = new URLSearchParams(params);
+    next.set("tab", key);
+    setParams(next, { replace: true });
   };
 
   if (!authedUser) {
     return (
       <main className="container my-5 text-center">
-        <p className="fw-semibold">سجّل الدخول الأول.</p>
+        <p className="fw-semibold">{t("سجّل الدخول الأول.")}</p>
         <Link to="/?auth=login" className="text-main fw-semibold">
-          تسجيل الدخول
+          {t("تسجيل الدخول")}
         </Link>
       </main>
     );
   }
 
-  return (
-    <main className="container my-4">
-      <h4 className="text-main mb-4">لوحة الإدارة — البلاغات</h4>
+  if (authedUser && !authedUser.isAdmin && !loading) {
+    return (
+      <main className="container my-5 text-center">
+        <p className="fw-semibold">{t("الصفحة دي للإدارة بس.")}</p>
+        <Link to="/" className="text-main fw-semibold">
+          {t("رجوع للرئيسية")}
+        </Link>
+      </main>
+    );
+  }
 
-      {loading ? (
-        <Spinner side={40} color="var(--secondary-color)" className="mx-auto" />
-      ) : error ? (
-        <p className="text-danger fw-semibold text-center">{error}</p>
-      ) : reports.length === 0 ? (
-        <p className="text-sec fw-semibold text-center my-5">
-          مفيش بلاغات — كله تمام.
-        </p>
-      ) : (
-        <div className="d-flex flex-column gap-3">
-          {reports.map((report) => (
-            <div
-              key={report.id}
-              className="p-3 rounded-3"
+  const number = (key) => (counts && Number(counts[key])) || 0;
+
+  return (
+    <main className="container my-4" dir="rtl">
+      <div
+        style={{
+          ...head,
+          border: `1px solid ${C.line}`,
+          borderRadius: 18,
+          background: "linear-gradient(135deg, var(--main-color) 0%, #0d4a6e 100%)",
+          color: "#fff",
+          borderColor: "transparent",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+          <FontAwesomeIcon icon={faGaugeHigh} />
+          <div>
+            <h1 style={{ ...title, color: "#fff", fontSize: "1.1rem" }}>{t("لوحة الإدارة")}</h1>
+            <p style={{ ...sub, color: "rgba(255,255,255,0.8)", fontSize: "0.78rem" }}>
+              {t("كل حاجة محتاجة قرار في مكان واحد.")}
+            </p>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
+          <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "#fff" }}>
+            {t("{count} مستخدم", { count: number("users") })}
+          </span>
+          <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "#fff" }}>
+            {t("{count} إعلان", { count: number("listings") })}
+          </span>
+          <button
+            type="button"
+            onClick={loadCounts}
+            style={{ ...btn("ghost"), background: "rgba(255,255,255,0.14)", color: "#fff", borderColor: "rgba(255,255,255,0.3)" }}
+          >
+            <FontAwesomeIcon icon={faArrowsRotate} /> {t("حدّث")}
+          </button>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          gap: "0.4rem",
+          flexWrap: "wrap",
+          margin: "0.9rem 0",
+        }}
+      >
+        {TABS.map((item) => {
+          const active = tab === item.key;
+          const badge = item.count ? number(item.count) : 0;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => goTab(item.key)}
               style={{
-                border: "1px solid #EADFD2",
-                backgroundColor: report.status === "open" ? "#fff" : "#f7f7f7",
-                opacity: report.status === "open" ? 1 : 0.7,
+                border: `1px solid ${active ? C.navy : C.line}`,
+                background: active ? C.navy : "#fff",
+                color: active ? "#fff" : C.navy,
+                borderRadius: 14,
+                padding: "0.55rem 0.9rem",
+                fontWeight: 800,
+                fontSize: "0.86rem",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                cursor: "pointer",
               }}
             >
-              <div className="d-flex gap-3 align-items-start flex-wrap">
-                {report.product && (
-                  <Link to={`/product/${report.product.id}`}>
-                    <img
-                      src={report.product.image}
-                      alt=""
-                      style={{
-                        width: "64px",
-                        height: "64px",
-                        objectFit: "cover",
-                        borderRadius: "10px",
-                      }}
-                    />
-                  </Link>
-                )}
-                <div className="flex-grow-1" style={{ minWidth: "200px" }}>
-                  <p className="fw-bold text-main mb-1">
-                    <FontAwesomeIcon icon={faFlag} className="ms-1" />
-                    {report.reason}
-                  </p>
-                  {report.product ? (
-                    <Link
-                      to={`/admin/product/${report.product.id}`}
-                      className="text-decoration-none fw-semibold"
-                      style={{ fontSize: "0.9rem" }}
-                    >
-                      {report.product.title}
-                    </Link>
-                  ) : (
-                    <p className="text-sec fw-semibold mb-0" style={{ fontSize: "0.9rem" }}>
-                      الإعلان اتشال
-                    </p>
-                  )}
-                  {report.details && (
-                    <p
-                      className="mb-1 mt-1"
-                      style={{ fontSize: "0.85rem", color: "var(--address-color)" }}
-                    >
-                      {report.details}
-                    </p>
-                  )}
-                  <p
-                    className="mb-0"
-                    style={{ fontSize: "0.75rem", color: "var(--address-color)" }}
-                  >
-                    {report.product && report.product.owner && (
-                      <span>
-                        صاحب الإعلان: {report.product.owner.name}
-                        {report.product.owner.isBlocked ? " (محظور)" : ""} —{" "}
-                      </span>
-                    )}
-                    من {report.reporter ? report.reporter.name : "مستخدم"} —{" "}
-                    {new Date(report.at).toLocaleString("ar-EG")}
-                  </p>
-                </div>
-                <div className="d-flex gap-2 flex-wrap">
-                  {report.status === "open" ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => close(report.id)}
-                        disabled={busy === report.id}
-                        className="border-0 rounded-2 py-2 px-3 fw-semibold text-white"
-                        style={{ backgroundColor: "var(--main-color)" }}
-                      >
-                        <FontAwesomeIcon icon={faCheck} className="ms-1" />
-                        اقفل البلاغ
-                      </button>
-                      {report.product && (
-                        <button
-                          type="button"
-                          onClick={() => removeProduct(report.product.id, report.id)}
-                          disabled={busy === report.id}
-                          className="border-0 rounded-2 py-2 px-3 fw-semibold text-white"
-                          style={{ backgroundColor: "#d00" }}
-                        >
-                          <FontAwesomeIcon icon={faTrashCan} className="ms-1" />
-                          احذف الإعلان
-                        </button>
-                      )}
-                      {report.product && report.product.owner && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            toggleBlock(report.product.owner, report.id)
-                          }
-                          disabled={busy === report.id}
-                          className="border-0 rounded-2 py-2 px-3 fw-semibold"
-                          style={{
-                            backgroundColor: report.product.owner.isBlocked
-                              ? "#eee"
-                              : "#4a2c2a",
-                            color: report.product.owner.isBlocked
-                              ? "#333"
-                              : "#fff",
-                          }}
-                        >
-                          <FontAwesomeIcon icon={faBan} className="ms-1" />
-                          {report.product.owner.isBlocked
-                            ? "شيل الحظر"
-                            : "حظر المستخدم"}
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <span className="fw-semibold text-sec">مقفول</span>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              <FontAwesomeIcon icon={item.icon} />
+              {t(item.label)}
+              {badge > 0 && (
+                <span
+                  style={{
+                    background: active ? C.gold : "#fdeaea",
+                    color: active ? "#fff" : C.red,
+                    borderRadius: 999,
+                    padding: "0.05rem 0.45rem",
+                    fontSize: "0.72rem",
+                  }}
+                >
+                  {badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {error && (
+        <p style={{ ...sub, color: C.red, fontWeight: 700, marginBottom: "0.6rem" }}>{error}</p>
       )}
+
+      <section style={panel}>
+        <div style={head}>
+          <h2 style={title}>
+            {t(TABS.find((item) => item.key === tab).label)}
+          </h2>
+          <p style={{ ...sub, fontSize: "0.76rem" }}>
+            {tab === "reports"
+              ? t("بلاغات على إعلانات. القرار: اقفل البلاغ، احذف الإعلان، أو احظر صاحبه.")
+              : tab === "verification"
+              ? t("اللي طلبوا توثيق. الموافقة بتفتح حد الإعلانات وبتحط علامة «موثّق».")
+              : tab === "inbox"
+              ? t("شكاوى واقتراحات وأسئلة. الرد بيوصل صاحبه إشعار.")
+              : t("دوّر على أي حساب، ووثّقه أو احظره من هنا.")}
+          </p>
+        </div>
+
+        <div style={{ padding: "0.9rem 1rem 1.1rem" }}>
+          {loading ? (
+            <Spinner side={40} color="var(--secondary-color)" className="mx-auto" />
+          ) : tab === "reports" ? (
+            <ReportsPanel token={token} onChanged={loadCounts} />
+          ) : tab === "verification" ? (
+            <VerificationQueue token={token} onChanged={loadCounts} />
+          ) : tab === "inbox" ? (
+            <InboxPanel token={token} onChanged={loadCounts} />
+          ) : (
+            <UsersPanel token={token} onChanged={loadCounts} />
+          )}
+        </div>
+      </section>
     </main>
   );
 };

@@ -18,6 +18,7 @@ import Confirm from "../UI/Confirm";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
 import { dealLabel, statusLabel } from "../components/Order/orderStatus";
+import OrderTimeline from "../components/Order/OrderTimeline";
 import classes from "./Orders.module.css";
 
 const TABS = [
@@ -217,6 +218,8 @@ const Orders = () => {
             <span>{when(order.created_at)}</span>
             <span className={classes.num}>#{order.id}</span>
           </div>
+
+          <OrderTimeline events={order.events} />
 
           {(order.status === "agreed" || order.status === "paid") && (
             <div className={classes.actions}>

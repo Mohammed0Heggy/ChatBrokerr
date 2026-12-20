@@ -11,13 +11,18 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Container } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import { memo, useEffect } from "react";
+import { memo, useEffect, useState } from "react";
 import { fetchCategories } from "../store/categories-slice";
 import Skeleton from "./Skeleton/Skeleton";
 import { useI18n } from "../i18n";
+import ContactAdmin from "./Admin/ContactAdmin";
 
 const Footer = () => {
   const { t } = useI18n();
+  // A complaint, a suggestion or a question lands in the admin's inbox, not in
+  // a mailbox nobody reads. Signed-out visitors are sent to sign in first.
+  const [contact, setContact] = useState(false);
+  const { token, user } = useSelector((state) => state.auth);
   const { categories, error } = useSelector((state) => state.categories);
   const dispatch = useDispatch();
 
@@ -142,16 +147,37 @@ const Footer = () => {
               />
             </div>
             <div className={`my-3 ${classes.contact}`}>
-              <p className="fw-light mb-0">{t("أو من خلال البريد الإلكتروني")}</p>
-              <span className="fw-semibold d-block">info@chat-broker.com</span>
-            </div>
-            <div className={`my-3 ${classes.contact}`}>
-              <p className="fw-light mb-0">{t("أو عبر الهاتف")}</p>
-              <span className="fw-semibold d-block">+20123456789</span>
+              <p className="fw-light mb-0">{t("شكوى، اقتراح، أو سؤال؟")}</p>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => setContact(true)}
+                  className="border-0 rounded-2 py-2 px-3 mt-2 fw-bold"
+                  style={{ backgroundColor: "var(--secondary-color)", color: "#fff" }}
+                >
+                  {t("تواصل مع الإدارة")}
+                </button>
+              ) : (
+                <Link
+                  to="/?auth=login"
+                  className="d-inline-block rounded-2 py-2 px-3 mt-2 fw-bold text-decoration-none"
+                  style={{ backgroundColor: "var(--secondary-color)", color: "#fff" }}
+                >
+                  {t("سجّل الدخول وكلّم الإدارة")}
+                </Link>
+              )}
+              <p className="fw-light mt-2 mb-0" style={{ fontSize: "0.75rem", opacity: 0.85 }}>
+                {t("الرسالة بتوصل للإدارة جوه الموقع، والرد بيجيلك في «رسائلي».")}
+              </p>
             </div>
           </div>
         </div>
       </Container>
+      <ContactAdmin
+        open={contact}
+        token={token}
+        onClose={() => setContact(false)}
+      />
     </footer>
   );
 };

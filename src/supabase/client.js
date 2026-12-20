@@ -85,15 +85,20 @@ const PRODUCT_COLUMNS = [
   "rent_until",
 ].join(",");
 
-const DETAIL_COLUMNS = `${PRODUCT_COLUMNS},category:categories(id,title),product_images(id,image,image_key,position),reviews(author_name,rate,title,description),seller:profiles(id,name,image,image_key)`;
+// A list card also carries whether the seller is verified, so the badge shows
+// on the card without a second request (supabase/admin-verification-notifications-20261220.sql).
+const LIST_COLUMNS = `${PRODUCT_COLUMNS},seller:profiles(is_verified)`;
+
+const DETAIL_COLUMNS = `${PRODUCT_COLUMNS},category:categories(id,title),product_images(id,image,image_key,position),reviews(author_name,rate,title,description),seller:profiles(id,name,image,image_key,is_verified)`;
 
 // ---------------------------------------------------------------- errors ----
 
 // A failed call the pages can show: `message` is what the form prints.
 class BackendError extends Error {
-  constructor(message, status) {
+  constructor(message, status, code) {
     super(message);
     this.status = status || 400;
+    this.code = code || null;
   }
 }
 
@@ -522,6 +527,9 @@ const toListItem = (row) => ({
   deal: row.deal,
   deals: dealList(row.deal),
   discount: row.discount,
+  sellerVerified: Boolean(
+    row.seller_verified ?? (row.seller && row.seller.is_verified)
+  ),
 });
 
 const toSeller = (row) =>
@@ -532,6 +540,7 @@ const toSeller = (row) =>
         email: row.email,
         phone_number: row.phone_number,
         image: profileImage(row),
+        verified: Boolean(row.is_verified),
       }
     : null;
 
@@ -1192,7 +1201,7 @@ const createProduct = async (body) => {
 
   const price = Number(body.amount || body.price || 0);
 
-  const inserted = await rest("products", {
+  const insertRow = {
     method: "POST",
     body: [
       {
@@ -1211,7 +1220,20 @@ const createProduct = async (body) => {
       },
     ],
     prefer: "return=representation",
-  });
+  };
+
+  // The 3-listing cap for an unverified account is a rule in the database
+  // (public.limit_new_account_products). Its sentence is shown as it is, and
+  // the code lets the form offer the verification request next to it.
+  let inserted;
+  try {
+    inserted = await rest("products", insertRow);
+  } catch (err) {
+    if (err && /توثّق|verified/i.test(err.message || "")) {
+      throw new BackendError(err.message, 403, "verification_required");
+    }
+    throw err;
+  }
 
   const row = (inserted.data || [])[0];
   if (!row) throw new BackendError("المنتج ماتسجلش، جرّب تاني", 500);
@@ -2386,6 +2408,108 @@ const adminChatMessages = async (conversationId) => {
   };
 };
 
+// ------------------------------------------------- verification & admin ----
+// Seller verification (supabase/admin-verification-notifications-20261220.sql).
+// The state lives on profiles; these four calls are the only way in or out of
+// it, and the database refuses a browser that writes the columns directly.
+
+const myVerification = async () => {
+  const { data } = await rest("rpc/my_verification", {
+    method: "POST",
+    body: {},
+  });
+  const state = data || {};
+  return { ...state, data: state, verification: state };
+};
+
+const requestVerification = async (note) => {
+  const { data } = await rest("rpc/request_verification", {
+    method: "POST",
+    body: { p_note: String(note || "").trim() || null },
+  });
+  return { ...(data || {}), data };
+};
+
+const adminVerificationQueue = async (status) => {
+  const { data } = await rest("rpc/admin_verification_queue", {
+    method: "POST",
+    body: { p_status: status || "pending" },
+  });
+  const list = Array.isArray(data) ? data : [];
+  return { data: list, payload: list, requests: list };
+};
+
+const adminReviewVerification = async (profileId, approve, reason) => {
+  const { data } = await rest("rpc/admin_review_verification", {
+    method: "POST",
+    body: {
+      p_profile_id: Number(profileId),
+      p_approve: Boolean(approve),
+      p_reason: String(reason || "").trim() || null,
+    },
+  });
+  return { ...(data || {}), data };
+};
+
+// The counters on the admin tabs, so the queue sizes are visible on arrival.
+const adminOverview = async () => {
+  const { data } = await rest("rpc/admin_overview", {
+    method: "POST",
+    body: {},
+  });
+  const counts = data || {};
+  return { ...counts, data: counts, counts };
+};
+
+// -------------------------------------------------- complaints and ideas ----
+// A message to the admin that is not about one listing: a complaint, a
+// suggestion or a question. Listing reports keep their own table and queue.
+
+const sendAdminMessage = async (body) => {
+  const text = String((body && (body.body || body.message)) || "").trim();
+  if (!text) throw new BackendError("اكتب رسالتك الأول", 400);
+  const { data } = await rest("rpc/send_admin_message", {
+    method: "POST",
+    body: {
+      p_kind: String((body && body.kind) || "complaint"),
+      p_subject: String((body && body.subject) || "").trim() || null,
+      p_body: text,
+      p_product_id: body && body.product_id ? Number(body.product_id) : null,
+    },
+  });
+  return { ...(data || {}), data, message: "وصلت للإدارة، وهنرد عليك هنا." };
+};
+
+const myAdminMessages = async () => {
+  const { data } = await rest("rpc/my_admin_messages", {
+    method: "POST",
+    body: {},
+  });
+  const list = Array.isArray(data) ? data : [];
+  return { data: list, payload: list, messages: list };
+};
+
+const adminInbox = async (status) => {
+  const { data } = await rest("rpc/admin_messages_list", {
+    method: "POST",
+    body: { p_status: status || null },
+  });
+  const list = Array.isArray(data) ? data : [];
+  return { data: list, payload: list, messages: list };
+};
+
+const adminReplyMessage = async (id, reply, status) => {
+  const { data } = await rest("rpc/admin_reply_message", {
+    method: "POST",
+    body: {
+      p_id: Number(id),
+      p_reply: String(reply || "").trim() || null,
+      p_status: status || "closed",
+    },
+  });
+  return { ...(data || {}), data };
+};
+
 // --------------------------------------------------------------- reads -----
 
 const answer = async (endpoint, init = {}) => {
@@ -2438,7 +2562,7 @@ const answer = async (endpoint, init = {}) => {
     const mine = await rest(
       `products?user_id=eq.${encodeURIComponent(
         row.id
-      )}&select=${PRODUCT_COLUMNS}&order=id`
+      )}&select=${LIST_COLUMNS}&order=id`
     );
     // His own page keeps every listing with its state; a visitor only sees the
     // ones that are still offered.
@@ -2480,6 +2604,37 @@ const answer = async (endpoint, init = {}) => {
   const notificationMatch = path.match(/^notifications\/(\d+)\/read$/);
   if (notificationMatch && method === "POST") {
     return readNotification(notificationMatch[1]);
+  }
+
+  // ---- verification: my own state, and the admin's queue ----
+  if (path === "verification") {
+    if (method === "POST") return requestVerification(parseBody(init.body).note);
+    return myVerification();
+  }
+  if (path === "admin/overview" && method === "GET") {
+    return adminOverview();
+  }
+  if (path === "admin/verification" && method === "GET") {
+    return adminVerificationQueue(query.get("status") || "pending");
+  }
+  const verifyReview = path.match(/^admin\/verification\/(\d+)$/);
+  if (verifyReview && method === "POST") {
+    const body = parseBody(init.body);
+    return adminReviewVerification(verifyReview[1], body.approve, body.reason);
+  }
+
+  // ---- complaints, suggestions and questions ----
+  if (path === "messages/admin") {
+    if (method === "POST") return sendAdminMessage(parseBody(init.body));
+    return myAdminMessages();
+  }
+  if (path === "admin/inbox" && method === "GET") {
+    return adminInbox(query.get("status") || "");
+  }
+  const inboxReply = path.match(/^admin\/inbox\/(\d+)$/);
+  if (inboxReply && method === "POST") {
+    const body = parseBody(init.body);
+    return adminReplyMessage(inboxReply[1], body.reply, body.status);
   }
 
   // ---- reports and the admin ----
@@ -2633,7 +2788,7 @@ const answer = async (endpoint, init = {}) => {
       const { data } = await rest(
         `products?user_id=eq.${encodeURIComponent(
           profile.id
-        )}&select=${PRODUCT_COLUMNS}&order=id`
+        )}&select=${LIST_COLUMNS}&order=id`
       );
       return listAnswer((data || []).map(toListItem));
     }
@@ -2680,7 +2835,7 @@ const answer = async (endpoint, init = {}) => {
     const size = wanted > 0 ? Math.min(wanted, 50) : PAGE_SIZE;
     const from = (page - 1) * size;
     const { data, total } = await rest(
-      `products?select=${PRODUCT_COLUMNS}&order=created_at.desc,id.desc${filters
+      `products?select=${LIST_COLUMNS}&order=created_at.desc,id.desc${filters
         .map((filter) => `&${filter}`)
         .join("")}&limit=${size}&offset=${from}`,
       { prefer: "count=exact" }
@@ -2750,7 +2905,10 @@ export const installSupabaseBackend = () => {
       // A real product shows a real error. The pages already have error
       // states for a failed request; nothing is faked over the top of it.
       console.error(`Chat Broker: ${method} ${endpoint} failed.`, err);
-      return jsonResponse({ message: err.message || "حصل خطأ" }, err.status || 500);
+      return jsonResponse(
+        { message: err.message || "حصل خطأ", code: err.code || null },
+        err.status || 500
+      );
     }
   };
   return true;

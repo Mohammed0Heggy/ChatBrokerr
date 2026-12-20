@@ -10,6 +10,7 @@ import Spinner from "../UI/Spinner";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useI18n } from "../i18n";
+import VerifiedBadge from "../components/VerifiedBadge";
 import {
   formatUntil,
   isOwnerOf,
@@ -134,10 +135,11 @@ const SingleProduct = () => {
                     />
                   </div>
                   <span
-                    className="d-block ms-3 fw-semibold text-truncate"
+                    className="d-block ms-3 fw-semibold text-truncate d-flex align-items-center gap-1"
                     style={{ fontSize: "0.8rem" }}
                   >
                     {product?.user.name}
+                    {product?.user?.verified && <VerifiedBadge iconOnly />}
                   </span>
                 </div>
                 {rented ? (
