@@ -43,7 +43,10 @@ const OLLAMA_MODEL = env(
 );
 const API_URL = env(() => process.env.REACT_APP_LLM_BASE_URL).replace(/\/+$/, "");
 const API_KEY = env(() => process.env.REACT_APP_LLM_API_KEY);
-const API_MODEL = env(() => process.env.REACT_APP_LLM_MODEL, "gpt-4o-mini");
+const API_MODEL = env(
+  () => process.env.REACT_APP_LLM_MODEL,
+  "gemini-3.5-flash-lite"
+);
 
 // A local 7B on a CPU needs tens of seconds, so the timeout is generous by
 // default; the rule-based answer is used the moment it runs out.

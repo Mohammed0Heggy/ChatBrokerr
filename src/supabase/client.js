@@ -15,6 +15,7 @@
 // localStorage under "chatBrokerSession" so a refresh does not log anyone out.
 
 import { backend } from "../App";
+import { compressImage } from "../utils/image";
 import {
   MAX_AVATAR_BYTES,
   MAX_CHAT_MEDIA_BYTES,
@@ -104,11 +105,37 @@ const AUTH_MESSAGES = [
   [/signups? not allowed|signup is disabled/i, "التسجيل مقفول حاليًا في إعدادات المشروع"],
   [/unable to validate email|invalid email/i, "البريد الإلكتروني غير صحيح"],
   [/for security purposes|only request this after/i, "الإيميل ده اتبعت له رسالة حالًا. استنى شوية وبص على بريدك قبل ما تجرب تاني."],
+  [/email rate limit|over_email_send_rate_limit/i, "بعتنالك رسايل كتير في وقت قصير. استنى ساعة وجرّب تاني."],
   [/rate limit|too many requests/i, "محاولات كتير في وقت قصير، استنى شوية وجرّب تاني"],
 ];
 
+// Supabase puts the wait inside the sentence: "For security purposes, you can
+// only request this after 40 seconds." Reading the number out of it means the
+// form can say «استنى ٤٠ ثانية» instead of the same generic line every time.
+const arabicDigits = (value) =>
+  String(value).replace(/[0-9]/g, (digit) => "٠١٢٣٤٥٦٧٨٩"[Number(digit)]);
+
+const waitMessage = (text) => {
+  const raw = String(text || "");
+  const seconds = raw.match(/after\s+(\d+)\s+seconds?/i);
+  if (seconds) {
+    const count = Number(seconds[1]);
+    if (!Number.isFinite(count) || count <= 0) return "";
+    if (count >= 3600) return "حاول تاني بعد ساعة.";
+    if (count >= 60) {
+      const minutes = Math.ceil(count / 60);
+      return `استنى ${arabicDigits(minutes)} ${minutes === 1 ? "دقيقة" : "دقايق"} وجرّب تاني.`;
+    }
+    return `استنى ${arabicDigits(count)} ثانية وجرّب تاني.`;
+  }
+  if (/after\s+(an?|\d+)\s+hours?/i.test(raw)) return "حاول تاني بعد ساعة.";
+  return "";
+};
+
 const friendlyAuthMessage = (raw) => {
   const text = String(raw || "");
+  const wait = waitMessage(text);
+  if (wait) return wait;
   const hit = AUTH_MESSAGES.find(([pattern]) => pattern.test(text));
   return hit ? hit[1] : text;
 };
@@ -560,31 +587,63 @@ const extensionOf = (file) => {
   return /^[a-z0-9]{2,5}$/.test(ext) ? ext : "jpg";
 };
 
+// The longest side and the JPEG quality used for each bucket's pictures
+// (src/utils/image.js does the work). Avatars are shown small, so they are
+// shrunk hardest.
+const IMAGE_RULES = {
+  avatars: { maxSide: 512, quality: 0.86 },
+  products: { maxSide: 1600, quality: 0.82 },
+  chat: { maxSide: 1600, quality: 0.8 },
+};
+
 // Uploads one file to a public bucket and returns its public URL.
 const upload = async (bucket, file, path, maxBytes) => {
+  // A phone camera writes 4–8 MB for one photo and the site serves it back to
+  // every visitor, so the picture is resized and re-encoded in the browser
+  // first (src/utils/image.js). Audio is not touched.
+  const rule = IMAGE_RULES[bucket];
+  const prepared = rule ? await compressImage(file, rule) : file;
+
   // The bucket refuses this too (supabase/privacy-limits-and-llm.sql); saying
   // it here means the person reads a sentence instead of a storage error.
-  if (maxBytes && Number(file.size) > maxBytes) {
+  if (maxBytes && Number(prepared.size) > maxBytes) {
     throw new BackendError(
       `الملف كبير أوي (${Math.max(
         1,
-        Math.round(Number(file.size) / 1024)
+        Math.round(Number(prepared.size) / 1024)
       )} كيلوبايت). أقصى حجم ${Math.round(maxBytes / (1024 * 1024))} ميجابايت.`,
       413
     );
   }
+
+  // A re-encoded PNG is a JPEG now, so the name says so too.
+  const ext = extensionOf(prepared);
+  const finalPath = /\.[^./]+$/.test(path)
+    ? path.replace(/\.[^./]+$/, `.${ext}`)
+    : `${path}.${ext}`;
+
   const token = (await accessToken()) || SUPABASE_KEY;
-  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
-    method: "POST",
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${token}`,
-      "Content-Type": file.type || "application/octet-stream",
-      "x-upsert": "true",
-      "cache-control": "3600",
-    },
-    body: file,
-  });
+  // The buckets only accept the types they are for (the list is set in
+  // supabase/security-fixes-20261220.sql), and a browser reports a voice note
+  // as `audio/webm;codecs=opus`. The parameters are stripped so the stored
+  // type is the plain one the bucket knows.
+  const contentType =
+    String(prepared.type || "application/octet-stream").split(";")[0].trim() ||
+    "application/octet-stream";
+  const res = await fetch(
+    `${SUPABASE_URL}/storage/v1/object/${bucket}/${finalPath}`,
+    {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${token}`,
+        "Content-Type": contentType,
+        "x-upsert": "true",
+        "cache-control": "3600",
+      },
+      body: prepared,
+    }
+  );
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     throw new BackendError(
@@ -594,7 +653,123 @@ const upload = async (bucket, file, path, maxBytes) => {
       res.status
     );
   }
-  return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
+  return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${finalPath}`;
+};
+
+// ----------------------------------------------------------- chat media ----
+// The chat bucket is private (supabase/security-fixes-20261220.sql): a chat
+// picture or voice note may only be read by the two people in that
+// conversation, through a link that expires. A message still stores the stable
+// public-form URL it always did, and these turn it into a signed one on the
+// way to the screen. Nothing else in the app has to know the bucket changed.
+const CHAT_BUCKET = "chat";
+const SIGNED_FOR_MS = 60 * 60 * 1000;
+const SIGNED_MARGIN_MS = 60 * 1000;
+const signedCache = new Map();
+
+const chatPathOf = (value) => {
+  const raw = String(value || "");
+  if (!raw) return "";
+  const marker = `/storage/v1/object/public/${CHAT_BUCKET}/`;
+  const at = raw.indexOf(marker);
+  if (at !== -1) {
+    const tail = raw.slice(at + marker.length);
+    try {
+      return decodeURIComponent(tail);
+    } catch (err) {
+      return tail;
+    }
+  }
+  if (/^https?:/i.test(raw)) return ""; // not one of ours: leave it alone
+  return raw.replace(/^\/+/, "");
+};
+
+const rememberSigned = (path, url) => {
+  if (path && url) {
+    signedCache.set(path, { url, until: Date.now() + SIGNED_FOR_MS - SIGNED_MARGIN_MS });
+  }
+  return url || "";
+};
+
+const signedUrlFrom = (answer) => {
+  const signed = answer && answer.signedURL ? String(answer.signedURL) : "";
+  if (!signed) return "";
+  if (/^https?:/i.test(signed)) return signed;
+  return `${SUPABASE_URL}/storage/v1${signed.startsWith("/") ? "" : "/"}${signed}`;
+};
+
+// One call for a whole screen of messages.
+const signMedia = async (paths) => {
+  const wanted = [...new Set(paths.filter(Boolean))].filter((path) => {
+    const held = signedCache.get(path);
+    return !(held && held.until > Date.now());
+  });
+  if (!wanted.length) return;
+  const token = (await accessToken()) || SUPABASE_KEY;
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/storage/v1/object/sign/${CHAT_BUCKET}`,
+      {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ expiresIn: 3600, paths: wanted }),
+      }
+    );
+    if (!res.ok) return;
+    const list = await res.json().catch(() => null);
+    if (!Array.isArray(list)) return;
+    list.forEach((item) => {
+      if (item && item.signedURL) rememberSigned(item.path, signedUrlFrom(item));
+    });
+  } catch (err) {
+    // A missing signature is a picture that does not load, never a page that
+    // breaks: the message text is still there.
+  }
+};
+
+// One file, for a message that just arrived on the socket.
+export const mediaFor = async (storedUrl) => {
+  const path = chatPathOf(storedUrl);
+  if (!path) return storedUrl || null;
+  const held = signedCache.get(path);
+  if (held && held.until > Date.now()) return held.url;
+  const token = (await accessToken()) || SUPABASE_KEY;
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/storage/v1/object/sign/${CHAT_BUCKET}/${path}`,
+      {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ expiresIn: 3600 }),
+      }
+    );
+    if (!res.ok) return null;
+    const answer = await res.json().catch(() => null);
+    return rememberSigned(path, signedUrlFrom(answer)) || null;
+  } catch (err) {
+    return null;
+  }
+};
+
+// A list of mapped messages: every mediaUrl becomes a signed one.
+const withSignedMedia = async (items) => {
+  const paths = items.map((item) => chatPathOf(item.mediaUrl)).filter(Boolean);
+  if (!paths.length) return items;
+  await signMedia(paths);
+  return items.map((item) => {
+    const path = chatPathOf(item.mediaUrl);
+    if (!path) return item;
+    const held = signedCache.get(path);
+    return { ...item, mediaUrl: held ? held.url : null };
+  });
 };
 
 // ---------------------------------------------------------------- auth -----
@@ -644,6 +819,22 @@ export const sessionUser = async () => {
   try {
     const token = await accessToken();
     if (!token) return null;
+    // A mail link signs this browser in without anybody typing a password. If
+    // this browser remembers which address asked for the mail, the session has
+    // to belong to that address: otherwise a link somebody else built would
+    // put the visitor inside the sender's account (session fixation).
+    const wanted = pendingEmail();
+    if (wanted) {
+      const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+      }).catch(() => null);
+      const me = who && who.ok ? await who.json().catch(() => null) : null;
+      const address = String((me && me.email) || "").toLowerCase();
+      if (!address || address !== wanted.toLowerCase()) {
+        writeSession(null);
+        return null;
+      }
+    }
     const profile = await currentProfile({ create: true });
     return {
       token,
@@ -673,6 +864,18 @@ export const sessionUser = async () => {
 //
 // Returns null when the address carries nothing of ours (a normal page load, or
 // a plain #anchor), otherwise { status: "confirmed" } or { status: "failed" }.
+
+// The kinds of link this app sends out. A hash carrying anything else is not
+// ours to act on.
+const EXPECTED_LINK_TYPES = [
+  "signup",
+  "recovery",
+  "invite",
+  "magiclink",
+  "email_change",
+  "email",
+];
+
 export const consumeAuthRedirect = () => {
   if (typeof window === "undefined") return null;
   const hash = String(window.location.hash || "").replace(/^#/, "");
@@ -698,6 +901,12 @@ export const consumeAuthRedirect = () => {
   }
 
   if (access && refresh) {
+    // Only a link we asked for may sign this browser in. Supabase marks the
+    // kind of link with `type`; anything else is a URL somebody built by hand.
+    if (type && !EXPECTED_LINK_TYPES.includes(type)) {
+      setPendingEmail("");
+      return { status: "failed", email, message: "" };
+    }
     writeSession({
       access_token: access,
       refresh_token: refresh,
@@ -714,10 +923,25 @@ export const consumeAuthRedirect = () => {
   return { status: "failed", email, message: failure || "" };
 };
 
+// Where the mail links come back to. Supabase appends the session (or the
+// recovery token) to whatever is set as the project's Site URL, and that is
+// still `localhost` on a fresh project — which is why a reset requested on one
+// device landed on localhost on another. Sending the site's own address here
+// overrides it, as long as that address is in Authentication → URL
+// Configuration → Redirect URLs.
+const authRedirectUrl = () => {
+  if (typeof window === "undefined") return "";
+  return `${window.location.origin}/`;
+};
+
 const signUp = async (body) => {
   const email = String(body.email || "").trim();
   const password = String(body.password || "");
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+  const redirect = authRedirectUrl();
+  const signupUrl = redirect
+    ? `${SUPABASE_URL}/auth/v1/signup?redirect_to=${encodeURIComponent(redirect)}`
+    : `${SUPABASE_URL}/auth/v1/signup`;
+  const res = await fetch(signupUrl, {
     method: "POST",
     headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -788,7 +1012,11 @@ const signUp = async (body) => {
 const forgotPassword = async (body) => {
   const email = String(body.email || "").trim();
   if (!email) throw new BackendError("اكتب إيميلك الأول", 400);
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
+  const redirect = authRedirectUrl();
+  const recoverUrl = redirect
+    ? `${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirect)}`
+    : `${SUPABASE_URL}/auth/v1/recover`;
+  const res = await fetch(recoverUrl, {
     method: "POST",
     headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({ email }),
@@ -1646,7 +1874,7 @@ const listMessages = async (conversationId) => {
     }&order=created_at`
   );
   return {
-    data: (data || []).map((row) => toMessage(row, profile.id)),
+    data: await withSignedMedia((data || []).map((row) => toMessage(row, profile.id))),
     me: profile.id,
     features: { messageTools: tools },
   };
@@ -1670,9 +1898,9 @@ const sendMessage = async (conversationId, payload) => {
   let mediaUrl = null;
   if (file && typeof file !== "string") {
     mediaUrl = await upload(
-      "chat",
+      CHAT_BUCKET,
       file,
-      `${profile.id}/${Date.now()}-${Math.random()
+      `${await authUserId()}/${Date.now()}-${Math.random()
         .toString(36)
         .slice(2)}.${extensionOf(file)}`,
       MAX_CHAT_MEDIA_BYTES
@@ -1694,7 +1922,10 @@ const sendMessage = async (conversationId, payload) => {
   });
   const row = (inserted.data || [])[0];
   if (!row) throw new BackendError("الرسالة مابعتتش، جرّب تاني", 500);
-  return { data: toMessage(row, profile.id), me: profile.id };
+  return {
+    data: (await withSignedMedia([toMessage(row, profile.id)]))[0],
+    me: profile.id,
+  };
 };
 
 // Marks the other side's messages in this conversation as read.
@@ -2142,14 +2373,16 @@ const adminChatMessages = async (conversationId) => {
       "&order=created_at.asc&limit=500"
   );
   return {
-    data: (data || []).map((row) => ({
-      id: row.id,
-      body: row.body || "",
-      kind: row.kind || "text",
-      mediaUrl: row.media_url || null,
-      at: row.created_at,
-      sender: row.sender ? personOf(row.sender) : null,
-    })),
+    data: await withSignedMedia(
+      (data || []).map((row) => ({
+        id: row.id,
+        body: row.body || "",
+        kind: row.kind || "text",
+        mediaUrl: row.media_url || null,
+        at: row.created_at,
+        sender: row.sender ? personOf(row.sender) : null,
+      }))
+    ),
   };
 };
 

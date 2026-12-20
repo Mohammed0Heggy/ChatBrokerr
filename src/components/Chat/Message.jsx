@@ -219,7 +219,14 @@ const Message = ({ message, onEdit, onDelete, tools = true }) => {
         </p>
       ) : message.kind === "image" && message.mediaUrl ? (
         <a
-          href={message.mediaUrl}
+          // Only one of our own storage links may be opened. media_url is
+          // written by whoever sent the message, and an href is a place a
+          // javascript: or data: URL would run in this page's origin.
+          href={
+            /\/storage\/v1\/object\/(sign|public)\//.test(message.mediaUrl)
+              ? message.mediaUrl
+              : undefined
+          }
           target="_blank"
           rel="noreferrer"
           style={{ maxWidth: "80%" }}

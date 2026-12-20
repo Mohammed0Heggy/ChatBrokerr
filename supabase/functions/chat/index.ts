@@ -44,7 +44,7 @@ const BASE =
   Deno.env.get("LLM_BASE_URL") ??
   "https://generativelanguage.googleapis.com/v1beta/openai";
 const KEY = Deno.env.get("LLM_API_KEY") ?? "";
-const MODEL = Deno.env.get("LLM_MODEL") ?? "gemini-2.0-flash";
+const MODEL = Deno.env.get("LLM_MODEL") ?? "gemini-3.5-flash-lite";
 
 // What one caller may spend. A signed-in person gets more than an anonymous
 // address, because an address can be shared by a whole household or an office.
@@ -138,12 +138,17 @@ const identify = async (req: Request): Promise<Caller | null> => {
   // allowed, and counted by address.
   const presented = token || apikey;
   if (!presented || presented !== ANON_KEY) return null;
-  const forwarded = (req.headers.get("x-forwarded-for") ?? "")
-    .split(",")[0]
-    .trim();
+  // The address has to come from a header the caller cannot write. The edge
+  // platform sets cf-connecting-ip; x-forwarded-for is a chain, and the value a
+  // caller can put in front of it is the leftmost one, so only the last hop is
+  // used, and only when the platform header is missing.
+  const forwardedChain = (req.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
   const address =
-    forwarded ||
     (req.headers.get("cf-connecting-ip") ?? "").trim() ||
+    forwardedChain[forwardedChain.length - 1] ||
     (req.headers.get("x-real-ip") ?? "").trim() ||
     "unknown";
   return { key: `address:${address}`, kind: "address" };

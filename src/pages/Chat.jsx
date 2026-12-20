@@ -8,6 +8,7 @@ import Person from "../components/Chat/Person";
 import Spinner from "../UI/Spinner";
 import classes from "./Chat.module.css";
 import { backend } from "../App";
+import { mediaFor } from "../supabase/client";
 import {
   openTypingChannel,
   subscribeToMessageChanges,
@@ -115,9 +116,12 @@ const Chat = () => {
   // Live: a message from the other side lands here without a refresh.
   useEffect(() => {
     if (!authedUser) return () => {};
-    const stop = subscribeToNewMessages((row) => {
+    const stop = subscribeToNewMessages(async (row) => {
       const mine = String(row.sender_id) === String(me);
       const inThread = String(row.conversation_id) === String(activeIdRef.current);
+      // A chat picture or voice note is private now: the row carries the
+      // stable URL and the browser asks for a signed one before showing it.
+      const mediaUrl = row.media_url ? await mediaFor(row.media_url) : null;
       if (inThread) {
         setMessages((prev) =>
           prev.some((item) => String(item.id) === String(row.id))
@@ -128,7 +132,7 @@ const Chat = () => {
                   id: row.id,
                   text: row.body || "",
                   kind: row.kind || "text",
-                  mediaUrl: row.media_url || null,
+                  mediaUrl,
                   at: row.created_at,
                   senderId: row.sender_id,
                   me: mine,
@@ -159,7 +163,9 @@ const Chat = () => {
   // Live: a message edited, deleted, delivered or read on the other side.
   useEffect(() => {
     if (!authedUser) return () => {};
-    const stop = subscribeToMessageChanges((row) => {
+    const stop = subscribeToMessageChanges(async (row) => {
+      const signed =
+        row.media_url && !row.deleted_at ? await mediaFor(row.media_url) : null;
       setMessages((prev) =>
         prev.map((item) =>
           String(item.id) === String(row.id)
@@ -167,7 +173,7 @@ const Chat = () => {
                 ...item,
                 text: row.deleted_at ? "" : row.body || "",
                 kind: row.kind || item.kind,
-                mediaUrl: row.deleted_at ? null : row.media_url || item.mediaUrl,
+                mediaUrl: row.deleted_at ? null : signed || item.mediaUrl || null,
                 deliveredAt: row.delivered_at || item.deliveredAt || null,
                 readAt: row.read_at || item.readAt || null,
                 editedAt: row.edited_at || item.editedAt || null,

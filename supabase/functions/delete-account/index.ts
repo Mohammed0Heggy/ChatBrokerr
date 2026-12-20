@@ -98,6 +98,29 @@ const rest = async (
 
 const idList = (ids: (string | number)[]) => ids.join(",");
 
+// A stolen session token is not enough to delete an account: the password is
+// checked below. This keeps that check from becoming a guessing loop — five
+// wrong answers per quarter of an hour per account. It lives in this instance's
+// memory, so a cold start clears it; it is a speed bump, not a lock.
+const WRONG_LIMIT = 5;
+const WRONG_WINDOW_MS = 15 * 60 * 1000;
+const wrongPassword = new Map<string, number[]>();
+
+const recentWrong = (authId: string) => {
+  const now = Date.now();
+  const seen = (wrongPassword.get(authId) ?? []).filter(
+    (at) => now - at < WRONG_WINDOW_MS
+  );
+  wrongPassword.set(authId, seen);
+  return seen;
+};
+
+const rememberWrong = (authId: string) => {
+  const seen = recentWrong(authId);
+  seen.push(Date.now());
+  wrongPassword.set(authId, seen);
+};
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
@@ -140,6 +163,14 @@ Deno.serve(async (req) => {
   }
 
   // ---- 2. the password, checked against Supabase Auth itself ----
+  if (recentWrong(authId).length >= WRONG_LIMIT) {
+    return json(
+      { message: "محاولات كتير بكلمة سر غلط. استنى ربع ساعة وجرّب تاني." },
+      429,
+      origin
+    );
+  }
+
   const signIn = await fetch(
     `${SUPABASE_URL}/auth/v1/token?grant_type=password`,
     {
@@ -149,6 +180,7 @@ Deno.serve(async (req) => {
     }
   );
   if (!signIn.ok) {
+    rememberWrong(authId);
     return json({ message: "كلمة السر غلط." }, 401, origin);
   }
 

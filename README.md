@@ -1,68 +1,142 @@
-# lepgo
+# إصلاحات الأمان — ٢٠ ديسمبر ٢٠٢٦
 
-Chat Broker front end (Create React App).
+كل اللي اتغير في الملفات اللي جوه الزيب ده، والترتيب اللي تتشغّل بيه.
 
-## Arabic / English
+---
 
-The site is Arabic by default and switches to English without a reload: the
-toggle is in the header (a globe button, label shown from 1200px up) and in the
-side menu on mobile. The choice is kept in `localStorage` under
-`chatBrokerLang`, so it survives a refresh and is remembered on the next visit.
+## ١. الترتيب (مهم)
 
-Switching sets `lang` and `dir` on the `<html>` element (`ar`/`rtl`,
-`en`/`ltr`), which is what flips the layout: every Bootstrap `start`/`end`
-utility and every logical margin follows it. The page is not reloaded and the
-current route, scroll position and open panels stay as they are.
+**انشر البيلد الجديد الأول، وبعدها بشوية شغّل الـSQL.** الاتنين ورا بعض في نفس الجلسة.
 
-### How the strings work
+السبب: البيلد اللي على الموقع دلوقتي بيعرض صور الشات والتسجيلات باللينك العام. أول ما الـ`chat` bucket يبقى private (وهو ده الـSQL)، الصور مش هتظهر في البيلد القديم. البيلد الجديد بيطلب لينك موقّع، فشغّال قبل الـSQL وبعده.
 
-`src/i18n/index.js` holds `LanguageProvider` and the `useI18n` hook:
+1. انسخ الملفات اللي في الجدول تحت على مشروعك بنفس المسارات.
+2. `npm install` (مفيش حاجة جديدة) ثم `npm run build` ثم انشر.
+3. في Supabase → SQL Editor → New query: الصق **كل** `supabase/security-fixes-20261220.sql` → Run.
+4. اعمل deploy للدالتين (قسم ٤).
+5. ظبط Authentication → URL Configuration (قسم ٥).
 
-```js
-const { lang, dir, locale, t, setLang, toggleLang } = useI18n();
+---
+
+## ٢. الملفات
+
+| المسار | إيه اللي اتغير |
+| --- | --- |
+| `supabase/security-fixes-20261220.sql` | **جديد.** كل إصلاحات قاعدة البيانات والـStorage في ملف واحد. |
+| `src/supabase/client.js` | الشات بيطلب لينك موقّع للصور والصوت، الرفع بقى في فولدر المستخدم وبمحتوى نوعه مظبوط، الصور بتتصغّر قبل الرفع، لينك الإيميل بيرجع على موقعك، رسالة الانتظار بتقول الثواني، وحماية من لينك جاي من حد تاني. |
+| `src/utils/image.js` | **جديد.** تصغير الصورة وإعادة ترميزها JPEG في المتصفح قبل الرفع. |
+| `src/utils/llm.js` | الموديل الافتراضي بقى `gemini-3.5-flash-lite`. |
+| `.env.example` | نفس الموديل في المثال. |
+| `src/pages/Chat.jsx` | الرسالة اللي بتوصل لايف بتاخد لينك موقّع قبل ما تتعرض. |
+| `src/components/Chat/Message.jsx` | اللينك اللي بيتفتح في تاب جديد لازم يكون لينك مخزن عندك، مش أي حاجة. |
+| `supabase/functions/chat/index.ts` | عدّاد الاستخدام بقى بياخد IP من هيدر السيرفر مش من هيدر العميل. |
+| `supabase/functions/delete-account/index.ts` | ٥ محاولات كلمة سر غلط كل ربع ساعة للحساب الواحد. السلوك نفسه ما اتغيرش. |
+
+`paymob-checkout` و`paymob-callback` **ما اتلمسوش**. دالة الحذف: نفس الخطوات ونفس الرسايل، بس بقى فيه حد للمحاولات.
+
+---
+
+## ٢أ. الصور بقت أخف
+
+`src/utils/image.js` بيصغّر الصورة في المتصفح قبل ما تطلع من الجهاز، و`upload()` في `client.js` بينادي عليه لكل صور الموقع:
+
+| النوع | أطول ضلع | الجودة |
+| --- | --- | --- |
+| صورة البروفايل | 512 | 0.86 |
+| صورة إعلان | 1600 | 0.82 |
+| صورة في الشات | 1600 | 0.8 |
+
+صورة موبايل ٤ ميجا بقت بتطلع في حدود ٤٠٠–٧٠٠ كيلو من غير فرق تشوفه على الشاشة. الصوت ما بيتلمسش، والـGIF والـSVG ما بيتلمسوش (الـGIF هيفقد حركته)، وأي صيغة المتصفح مش قادر يقراها (زي HEIC على اللابتوب) بتترفع زي ما هي. ولو الصورة أصلًا صغيرة وإعادة الترميز طلعت أكبر منها، الأصل هو اللي بيترفع.
+
+الحدود القديمة زي ما هي (٥ ميجا للإعلان، ٢ للبروفايل، ١٠ للشات) — بس بقت بتتقاس على الملف بعد التصغير.
+
+---
+
+## ٢ب. الموديل الافتراضي
+
+`gemini-2.0-flash` اتشال من الكود (Google وقّفته). الافتراضي بقى `gemini-3.5-flash-lite` في مكانين: دالة `hyper-worker` (`supabase/functions/chat/index.ts`) وفي `src/utils/llm.js`. لو `REACT_APP_LLM_MODEL` متظبط عندك على Vercel، ده برضه اللي بيمشي — التغيير ده بس عشان لو اتشال بالغلط ما يرجعش لموديل ميت.
+
+---
+
+## ٣. الـSQL
+
+`supabase/security-fixes-20261220.sql` بيتشغّل **بعد** كل الملفات اللي قبله. القائمة الكاملة جوه الملف في أول ٢٠ سطر، وأهمها:
+
+- `privacy-limits-and-llm.sql` و`batch2-limits-admin-plans.sql` (الملف ده بيضيف trigger على `profiles` بيستخدم `is_verified`).
+- `listing-state-20261219.sql` (بيستبدل `search_products`).
+- `payments-stage2-20261219.sql` (بيستبدل `checkout_start`).
+- `rental-availability-20261220.sql` (بيستخدم `listing_rented_out`).
+
+الملف بيتشغّل أكتر من مرة من غير مشاكل: كل خطوة بتشيل القديم قبل ما تعمل الجديد.
+
+اللي بيعمله بالعربي المختصر:
+
+1. الـ`chat` bucket بقى private، وقراءته للمشاركين في المحادثة بس (والأدمن)، عن طريق لينك موقّع ساعة.
+2. الرفع بقى في فولدرك انت بس، والنوع لازم يكون صورة/صوت/فيديو — مفيش HTML ولا SVG.
+3. `seller_contact` اتشالت (كانت بترجع إيميل وتليفون أي بايع لأي حد مسجل، ومحدش بيستخدمها).
+4. صف البروفايل ما ينفعش يتعمل بـ`is_admin = true`.
+5. البحث بقى بيخفي إعلانات الحساب الموقوف.
+6. البايع ما ينفعش يكتب تقييم نفسه.
+7. إشعار الخصم مرة كل ٢٤ ساعة للشخص على نفس الإعلان.
+8. التقييم بيتكتب باسم صاحبه من البروفايل.
+9. مفيش أوردر على إعلان متأجر، ومحاولة دفع سايبة أكتر من ٣٠ دقيقة بتتحرر، والحساب ما يقدرش يمسك أكتر من ٣ محاولات مفتوحة.
+
+---
+
+## ٤. الدالتين
+
+الدالة بتاعة الموديل منشورة باسم **`hyper-worker`** (الفرونت بينادي `/functions/v1/hyper-worker`)، والملف بتاعها في الريبو `supabase/functions/chat/index.ts`:
+
+- لو بتنشر من الداشبورد: Edge Functions → `hyper-worker` → Editor → الصق الملف → Deploy.
+- لو بالـCLI: انشر بنفس الاسم اللي منشور بيه دلوقتي.
+
+`delete-account`:
+
+```
+supabase functions deploy delete-account
 ```
 
-The Arabic string is the dictionary key, because Arabic is what the app was
-written in. A component reads `t("عربة التسوق")` and gets the Arabic text back
-when Arabic is on, or the English value when English is on:
+في الاتنين سيب **Verify JWT** شغال (زي ما هو). مفيش أسرار جديدة.
 
-```js
-<p>{t("عربة التسوق")}</p>
-<p>{t("لمدة {duration} {unit}", { duration: 3, unit: "يوم" })}</p>
+---
+
+## ٥. إعدادات سوبابيز (لينك الباسورد)
+
+Supabase → **Authentication** → **URL Configuration**:
+
+- **Site URL**: `https://chat-brokerr.vercel.app`
+- **Redirect URLs**: ضيف السطور دي (كل واحدة في سطر):
+
+```
+https://chat-brokerr.vercel.app/**
+https://www.chat-brokerr.vercel.app/**
+http://localhost:3000/**
 ```
 
-Values can carry `{name}` placeholders; anything passed in `params` replaces
-them. A key with no entry falls back to the key itself, so a string that was
-missed still shows something readable instead of breaking the screen.
+لو عندك دومين تاني، ضيفه بنفس الشكل.
 
-`locale` is `ar-EG` or `en-US`, for the dates and times that are formatted for
-the reader (notification timestamps, chat message times).
+كود الإيميل بقى بيبعت `redirect_to` بموقعك انت، فمش هيرجع على `localhost` تاني — بس سوبابيز بترفض أي عنوان مش في القايمة دي وترجع لـSite URL، فالقايمة لازم تكون مظبوطة الأول.
 
-### Adding a string
+وفي **Authentication → Providers → Email**: اتأكد إن "Reset password" مش مقفول.
 
-1. Write the component with the Arabic text as the key: `t("نص عربي")`.
-2. Add that exact key with its English value to `EN` in `src/i18n/index.js`.
+---
 
-Nothing else is needed: no build step, no second file per language.
+## ٦. اتأكد بعد ما تخلص
 
-### What is translated
+1. افتح الشات من حسابين، ابعت صورة وتسجيل صوتي — بيظهروا للطرفين.
+2. هات لينك الصورة من الشبكة في المتصفح (`/object/sign/chat/...`) وافتحه في تاب من غير تسجيل دخول — المفروض يرفض.
+3. جرّب `POST /storage/v1/object/list/chat` بالـkey العام — المفروض يرجّع مفيش صلاحية.
+4. "نسيت كلمة السر" من اللابتوب، وافتح الإيميل من الموبايل — المفروض يفتح على الموقع وشاشة كلمة السر الجديدة.
+5. جرّب طلب لينك تاني بسرعة — الرسالة المفروض تقول «استنى ٤٠ ثانية» مش الرسالة العامة.
+6. سجّل دخول بكلمة سر غلط، وبعدين جرّب تحذف الحساب بكلمة سر غلط ٦ مرات — المرة السادسة المفروض تقول استنى ربع ساعة.
 
-Everything a visitor sees: header, side menu, categories, footer, home widgets
-(slider, categories, offers, most rented, recommendations), product cards,
-product page, reviews and the report form, favourites, cart, search, offers
-page, category page, not found, the first-visit demo card, auth screens, new
-product form, profile, chat, notifications, confirm dialogs and the error
-screen.
+---
 
-### What is not
+## ٧. حاجة صغيرة بره الكود
 
-- Product titles, descriptions, cities, categories and user names come from the
-  database and stay as the seller wrote them.
-- Backend and mock-server messages (`src/mock/server.js`) arrive already
-  written and are shown as they come.
-- The assistant's own replies and suggestion chips come from the rule-based
-  engine in `src/utils/product-finder.js`, which matches Arabic keywords. Its
-  greeting and error line follow the chosen language; the rest of its answers
-  stay Arabic.
-- The admin and dashboard pages (`src/pages/Admin.jsx`, `AdminProduct.jsx`,
-  `Dashboard.jsx`, `src/components/Dashbaord/*`) are untouched and stay Arabic.
+`.env` متسجل في الريبو (وهو مكتوب في `.gitignore` إنه ما يتسجلش). اللي جواه دلوقتي الموقع والـpublishable key، والاتنين عامّين أصلًا، فمفيش سر مسرّب — بس أول سر حقيقي تحطه هناك هيروح على GitHub. لو تحب تشيله من التتبع:
+
+```
+git rm --cached .env
+git commit -m "stop tracking .env"
+```
