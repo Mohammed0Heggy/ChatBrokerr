@@ -1,20 +1,29 @@
-// The admin inbox: complaints, suggestions and questions.
+// The admin inbox: complaints, suggestions and questions, as conversations.
 //
-// Every message keeps a status so nothing gets lost: وصلت (new) → اتقرت (read)
-// → اترد عليها (closed). A reply reaches the person as a notification and
-// stays on their «رسائلي للإدارة» page.
+// A ticket is one issue, with a thread. Whose turn it is shows at a glance:
+// دورك means the person is waiting on an answer. Answering hands it back to
+// them; only an explicit close ends it, and their next reply opens it again on
+// the same ticket rather than starting a new one.
 import { useCallback, useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faInbox, faPaperPlane, faCommentDots, faLightbulb, faCircleQuestion } from "@fortawesome/free-solid-svg-icons";
+import {
+  faInbox,
+  faPaperPlane,
+  faCommentDots,
+  faLightbulb,
+  faCircleQuestion,
+  faLock,
+  faReply,
+} from "@fortawesome/free-solid-svg-icons";
 import { backend } from "../../App";
 import { useI18n } from "../../i18n";
 import { C, btn, chip, empty, field, label, sub, when } from "./adminStyles";
 
 const FILTERS = [
-  { key: "new", label: "جديدة" },
-  { key: "read", label: "اتقرت" },
-  { key: "closed", label: "اترد عليها" },
-  { key: "", label: "الكل" },
+  { key: "waiting", label: "مستنية ردك" },
+  { key: "mine", label: "مستنية رد صاحبها" },
+  { key: "closed", label: "مقفولة" },
+  { key: "all", label: "الكل" },
 ];
 
 const KIND = {
@@ -23,10 +32,24 @@ const KIND = {
   question: { label: "سؤال", tone: "navy", icon: faCircleQuestion },
 };
 
+const TurnChip = ({ ticket, t }) => {
+  if (ticket.awaiting === "admin") {
+    return <span style={chip("gold")}>{t("دورك")}</span>;
+  }
+  if (ticket.awaiting === "user") {
+    return <span style={chip("navy")}>{t("مستنية رد صاحبها")}</span>;
+  }
+  return (
+    <span style={chip("green")}>
+      <FontAwesomeIcon icon={faLock} /> {t("مقفولة")}
+    </span>
+  );
+};
+
 const InboxPanel = ({ token, onChanged }) => {
   const { t } = useI18n();
-  const [filter, setFilter] = useState("new");
-  const [items, setItems] = useState(null);
+  const [filter, setFilter] = useState("waiting");
+  const [tickets, setTickets] = useState(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(null);
   const [reply, setReply] = useState("");
@@ -36,25 +59,25 @@ const InboxPanel = ({ token, onChanged }) => {
     setError("");
     try {
       const res = await fetch(
-        `${backend}/admin/inbox?status=${encodeURIComponent(filter)}`,
+        `${backend}/admin/inbox?filter=${encodeURIComponent(filter)}`,
         { headers: token ? { Authorization: `Bearer ${token}` } : {} }
       );
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || t("مش قادر أجيب الرسايل"));
-      setItems(data.messages || data.data || []);
+      setTickets(data.tickets || data.data || []);
     } catch (err) {
       setError(err.message || t("مش قادر أجيب الرسايل"));
-      setItems([]);
+      setTickets([]);
     }
   }, [filter, t, token]);
 
   useEffect(() => {
-    setItems(null);
+    setTickets(null);
     setOpen(null);
     load();
   }, [load]);
 
-  const act = async (id, text, status) => {
+  const act = async (id, text, action) => {
     setBusy(id);
     setError("");
     try {
@@ -64,7 +87,7 @@ const InboxPanel = ({ token, onChanged }) => {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ reply: text || null, status }),
+        body: JSON.stringify({ reply: text || null, action }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || t("الرد ماسجّلش"));
@@ -83,7 +106,7 @@ const InboxPanel = ({ token, onChanged }) => {
       <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.8rem" }}>
         {FILTERS.map((item) => (
           <button
-            key={item.key || "all"}
+            key={item.key}
             type="button"
             onClick={() => setFilter(item.key)}
             style={{
@@ -100,64 +123,75 @@ const InboxPanel = ({ token, onChanged }) => {
 
       {error && <p style={{ ...sub, color: C.red, fontWeight: 700 }}>{error}</p>}
 
-      {items === null ? (
+      {tickets === null ? (
         <p style={empty}>{t("بنجيب الرسايل…")}</p>
-      ) : items.length === 0 ? (
+      ) : tickets.length === 0 ? (
         <div style={empty}>
           <FontAwesomeIcon icon={faInbox} style={{ fontSize: "1.7rem", color: C.line }} />
           <p style={{ marginTop: "0.5rem" }}>
-            {filter === "new"
-              ? t("مفيش رسايل جديدة. لما حد يبعت شكوى أو اقتراح، هتلاقيه هنا.")
-              : t("مفيش رسايل في الحالة دي.")}
+            {filter === "waiting"
+              ? t("مفيش حاجة مستنية ردك. لما حد يبعت شكوى أو يرد على تذكرة، هتلاقيها هنا.")
+              : t("مفيش تذاكر في الحالة دي.")}
           </p>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.7rem" }}>
-          {items.map((item) => {
-            const kind = KIND[item.kind] || KIND.complaint;
-            const isOpen = open === item.id;
+          {tickets.map((ticket) => {
+            const kind = KIND[ticket.kind] || KIND.complaint;
+            const isOpen = open === ticket.id;
+            const entries = Array.isArray(ticket.entries) ? ticket.entries : [];
             return (
               <article
-                key={item.id}
+                key={ticket.id}
                 style={{
-                  border: `1px solid ${item.status === "new" ? C.gold : C.line}`,
+                  border: `1px solid ${ticket.awaiting === "admin" ? C.gold : C.line}`,
                   borderRadius: 14,
                   padding: "0.8rem 0.9rem",
-                  background: item.status === "new" ? "#fffdf8" : "#fff",
+                  background: ticket.awaiting === "admin" ? "#fffdf8" : "#fff",
                 }}
               >
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                   <span style={chip(kind.tone)}>
                     <FontAwesomeIcon icon={kind.icon} /> {t(kind.label)}
                   </span>
-                  <strong style={{ color: C.ink, flex: 1, minWidth: 140 }}>{item.subject}</strong>
-                  <span style={chip(item.status === "new" ? "gold" : item.status === "closed" ? "green" : "navy")}>
-                    {item.status === "new" ? t("جديدة") : item.status === "closed" ? t("اترد عليها") : t("اتقرت")}
-                  </span>
+                  <strong style={{ color: C.ink, flex: 1, minWidth: 140 }}>{ticket.subject}</strong>
+                  <span style={chip("soft")}>#{ticket.id}</span>
+                  <TurnChip ticket={ticket} t={t} />
                 </div>
 
-                <p style={{ ...sub, marginTop: "0.4rem", whiteSpace: "pre-wrap" }}>{item.body}</p>
-
                 <p style={{ ...sub, fontSize: "0.72rem", marginTop: "0.3rem" }}>
-                  {item.user_name || t("مستخدم")}
-                  {item.user_email ? ` · ${item.user_email}` : ""} · {when(item.created_at)}
-                  {item.product_title ? ` · ${t("عن إعلان")}: ${item.product_title}` : ""}
+                  {ticket.user_name || t("مستخدم")}
+                  {ticket.user_email ? ` · ${ticket.user_email}` : ""} · {when(ticket.last_entry_at || ticket.created_at)}
+                  {ticket.product_title ? ` · ${t("عن إعلان")}: ${ticket.product_title}` : ""}
                 </p>
 
-                {item.reply && (
-                  <div style={{ marginTop: "0.45rem", background: "#f3f8f5", border: "1px solid #d6eade", borderRadius: 10, padding: "0.5rem 0.7rem" }}>
-                    <p style={{ ...sub, color: C.green, fontWeight: 800, margin: 0 }}>{t("الرد")}</p>
-                    <p style={{ ...sub, whiteSpace: "pre-wrap" }}>{item.reply}</p>
-                  </div>
-                )}
+                <div style={{ marginTop: "0.5rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+                  {entries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      style={{
+                        background: entry.author === "admin" ? "#f3f8f5" : "#fbf8f4",
+                        border: `1px solid ${entry.author === "admin" ? "#d6eade" : C.line}`,
+                        borderRadius: 12,
+                        padding: "0.45rem 0.7rem",
+                      }}
+                    >
+                      <p style={{ ...sub, fontWeight: 800, margin: 0, fontSize: "0.72rem", color: entry.author === "admin" ? C.green : C.soft }}>
+                        {entry.author === "admin" ? t("الإدارة") : entry.name || t("صاحب التذكرة")}
+                        <span style={{ fontWeight: 400 }}> · {when(entry.at)}</span>
+                      </p>
+                      <p style={{ ...sub, margin: 0, whiteSpace: "pre-wrap" }}>{entry.body}</p>
+                    </div>
+                  ))}
+                </div>
 
                 {isOpen ? (
                   <div style={{ marginTop: "0.6rem" }}>
-                    <label style={label} htmlFor={`reply-${item.id}`}>
-                      {t("الرد (المستخدم هيشوفه إشعار وفي صفحة رسايله)")}
+                    <label style={label} htmlFor={`reply-${ticket.id}`}>
+                      {t("الرد (بيوصل صاحبه إشعار ويفضل على نفس التذكرة)")}
                     </label>
                     <textarea
-                      id={`reply-${item.id}`}
+                      id={`reply-${ticket.id}`}
                       style={{ ...field, minHeight: 80, resize: "vertical" }}
                       value={reply}
                       maxLength={1000}
@@ -167,19 +201,27 @@ const InboxPanel = ({ token, onChanged }) => {
                     <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.45rem", flexWrap: "wrap" }}>
                       <button
                         type="button"
-                        style={btn("primary", busy === item.id)}
-                        disabled={busy === item.id || !reply.trim()}
-                        onClick={() => act(item.id, reply, "closed")}
+                        style={btn("primary", busy === ticket.id)}
+                        disabled={busy === ticket.id || !reply.trim()}
+                        onClick={() => act(ticket.id, reply, "reply")}
+                      >
+                        <FontAwesomeIcon icon={faReply} /> {t("ابعت الرد")}
+                      </button>
+                      <button
+                        type="button"
+                        style={btn("gold", busy === ticket.id)}
+                        disabled={busy === ticket.id || !reply.trim()}
+                        onClick={() => act(ticket.id, reply, "close")}
                       >
                         <FontAwesomeIcon icon={faPaperPlane} /> {t("ابعت الرد واقفلها")}
                       </button>
                       <button
                         type="button"
-                        style={btn("ghost", busy === item.id)}
-                        disabled={busy === item.id}
-                        onClick={() => act(item.id, null, "read")}
+                        style={btn("ghost", busy === ticket.id)}
+                        disabled={busy === ticket.id}
+                        onClick={() => act(ticket.id, null, "close")}
                       >
-                        {t("علّمها كمقروءة")}
+                        <FontAwesomeIcon icon={faLock} /> {t("اقفلها من غير رد")}
                       </button>
                       <button
                         type="button"
@@ -199,21 +241,16 @@ const InboxPanel = ({ token, onChanged }) => {
                       type="button"
                       style={btn("gold")}
                       onClick={() => {
-                        setOpen(item.id);
-                        setReply(item.reply || "");
+                        setOpen(ticket.id);
+                        setReply("");
                       }}
                     >
-                      {t("رد")}
+                      <FontAwesomeIcon icon={faReply} /> {t("رد")}
                     </button>
-                    {item.status !== "closed" && (
-                      <button
-                        type="button"
-                        style={btn("ghost", busy === item.id)}
-                        disabled={busy === item.id}
-                        onClick={() => act(item.id, null, "read")}
-                      >
-                        {t("علّمها كمقروءة")}
-                      </button>
+                    {ticket.status === "closed" && (
+                      <span style={{ ...sub, fontSize: "0.75rem" }}>
+                        {t("مقفولة. لو رد صاحبها، هترجع للطابور لوحدها.")}
+                      </span>
                     )}
                   </div>
                 )}

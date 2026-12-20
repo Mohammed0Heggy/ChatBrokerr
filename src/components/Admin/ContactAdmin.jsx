@@ -27,7 +27,9 @@ const ContactAdmin = ({ open, token, kind = "complaint", productId = null, onClo
   const [form, setForm] = useState({ kind, subject: "", body: "" });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
+  // 'new' when this opened a ticket, 'joined' when it was added to the one the
+  // person already has open on the same subject.
+  const [done, setDone] = useState(null);
 
   if (!open) return null;
 
@@ -52,7 +54,7 @@ const ContactAdmin = ({ open, token, kind = "complaint", productId = null, onClo
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || t("الرسالة مابعتتش"));
-      setDone(true);
+      setDone(data.opened === false ? "joined" : "new");
       setForm({ kind: form.kind, subject: "", body: "" });
     } catch (err) {
       setError(err.message || t("الرسالة مابعتتش"));
@@ -101,7 +103,9 @@ const ContactAdmin = ({ open, token, kind = "complaint", productId = null, onClo
         {done ? (
           <div style={{ textAlign: "center", padding: "1rem 0.5rem" }}>
             <p style={{ ...sub, color: C.green, fontWeight: 800, fontSize: "0.95rem" }}>
-              {t("وصلت للإدارة، وهنرد عليك في «رسائلي للإدارة» جوه حسابك.")}
+              {done === "joined"
+                ? t("عندك تذكرة مفتوحة بنفس الموضوع، فضّلنا رسالتك عليها. هتلاقي المحادثة كلها في «رسائلي للإدارة».")
+                : t("وصلت للإدارة، وهنرد عليك في «رسائلي للإدارة» جوه حسابك.")}
             </p>
             <button type="button" style={{ ...btn("primary"), marginTop: "0.6rem" }} onClick={onClose}>
               {t("تمام")}
@@ -110,7 +114,7 @@ const ContactAdmin = ({ open, token, kind = "complaint", productId = null, onClo
         ) : (
           <>
             <p style={{ ...sub, marginTop: "0.35rem" }}>
-              {t("شكوى على حساب أو على الدفع، اقتراح، أو سؤال — اكتب هنا وهيوصل للإدارة على طول.")}
+              {t("شكوى على حساب أو على الدفع، اقتراح، أو سؤال — اكتب هنا وهيوصل للإدارة على طول. لو عندك تذكرة مفتوحة بنفس الموضوع، الرسالة بتتضاف عليها.")}
             </p>
 
             <div style={{ display: "flex", gap: "0.4rem", margin: "0.7rem 0", flexWrap: "wrap" }}>

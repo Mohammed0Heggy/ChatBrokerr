@@ -9,13 +9,15 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFlag, faTrashCan, faCheck, faBan, faInbox } from "@fortawesome/free-solid-svg-icons";
 import { backend } from "../../App";
 import { useI18n } from "../../i18n";
-import { C, btn, chip, empty, sub, when } from "./adminStyles";
+import { C, btn, chip, empty, field, sub, when } from "./adminStyles";
 
 const ReportsPanel = ({ token, onChanged }) => {
   const { t } = useI18n();
   const [items, setItems] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(null);
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -36,23 +38,46 @@ const ReportsPanel = ({ token, onChanged }) => {
     load();
   }, [load]);
 
-  const run = async (url, method, reportId, patch) => {
-    setBusy(reportId);
+  // One call decides the report and tells the person who filed it what
+  // happened (public.admin_resolve_report). The reason is optional and shows
+  // up in their notification.
+  const resolve = async (report, action) => {
+    setBusy(report.id);
     setError("");
+    setNote({});
     try {
-      const res = await fetch(`${backend}${url}`, {
-        method,
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      const res = await fetch(`${backend}/admin/reports/${report.id}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action, reason: reason || null }),
       });
-      const data = await res.json().catch(() => ({}));
+      const data = await res.json();
       if (!res.ok) throw new Error(data.message || t("الحركة ماسجّلتش"));
-      setItems((prev) => (prev || []).map((item) => (item.id === reportId ? { ...item, ...patch } : item)));
+      setItems((prev) =>
+        (prev || []).map((item) =>
+          item.id === report.id
+            ? {
+                ...item,
+                status: "closed",
+                product: action === "removed" && data.removed ? null : item.product,
+              }
+            : item
+        )
+      );
+      if (action === "removed" && data.removed === false) {
+        setNote({ id: report.id, text: t("الإعلان عليه صفقات مفتوحة، فمقدرناش نشيله. البلاغ اتقفل وصاحبه اتبلّغ.") });
+      }
+      setReason("");
       if (onChanged) onChanged();
     } catch (err) {
       setError(err.message || t("الحركة ماسجّلتش"));
     }
     setBusy(null);
   };
+
 
   if (items === null) return <p style={empty}>{t("بنجيب البلاغات…")}</p>;
 
@@ -114,51 +139,48 @@ const ReportsPanel = ({ token, onChanged }) => {
                 </div>
 
                 {open && (
-                  <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.6rem", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      style={btn("primary", busy === report.id)}
-                      disabled={busy === report.id}
-                      onClick={() => run(`/admin/reports/${report.id}/close`, "POST", report.id, { status: "closed" })}
-                    >
-                      <FontAwesomeIcon icon={faCheck} /> {t("اقفل البلاغ")}
-                    </button>
-                    {report.product && (
+                  <div style={{ marginTop: "0.6rem" }}>
+                    <input
+                      style={{ ...field, marginBottom: "0.45rem" }}
+                      value={reason}
+                      maxLength={200}
+                      onChange={(event) => setReason(event.target.value)}
+                      placeholder={t("ملاحظة لصاحب البلاغ (اختياري)")}
+                    />
+                    <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
                       <button
                         type="button"
-                        style={btn("danger", busy === report.id)}
+                        style={btn("primary", busy === report.id)}
                         disabled={busy === report.id}
-                        onClick={() =>
-                          run(`/admin/products/${report.product.id}`, "DELETE", report.id, {
-                            status: "closed",
-                            product: null,
-                          })
-                        }
+                        onClick={() => resolve(report, "reviewed")}
                       >
-                        <FontAwesomeIcon icon={faTrashCan} /> {t("احذف الإعلان")}
+                        <FontAwesomeIcon icon={faCheck} /> {t("اقفل البلاغ")}
                       </button>
-                    )}
-                    {owner && (
-                      <button
-                        type="button"
-                        style={btn("ghost", busy === report.id)}
-                        disabled={busy === report.id}
-                        onClick={() =>
-                          run(
-                            `/admin/users/${owner.id}/${owner.isBlocked ? "unblock" : "block"}`,
-                            "POST",
-                            report.id,
-                            {
-                              product: {
-                                ...report.product,
-                                owner: { ...owner, isBlocked: !owner.isBlocked },
-                              },
-                            }
-                          )
-                        }
-                      >
-                        <FontAwesomeIcon icon={faBan} /> {owner.isBlocked ? t("شيل الحظر") : t("احظر المستخدم")}
-                      </button>
+                      {report.product && (
+                        <button
+                          type="button"
+                          style={btn("danger", busy === report.id)}
+                          disabled={busy === report.id}
+                          onClick={() => resolve(report, "removed")}
+                        >
+                          <FontAwesomeIcon icon={faTrashCan} /> {t("احذف الإعلان")}
+                        </button>
+                      )}
+                      {owner && (
+                        <button
+                          type="button"
+                          style={btn("ghost", busy === report.id)}
+                          disabled={busy === report.id}
+                          onClick={() => resolve(report, "blocked")}
+                        >
+                          <FontAwesomeIcon icon={faBan} /> {t("احظر المستخدم")}
+                        </button>
+                      )}
+                    </div>
+                    {note && note.id === report.id && (
+                      <p style={{ ...sub, color: C.red, fontWeight: 700, marginTop: "0.4rem" }}>
+                        {note.text}
+                      </p>
                     )}
                   </div>
                 )}

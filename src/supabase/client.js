@@ -2160,26 +2160,33 @@ const saveReview = async (productId, body) => {
 };
 
 const fileReport = async (body) => {
-  const profile = await currentProfile({ create: true });
   const productId = Number(body.product_id);
   const reason = String(body.reason || "").trim();
   if (!productId) throw new BackendError("مفيش إعلان في الطلب", 400);
   if (!REVIEW_REASONS.includes(reason)) {
     throw new BackendError("اختار سبب البلاغ", 400);
   }
-  await rest("reports", {
+  // One report per person per listing: the function answers "already" with the
+  // date instead of failing on the unique rule.
+  const { data } = await rest("rpc/file_report", {
     method: "POST",
-    body: [
-      {
-        product_id: productId,
-        reporter_id: profile.id,
-        reason,
-        details: String(body.details || "").slice(0, 1000),
-      },
-    ],
-    prefer: "return=minimal",
+    body: {
+      p_product_id: productId,
+      p_reason: reason,
+      p_details: String(body.details || "").slice(0, 1000) || null,
+    },
   });
-  return { success: true, message: "وصلنا البلاغ، شكراً" };
+  const answer = data || {};
+  if (answer.already) {
+    return {
+      success: true,
+      already: true,
+      at: answer.at || null,
+      status: answer.status || "open",
+      message: "انت بلّغت عن الإعلان ده قبل كده.",
+    };
+  }
+  return { success: true, already: false, id: answer.id, message: "وصلنا البلاغ، شكراً" };
 };
 
 // ---------------------------------------------------------------- admin ----
@@ -2220,6 +2227,21 @@ const listReports = async () => {
     })),
     reasons: REVIEW_REASONS,
   };
+};
+
+// What the admin decided, in one call: close the report, do the thing, and
+// tell the person who filed it what happened (public.admin_resolve_report).
+const adminResolveReport = async (id, action, reason) => {
+  await requireAdmin();
+  const { data } = await rest("rpc/admin_resolve_report", {
+    method: "POST",
+    body: {
+      p_report_id: Number(id),
+      p_action: action || "reviewed",
+      p_reason: String(reason || "").trim() || null,
+    },
+  });
+  return { ...(data || {}), data };
 };
 
 const closeReport = async (id) => {
@@ -2489,25 +2511,48 @@ const myAdminMessages = async () => {
   return { data: list, payload: list, messages: list };
 };
 
-const adminInbox = async (status) => {
+const adminInbox = async (filter) => {
   const { data } = await rest("rpc/admin_messages_list", {
     method: "POST",
-    body: { p_status: status || null },
+    body: { p_filter: filter || "waiting" },
   });
   const list = Array.isArray(data) ? data : [];
-  return { data: list, payload: list, messages: list };
+  return { data: list, payload: list, tickets: list, messages: list };
 };
 
-const adminReplyMessage = async (id, reply, status) => {
+// A ticket is a conversation, not a message and a reply: the admin answers
+// ('reply', the ticket goes back to the person) or closes it ('close', which
+// only an explicit action does).
+const adminReplyMessage = async (id, reply, action) => {
   const { data } = await rest("rpc/admin_reply_message", {
     method: "POST",
     body: {
       p_id: Number(id),
       p_reply: String(reply || "").trim() || null,
-      p_status: status || "closed",
+      p_action: action === "close" ? "close" : "reply",
     },
   });
   return { ...(data || {}), data };
+};
+
+// The person's side of the same ticket: a reply puts it back in the admin's
+// queue even when it was closed, and they can close it themselves.
+const userReplyMessage = async (id, body) => {
+  const text = String(body || "").trim();
+  if (!text) throw new BackendError("اكتب ردك الأول", 400);
+  const { data } = await rest("rpc/user_reply_message", {
+    method: "POST",
+    body: { p_id: Number(id), p_body: text },
+  });
+  return { ...(data || {}), data, message: "وصل ردك للإدارة." };
+};
+
+const userCloseMessage = async (id) => {
+  const { data } = await rest("rpc/user_close_message", {
+    method: "POST",
+    body: { p_id: Number(id) },
+  });
+  return { ...(data || {}), data, message: "التذكرة اتقفلت." };
 };
 
 // --------------------------------------------------------------- reads -----
@@ -2629,12 +2674,21 @@ const answer = async (endpoint, init = {}) => {
     return myAdminMessages();
   }
   if (path === "admin/inbox" && method === "GET") {
-    return adminInbox(query.get("status") || "");
+    return adminInbox(query.get("filter") || "waiting");
   }
   const inboxReply = path.match(/^admin\/inbox\/(\d+)$/);
   if (inboxReply && method === "POST") {
     const body = parseBody(init.body);
-    return adminReplyMessage(inboxReply[1], body.reply, body.status);
+    return adminReplyMessage(inboxReply[1], body.reply, body.action);
+  }
+  // The person's side of the same ticket.
+  const myTicket = path.match(/^messages\/admin\/(\d+)$/);
+  if (myTicket && method === "POST") {
+    return userReplyMessage(myTicket[1], parseBody(init.body).body);
+  }
+  const myTicketClose = path.match(/^messages\/admin\/(\d+)\/close$/);
+  if (myTicketClose && method === "POST") {
+    return userCloseMessage(myTicketClose[1]);
   }
 
   // ---- reports and the admin ----
@@ -2647,6 +2701,11 @@ const answer = async (endpoint, init = {}) => {
   const closeMatch = path.match(/^admin\/reports\/(\d+)\/close$/);
   if (closeMatch && method === "POST") {
     return closeReport(closeMatch[1]);
+  }
+  const resolveMatch = path.match(/^admin\/reports\/(\d+)$/);
+  if (resolveMatch && method === "POST") {
+    const body = parseBody(init.body);
+    return adminResolveReport(resolveMatch[1], body.action, body.reason);
   }
   const statsMatch = path.match(/^admin\/products\/(\d+)\/stats$/);
   if (statsMatch && method === "GET") {

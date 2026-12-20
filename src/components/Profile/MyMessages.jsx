@@ -1,14 +1,20 @@
-// «رسائلي للإدارة» — what the person sent, and the admin's reply.
+// «رسائلي للإدارة» — one ticket per issue, with the whole conversation on it.
 //
-// A complaint that disappears into an inbox with no visible answer is worse
-// than no inbox at all, so every message keeps its status and its reply on
-// this page.
+// The person can reply at any time, including after the admin closed it: the
+// reply goes back on the same ticket and returns it to the admin's queue. No
+// new ticket for the same problem, so the admin always knows which thread is
+// which.
 import { useCallback, useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCommentDots, faInbox } from "@fortawesome/free-solid-svg-icons";
+import {
+  faCommentDots,
+  faInbox,
+  faLock,
+  faPaperPlane,
+} from "@fortawesome/free-solid-svg-icons";
 import { backend } from "../../App";
 import { useI18n } from "../../i18n";
-import { C, btn, card, chip, sub, title, when } from "../Admin/adminStyles";
+import { C, btn, card, chip, field, sub, title, when } from "../Admin/adminStyles";
 
 const KIND_TEXT = {
   complaint: "شكوى",
@@ -16,16 +22,19 @@ const KIND_TEXT = {
   question: "سؤال",
 };
 
-const STATUS = {
-  new: { label: "وصلت", tone: "gold" },
-  read: { label: "اتقرت", tone: "navy" },
-  closed: { label: "اترد عليها", tone: "green" },
+const TURN = {
+  admin: { label: "مستنية رد الإدارة", tone: "gold" },
+  user: { label: "دورك", tone: "navy" },
+  closed: { label: "مقفولة", tone: "green" },
 };
 
 const MyMessages = ({ token, onOpenContact }) => {
   const { t } = useI18n();
-  const [items, setItems] = useState(null);
+  const [tickets, setTickets] = useState(null);
   const [error, setError] = useState("");
+  const [openId, setOpenId] = useState(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -35,16 +44,57 @@ const MyMessages = ({ token, onOpenContact }) => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || t("مش قادر أجيب رسايلك"));
-      setItems(data.messages || data.data || []);
+      setTickets(data.messages || data.data || []);
     } catch (err) {
       setError(err.message || t("مش قادر أجيب رسايلك"));
-      setItems([]);
+      setTickets([]);
     }
   }, [t, token]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const reply = async (ticket) => {
+    if (!draft.trim()) return;
+    setBusy(ticket.id);
+    setError("");
+    try {
+      const res = await fetch(`${backend}/messages/admin/${ticket.id}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ body: draft }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || t("الرد مابعتش"));
+      setDraft("");
+      setOpenId(null);
+      await load();
+    } catch (err) {
+      setError(err.message || t("الرد مابعتش"));
+    }
+    setBusy(null);
+  };
+
+  const close = async (ticket) => {
+    setBusy(ticket.id);
+    setError("");
+    try {
+      const res = await fetch(`${backend}/messages/admin/${ticket.id}/close`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || t("التذكرة ماقفلتش"));
+      await load();
+    } catch (err) {
+      setError(err.message || t("التذكرة ماقفلتش"));
+    }
+    setBusy(null);
+  };
 
   return (
     <div style={card}>
@@ -60,9 +110,9 @@ const MyMessages = ({ token, onOpenContact }) => {
 
       {error && <p style={{ ...sub, color: C.red, fontWeight: 700 }}>{error}</p>}
 
-      {items === null ? (
+      {tickets === null ? (
         <p style={sub}>{t("بنجيب رسايلك…")}</p>
-      ) : items.length === 0 ? (
+      ) : tickets.length === 0 ? (
         <div style={{ textAlign: "center", padding: "1.5rem 0.5rem" }}>
           <FontAwesomeIcon icon={faInbox} style={{ fontSize: "1.6rem", color: C.line }} />
           <p style={{ ...sub, marginTop: "0.5rem" }}>
@@ -70,35 +120,104 @@ const MyMessages = ({ token, onOpenContact }) => {
           </p>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginTop: "0.7rem" }}>
-          {items.map((item) => {
-            const state = STATUS[item.status] || STATUS.new;
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.7rem", marginTop: "0.7rem" }}>
+          {tickets.map((ticket) => {
+            const turn = TURN[ticket.awaiting] || TURN.admin;
+            const entries = Array.isArray(ticket.entries) ? ticket.entries : [];
+            const writing = openId === ticket.id;
             return (
               <div
-                key={item.id}
-                style={{ border: `1px solid ${C.line}`, borderRadius: 14, padding: "0.75rem 0.85rem" }}
+                key={ticket.id}
+                style={{
+                  border: `1px solid ${ticket.awaiting === "user" ? C.gold : C.line}`,
+                  borderRadius: 14,
+                  padding: "0.75rem 0.85rem",
+                  background: ticket.awaiting === "user" ? "#fffdf8" : "#fff",
+                }}
               >
                 <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
-                  <span style={chip("navy")}>{t(KIND_TEXT[item.kind] || "رسالة")}</span>
-                  <strong style={{ color: C.ink, fontSize: "0.9rem" }}>{item.subject}</strong>
-                  <span style={{ ...chip(state.tone), marginInlineStart: "auto" }}>{t(state.label)}</span>
+                  <span style={chip("navy")}>{t(KIND_TEXT[ticket.kind] || "رسالة")}</span>
+                  <strong style={{ color: C.ink, fontSize: "0.9rem", flex: 1, minWidth: 120 }}>
+                    {ticket.subject}
+                  </strong>
+                  <span style={chip(turn.tone)}>
+                    {ticket.awaiting === "closed" && <FontAwesomeIcon icon={faLock} />} {t(turn.label)}
+                  </span>
                 </div>
-                <p style={{ ...sub, marginTop: "0.35rem", whiteSpace: "pre-wrap" }}>{item.body}</p>
-                <p style={{ ...sub, fontSize: "0.72rem", marginTop: "0.3rem" }}>{when(item.created_at)}</p>
-                {item.reply && (
-                  <div
-                    style={{
-                      marginTop: "0.5rem",
-                      background: "#f3f8f5",
-                      border: "1px solid #d6eade",
-                      borderRadius: 12,
-                      padding: "0.6rem 0.75rem",
-                    }}
-                  >
-                    <p style={{ ...sub, color: C.green, fontWeight: 800, margin: 0 }}>
-                      {t("رد الإدارة")}
-                    </p>
-                    <p style={{ ...sub, whiteSpace: "pre-wrap" }}>{item.reply}</p>
+
+                <div style={{ marginTop: "0.45rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+                  {entries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      style={{
+                        alignSelf: entry.author === "user" ? "flex-start" : "flex-end",
+                        maxWidth: "92%",
+                        background: entry.author === "user" ? "#fbf8f4" : "#f3f8f5",
+                        border: `1px solid ${entry.author === "user" ? C.line : "#d6eade"}`,
+                        borderRadius: 12,
+                        padding: "0.45rem 0.7rem",
+                      }}
+                    >
+                      <p style={{ ...sub, margin: 0, fontSize: "0.7rem", fontWeight: 800, color: entry.author === "user" ? C.soft : C.green }}>
+                        {entry.author === "user" ? t("أنت") : t("الإدارة")} · {when(entry.at)}
+                      </p>
+                      <p style={{ ...sub, margin: 0, whiteSpace: "pre-wrap" }}>{entry.body}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {writing ? (
+                  <div style={{ marginTop: "0.5rem" }}>
+                    <textarea
+                      style={{ ...field, minHeight: 70, resize: "vertical" }}
+                      value={draft}
+                      maxLength={1000}
+                      onChange={(event) => setDraft(event.target.value)}
+                      placeholder={t("اكتب ردك على نفس التذكرة.")}
+                    />
+                    <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.4rem", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        style={btn("primary", busy === ticket.id || !draft.trim())}
+                        disabled={busy === ticket.id || !draft.trim()}
+                        onClick={() => reply(ticket)}
+                      >
+                        <FontAwesomeIcon icon={faPaperPlane} /> {t("ابعت الرد")}
+                      </button>
+                      <button
+                        type="button"
+                        style={btn("ghost")}
+                        onClick={() => {
+                          setOpenId(null);
+                          setDraft("");
+                        }}
+                      >
+                        {t("إلغاء")}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      style={btn(ticket.awaiting === "user" ? "gold" : "ghost")}
+                      onClick={() => {
+                        setOpenId(ticket.id);
+                        setDraft("");
+                      }}
+                    >
+                      {ticket.status === "closed" ? t("افتحها ورد") : t("رد")}
+                    </button>
+                    {ticket.status === "open" && (
+                      <button
+                        type="button"
+                        style={btn("ghost", busy === ticket.id)}
+                        disabled={busy === ticket.id}
+                        onClick={() => close(ticket)}
+                      >
+                        <FontAwesomeIcon icon={faLock} /> {t("اقفلها، المشكلة اتحلت")}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

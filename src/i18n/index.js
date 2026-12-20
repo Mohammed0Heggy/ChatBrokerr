@@ -542,6 +542,46 @@ export const EN = {
   "احذف الحساب نهائيًا": "Delete the account for good",
   "رجوع": "Back",
 
+  // ---- reports: one per person, and the reporter hears back ----
+  "ملاحظة لصاحب البلاغ (اختياري)": "A note for the reporter (optional)",
+  "الإعلان عليه صفقات مفتوحة، فمقدرناش نشيله. البلاغ اتقفل وصاحبه اتبلّغ.":
+    "The listing has open deals, so it couldn't be removed. The report was closed and the reporter was told.",
+  "انت بلّغت عن الإعلان ده قبل كده، بتاريخ {date}.":
+    "You already reported this listing, on {date}.",
+  "انت بلّغت عن الإعلان ده قبل كده.": "You already reported this listing.",
+
+  // ---- a complaint is a ticket with a conversation ----
+  "دورك": "Your turn",
+  "مستنية ردك": "Waiting on you",
+  "مستنية رد صاحبها": "Waiting on the sender",
+  "مستنية رد الإدارة": "Waiting on the admin",
+  "مقفولة": "Closed",
+  "افتحها ورد": "Reopen and reply",
+  "اقفلها، المشكلة اتحلت": "Close it, it's sorted",
+  "ابعت الرد": "Send the reply",
+  "ابعت الرد واقفلها": "Send the reply and close",
+  "اقفلها من غير رد": "Close without a reply",
+  "الرد (بيوصل صاحبه إشعار ويفضل على نفس التذكرة)":
+    "Reply (reaches the sender as a notification and stays on the same ticket)",
+  "الرد (المستخدم هيشوفه إشعار وفي صفحة رسايله)":
+    "Reply (the person sees it as a notification and on their messages page)",
+  "مقفولة. لو رد صاحبها، هترجع للطابور لوحدها.":
+    "Closed. If the sender replies, it returns to the queue by itself.",
+  "مفيش حاجة مستنية ردك. لما حد يبعت شكوى أو يرد على تذكرة، هتلاقيها هنا.":
+    "Nothing is waiting on you. When someone sends a complaint or replies on a ticket, it shows up here.",
+  "مفيش تذاكر في الحالة دي.": "No tickets in this state.",
+  "اكتب ردك على نفس التذكرة.": "Write your reply on the same ticket.",
+  "الرد مابعتش": "The reply didn't go through",
+  "التذكرة ماقفلتش": "The ticket wasn't closed",
+  "عندك تذكرة مفتوحة بنفس الموضوع، فضّلنا رسالتك عليها. هتلاقي المحادثة كلها في «رسائلي للإدارة».":
+    "You already have an open ticket on this subject, so your message was added to it. The whole conversation is in \u00abMy messages\u00bb.",
+  "شكوى على حساب أو على الدفع، اقتراح، أو سؤال — اكتب هنا وهيوصل للإدارة على طول. لو عندك تذكرة مفتوحة بنفس الموضوع، الرسالة بتتضاف عليها.":
+    "A complaint about an account or a payment, a suggestion, or a question: write it here and it reaches the admin right away. If you already have an open ticket on the same subject, the message is added to it.",
+  "كل تذكرة بمحادثتها. اللي مستني ردك بيطلع الأول، والرد بيرجّعها لصاحبها.":
+    "Every ticket with its conversation. The ones waiting on you come first, and a reply hands the ticket back to the sender.",
+  "اكتب ردك الأول": "Write your reply first",
+  "صاحب التذكرة": "The sender",
+
   // ---- verification, deals timeline, admin area, contact form ----
   "موثّق": "Verified",
   "توثيق الحساب": "Account verification",
@@ -642,10 +682,7 @@ export const EN = {
     "No new messages. When someone sends a complaint or a suggestion, it shows up here.",
   "مفيش رسايل في الحالة دي.": "No messages in this state.",
   "الرد": "Reply",
-  "الرد (المستخدم هيشوفه إشعار وفي صفحة رسايله)":
-    "Reply (the person sees it as a notification and on their messages page)",
   "اكتب رد واضح ومختصر.": "Write a clear, short reply.",
-  "ابعت الرد واقفلها": "Send the reply and close it",
   "علّمها كمقروءة": "Mark as read",
   "رد": "Reply",
   "عن إعلان": "about a listing",

@@ -125,6 +125,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
   const [reportDetails, setReportDetails] = useState("");
   const [reportError, setReportError] = useState("");
   const [reportSent, setReportSent] = useState(false);
+  const [reportAlready, setReportAlready] = useState("");
   // Marking the listing sold, swapped or rented answers with the saved row, so
   // the page shows the new state straight away.
   const [stateChange, setStateChange] = useState({});
@@ -301,6 +302,15 @@ const ProductDetails = ({ className, details, error, loading }) => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || t("البلاغ مابعتش"));
+      // One report per person per listing: a second attempt says when the
+      // first one was, instead of quietly doing nothing.
+      setReportAlready(
+        data.already && data.at
+          ? t("انت بلّغت عن الإعلان ده قبل كده، بتاريخ {date}.", {
+              date: new Date(data.at).toLocaleDateString("ar-EG"),
+            })
+          : ""
+      );
       setReportSent(true);
       setReportOpen(false);
     } catch (err) {
@@ -456,7 +466,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
             )}
             {reportSent && (
               <p className="text-success fw-semibold mb-0">
-                {t("وصلنا البلاغ، شكراً — هنراجعه.")}
+                {reportAlready || t("وصلنا البلاغ، شكراً — هنراجعه.")}
               </p>
             )}
             {favoriteError && (
