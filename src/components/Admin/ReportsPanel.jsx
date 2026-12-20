@@ -131,7 +131,18 @@ const ReportsPanel = ({ token, onChanged }) => {
                     )}
                     {report.details && <p style={{ ...sub, marginTop: "0.25rem" }}>{report.details}</p>}
                     <p style={{ ...sub, fontSize: "0.72rem", marginTop: "0.25rem" }}>
-                      {owner ? `${t("صاحب الإعلان")}: ${owner.name}${owner.isBlocked ? ` (${t("محظور")})` : ""} · ` : ""}
+                      {owner ? (
+                        <>
+                          {t("صاحب الإعلان")}:{" "}
+                          <Link
+                            to={`/admin/user/${owner.id}`}
+                            style={{ color: C.navy, fontWeight: 700 }}
+                          >
+                            {owner.name}
+                          </Link>
+                          {owner.isBlocked ? ` (${t("محظور")})` : ""} ·{" "}
+                        </>
+                      ) : null}
                       {t("من")} {report.reporter ? report.reporter.name : t("مستخدم")} · {when(report.at)}
                     </p>
                   </div>

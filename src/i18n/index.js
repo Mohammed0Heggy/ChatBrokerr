@@ -23,6 +23,16 @@ export const DEFAULT_LANGUAGE = "ar";
 const STORAGE_KEY = "chatBrokerLang";
 
 export const EN = {
+  "صورة شخصية": "Profile photo",
+  "اختياري — تقدر تضيفها بعدين من حسابك.": "Optional - you can add it later from your account.",
+  "شيل الصورة": "Remove photo",
+  "أضف صورة": "Add a photo",
+  "لسه مفيش صورة شخصية": "No profile photo yet",
+  "الصورة بتخلي اللي بتتعامل معاه يطمن. مش شرط، بس بتفرق كتير.": "A photo puts the person you are dealing with at ease. Not required, but it makes a real difference.",
+  "الصورة مترفعتش. جرّب تاني.": "The photo did not upload. Try again.",
+  "ناقصك صورة شخصية": "You have no profile photo yet",
+  "ضيفها عشان اللي بتتعامل معاه يعرف مين انت.": "Add one so the person you deal with knows who you are.",
+  "مش دلوقتي": "Not now",
   "الإشعارات": "Notifications",
   "إضافة منتج للحجز": "List a product",
   "حسابي": "My account",
@@ -542,6 +552,83 @@ export const EN = {
   "احذف الحساب نهائيًا": "Delete the account for good",
   "رجوع": "Back",
 
+  // ---- the person's own city ----
+  "اختار محافظتك": "Choose your governorate",
+  "اختار محافظتك عشان الناس تعرف تلاقيك.": "Choose your governorate so people know where to find you.",
+
+  // ---- contact details for the admin ----
+  "بيانات التواصل": "Contact details",
+  "واتساب": "WhatsApp",
+  "مفيش رقم موبايل": "No phone number",
+  "مفيش إيميل": "No email",
+  "بيعلن في": "Lists in",
+  "دوّر بالاسم أو الإيميل أو الموبايل": "Search by name, email or phone",
+
+  // ---- a blocked account ----
+  "الحساب ده محظور": "This account is blocked",
+  "مش هتقدر تستخدم الموقع دلوقتي. لو فيه حاجة محتاج توضّحها، كلّم الإدارة من صفحة الشكاوى.":
+    "You can't use the site right now. If there is something you need to explain, contact the admin from the complaints page.",
+  "صفحة الشكاوى": "Complaints page",
+  "الحساب ده محظور. كلّم الإدارة لو فيه حاجة محتاج توضّحها.":
+    "This account is blocked. Contact the admin if there is something you need to explain.",
+
+  // ---- one person's page, for the admin ----
+  "الصفحة الكاملة": "Full page",
+  "رجوع للمستخدمين": "Back to users",
+  "الحساب مش موجود.": "That account doesn't exist.",
+  "نشط": "Active",
+  "التوثيق": "Verification",
+  "سبب الإجراء (بيتسجل في السجل)": "Reason for the action (goes into the log)",
+  "احظر الحساب": "Block the account",
+  "ابعت رسالة": "Send a message",
+  "إعلانات": "Listings",
+  "معروض دلوقتي": "Live now",
+  "صفقات": "Deals",
+  "صفقات مفتوحة": "Open deals",
+  "إعلاناته والصفقات اللي عليها": "Their listings and the deals on them",
+  "كل إعلان، وتحته اللي بيحصل عليه: مين الطرف التاني، والحالة، والتواريخ.":
+    "Every listing, and under it what is happening on it: the other party, the status, the dates.",
+  "مفيش إعلانات لسه.": "No listings yet.",
+  "معروض": "Offered",
+  "اتباع": "Sold",
+  "اتستبدل": "Swapped",
+  "مخفي": "Hidden",
+  "اقفل الصفقات": "Hide the deals",
+  "الصفقات ({count})": "Deals ({count})",
+  "رجّعه للموقع": "Put it back",
+  "اخفيه": "Hide it",
+  "احذفه": "Delete it",
+  "رسالة عن الإعلان": "Message about the listing",
+  "مفيش صفقات على الإعلان ده.": "No deals on this listing.",
+  "اقفل الصفقة": "Close the deal",
+  "بلاغات على إعلاناته": "Reports on their listings",
+  "مفيش بلاغات.": "No reports.",
+  "تذاكرته": "Their tickets",
+  "مفيش تذاكر.": "No tickets.",
+  "افتح صندوق الرسايل": "Open the inbox",
+  "سجل الإجراءات على الحساب": "Action log for this account",
+  "مفيش إجراءات مسجلة.": "No actions recorded.",
+  "رسالة لصاحب الحساب": "A message to this person",
+  "الرسالة هتتبعت بخصوص «{title}» وهتظهر في صندوقه مرتبطة بالإعلان.":
+    "The message is sent about \u00ab{title}\u00bb and shows in their inbox tied to that listing.",
+  "الرسالة هتظهر في صندوقه في «رسائلي».": "The message shows in their inbox under \u00abMy messages\u00bb.",
+  "اكتب رسالتك.": "Write your message.",
+  "الرسالة وصلت لصاحب الحساب في «رسائلي».": "The message reached them under \u00abMy messages\u00bb.",
+  "الرسالة وصلت لصاحب الحساب.": "The message reached them.",
+  "اتعمل واتسجل في سجل الإجراءات.": "Done, and recorded in the action log.",
+  "الإعلان عليه صفقات، فاتخفى بدل ما يتمسح.":
+    "The listing has deals, so it was hidden instead of deleted.",
+  "حظر": "Block",
+  "شيل حظر": "Unblock",
+  "توثيق": "Verify",
+  "شيل توثيق": "Remove verification",
+  "إخفاء إعلان": "Hide listing",
+  "إرجاع إعلان": "Restore listing",
+  "حذف إعلان": "Delete listing",
+  "قفل صفقة": "Close deal",
+  "رسالة": "Message",
+  "أدمن": "Admin",
+
   // ---- reports: one per person, and the reporter hears back ----
   "ملاحظة لصاحب البلاغ (اختياري)": "A note for the reporter (optional)",
   "الإعلان عليه صفقات مفتوحة، فمقدرناش نشيله. البلاغ اتقفل وصاحبه اتبلّغ.":
@@ -627,7 +714,6 @@ export const EN = {
   "شكوى": "Complaint",
   "اقتراح": "Suggestion",
   "سؤال": "Question",
-  "رسالة": "Message",
   "وصلت": "Received",
   "اتقرت": "Read",
   "اترد عليها": "Answered",
@@ -692,7 +778,6 @@ export const EN = {
   "دوّر": "Search",
   "بنجيب المستخدمين…": "Loading the users…",
   "مفيش حد بالاسم ده.": "Nobody by that name.",
-  "أدمن": "Admin",
   "محظور": "Blocked",
   "شيل التوثيق": "Remove verification",
   "وثّق": "Verify",
@@ -723,7 +808,6 @@ export const EN = {
   "كل حاجة محتاجة قرار في مكان واحد.": "Everything that needs a decision, in one place.",
   "{count} مستخدم": "{count} users",
   "حدّث": "Refresh",
-  "التوثيق": "Verification",
   "الرسايل": "Messages",
   "المستخدمون": "Users",
   "بلاغات على إعلانات. القرار: اقفل البلاغ، احذف الإعلان، أو احظر صاحبه.":

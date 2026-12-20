@@ -2,7 +2,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.min.js";
 import "./App.css";
 import "./mobile-fix.css";
-import { Route, Routes, useSearchParams, useNavigate } from "react-router-dom";
+import { Link, Route, Routes, useSearchParams, useNavigate } from "react-router-dom";
 import Home from "./pages/Home";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "./components/Header/Header";
@@ -13,6 +13,7 @@ import SingleCategory from "./pages/SingleCategory";
 import Favorites from "./pages/Favorites";
 import Cart from "./pages/Cart";
 import Admin from "./pages/Admin";
+import AdminUser from "./pages/AdminUser";
 import AdminProduct from "./pages/AdminProduct";
 import SingleProduct from "./pages/SingleProduct";
 import Auth from "./components/Auth/Auth";
@@ -23,6 +24,7 @@ import { logout, authenticateUser } from "./store/auth-slice";
 import {
   sessionToken,
   sessionUser,
+  sessionState,
   consumeAuthRedirect,
 } from "./supabase/client";
 import Chat from "./pages/Chat";
@@ -33,6 +35,7 @@ import Legal from "./pages/Legal";
 import Orders from "./pages/Orders";
 import Checkout from "./pages/Checkout";
 import ErrorBoundary from "./components/ErrorBoundary";
+import PhotoNudge from "./components/Profile/PhotoNudge";
 import { useI18n } from "./i18n";
 
 export const backend = "https://chat-broker-api.azurewebsites.net/api/v1";
@@ -77,6 +80,10 @@ function App() {
   // One line for a moment after the confirmation link signs somebody in, so
   // the header changing is not the only sign that it worked.
   const [notice, setNotice] = useState("");
+  // A blocked account stops at this screen, even with a token that was already
+  // open. The server refuses its writes too (public.guard_blocked_actor), so
+  // ignoring this screen gets nowhere.
+  const [blocked, setBlocked] = useState(false);
   const redirectHandled = useRef(false);
 
   useEffect(() => {
@@ -162,10 +169,20 @@ function App() {
     sessionToken().then((token) => {
       if (alive && !token) dispatch(logout());
     });
+    sessionState()
+      .then((state) => {
+        if (!alive) return;
+        if (state.blocked) {
+          setBlocked(true);
+          dispatch(logout());
+        }
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };
   }, [authedUser, dispatch]);
+
 
   useEffect(() => {
     const changeSize = () => setScreenSize(window.innerWidth);
@@ -181,6 +198,79 @@ function App() {
     if (!paid) return;
     navigate(`/checkout/${paid}`, { replace: true });
   }, [params, navigate]);
+
+  if (blocked) {
+    return (
+      <div
+        dir="rtl"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "1.5rem",
+          background: "linear-gradient(135deg, #08324b 0%, #0d4a6e 100%)",
+        }}
+      >
+        <div
+          style={{
+            background: "#fff",
+            borderRadius: 20,
+            padding: "1.6rem 1.3rem",
+            maxWidth: 440,
+            textAlign: "center",
+            boxShadow: "0 25px 60px rgba(0,0,0,0.3)",
+          }}
+        >
+          <div style={{ fontSize: "2rem" }}>🚫</div>
+          <h3 style={{ color: "var(--main-color)", fontWeight: 800, marginTop: "0.4rem" }}>
+            {t("الحساب ده محظور")}
+          </h3>
+          <p style={{ color: "#7a6a55", fontWeight: 600, lineHeight: 1.8 }}>
+            {t(
+              "مش هتقدر تستخدم الموقع دلوقتي. لو فيه حاجة محتاج توضّحها، كلّم الإدارة من صفحة الشكاوى."
+            )}
+          </p>
+          <Link
+            to="/disputes"
+            style={{
+              display: "inline-block",
+              marginTop: "0.4rem",
+              background: "var(--secondary-color)",
+              color: "#fff",
+              borderRadius: 12,
+              padding: "0.6rem 1rem",
+              fontWeight: 700,
+              textDecoration: "none",
+            }}
+          >
+            {t("صفحة الشكاوى")}
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              localStorage.removeItem("chatBrokerAuth");
+              localStorage.removeItem("chatBrokerSession");
+              window.location.href = "/";
+            }}
+            style={{
+              display: "block",
+              width: "100%",
+              marginTop: "0.6rem",
+              border: "1px solid #EADFD2",
+              background: "#fff",
+              color: "var(--main-color)",
+              borderRadius: 12,
+              padding: "0.55rem",
+              fontWeight: 700,
+            }}
+          >
+            {t("تسجيل الخروج")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="App d-flex flex-column">
@@ -296,6 +386,7 @@ function App() {
         <Auth closing={authClosing} onClick={closeAuthHandler} />
       )}
       {screenSize < 768 ? <MobileHeader /> : <Header />}
+      <PhotoNudge />
       <ErrorBoundary>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -309,6 +400,7 @@ function App() {
             <Route path="/checkout/:checkoutId" element={<Checkout />} />
             <Route path="/orders" element={<Orders />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/admin/user/:id" element={<AdminUser />} />
             <Route path="/admin/product/:id" element={<AdminProduct />} />
             <Route path="/new-product" element={<NewProduct />} />
         <Route path="/terms" element={<Legal doc="terms" />} />

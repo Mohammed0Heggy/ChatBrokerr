@@ -380,7 +380,7 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
   // (supabase/privacy-limits-and-llm.sql). public.my_profile is the one place
   // that returns them, and only for the caller's own row.
   const found = await rest(
-    "my_profile?select=id,name,email,phone_number,image,image_key,is_admin,is_blocked,can_view_dashboard"
+    "my_profile?select=id,name,email,phone_number,city,image,image_key,is_admin,is_blocked,can_view_dashboard"
   );
   let row = (found.data || [])[0];
 
@@ -391,7 +391,7 @@ const currentProfile = async ({ create = false, authUser } = {}) => {
     const phone =
       (user.user_metadata && user.user_metadata.phone_number) || null;
     const inserted = await rest(
-      "profiles?select=id,name,image,image_key,is_admin,is_blocked,can_view_dashboard",
+      "profiles?select=id,name,image,image_key,is_admin,is_blocked,can_view_dashboard,city",
       {
         method: "POST",
         body: [
@@ -498,7 +498,8 @@ const isGone = (row) => {
 // The PostgREST filter every public list carries, so a sold or swapped listing
 // stops appearing on the home page, in search, in a category, in offers and in
 // favourites. A rented one stays, because the item still exists.
-const NOT_GONE = "listing_state=not.in.(sold,swapped)";
+// Sold, swapped and admin-hidden listings are not offered anywhere public.
+const NOT_GONE = "listing_state=not.in.(sold,swapped)&is_hidden=not.is.true";
 
 const toListItem = (row) => ({
   productId: row.id,
@@ -805,6 +806,18 @@ const signIn = async (body) => {
   cachedAuthId = null;
   setPendingEmail("");
   const profile = await currentProfile({ create: true, authUser: data.user });
+  if (profile.isBlocked) {
+    // A blocked account is not signed in at all: the tokens are dropped so
+    // nothing can be done with them.
+    writeSession(null);
+    cachedProfile = null;
+    cachedAuthId = null;
+    throw new BackendError(
+      "الحساب ده محظور. كلّم الإدارة لو فيه حاجة محتاج توضّحها.",
+      403,
+      "blocked"
+    );
+  }
   return {
     token: data.access_token,
     user: {
@@ -823,6 +836,21 @@ const signIn = async (body) => {
 // A session that is already stored, turned back into the user the store keeps.
 // Used when the confirmation link brings the tokens back in the address bar:
 // nobody typed a password on this page, but Supabase already signed them in.
+// The state of the session on load: a person whose account was blocked while
+// they were signed in stops here instead of using the site with an old token.
+export const sessionState = async () => {
+  if (!session) return { user: null, blocked: false };
+  const restored = await sessionUser();
+  if (!restored) return { user: null, blocked: false };
+  if (restored.user && restored.user.isBlocked) {
+    writeSession(null);
+    cachedProfile = null;
+    cachedAuthId = null;
+    return { user: null, blocked: true };
+  }
+  return { user: restored.user, blocked: false };
+};
+
 export const sessionUser = async () => {
   if (!session) return null;
   try {
@@ -959,6 +987,7 @@ const signUp = async (body) => {
       data: {
         name: body.name || "",
         phone_number: body.phone_number || "",
+        city: body.city || "",
       },
     }),
   });
@@ -1131,6 +1160,7 @@ const updateDetails = async (body) => {
   if (body.name !== undefined) patch.name = String(body.name);
   if (body.phone_number !== undefined)
     patch.phone_number = String(body.phone_number);
+  if (body.city !== undefined) patch.city = String(body.city || "").trim() || null;
 
   const updated = await rest(
     `profiles?id=eq.${encodeURIComponent(
@@ -1146,6 +1176,7 @@ const updateDetails = async (body) => {
     email: profile.email,
     phone_number:
       patch.phone_number !== undefined ? patch.phone_number : profile.phone_number,
+    city: patch.city !== undefined ? patch.city : profile.city,
     image: row.image || null,
   };
   cachedProfile = { authId: cachedAuthId, profile: user };
@@ -2295,6 +2326,8 @@ const adminSearchUsers = async (searchTerm) => {
       id: row.id,
       name: row.name,
       email: row.email || null,
+      phone: row.phone_number || null,
+      city: row.city || null,
       image: profileImage(row),
       isAdmin: Boolean(row.is_admin),
       isBlocked: Boolean(row.is_blocked),
@@ -2359,11 +2392,19 @@ const setVerified = async (profileId, verified) => {
   await requireAdmin();
   const id = Number(profileId);
   if (!id) throw new BackendError("مفيش مستخدم في الطلب", 400);
-  await rest(`profiles?id=eq.${id}`, {
-    method: "PATCH",
-    body: { is_verified: Boolean(verified) },
-    prefer: "return=minimal",
+  // One write, one truth: public.admin_set_verified sets verification_status
+  // and is_verified together and logs it. Patching is_verified on its own used
+  // to leave the status behind, which is why a removed verification still
+  // showed as verified.
+  await rest("rpc/admin_set_verified", {
+    method: "POST",
+    body: {
+      p_profile_id: id,
+      p_verified: Boolean(verified),
+      p_reason: null,
+    },
   });
+  cachedProfile = null;
   return {
     success: true,
     message: verified ? "الحساب اتوثّق" : "التوثيق اتشال",
@@ -2555,6 +2596,121 @@ const userCloseMessage = async (id) => {
   return { ...(data || {}), data, message: "التذكرة اتقفلت." };
 };
 
+// ------------------------------------------------- one person, for admin ----
+// Everything about one account in one call (public.admin_user_page): the row,
+// the numbers, every listing with the deals on it, the reports against them,
+// their tickets, and the log of what admins did to them.
+
+const adminUserPage = async (profileId) => {
+  await requireAdmin();
+  const { data } = await rest("rpc/admin_user_page", {
+    method: "POST",
+    body: { p_profile_id: Number(profileId) },
+  });
+  const page = data || {};
+  const user = page.user || null;
+  return {
+    ...page,
+    data: page,
+    user: user
+      ? {
+          ...user,
+          image: profileImage(user),
+        }
+      : null,
+  };
+};
+
+const adminActionsList = async (profileId) => {
+  await requireAdmin();
+  const { data } = await rest("rpc/admin_actions_list", {
+    method: "POST",
+    body: {
+      p_profile_id: profileId ? Number(profileId) : null,
+      p_limit: 100,
+    },
+  });
+  const list = Array.isArray(data) ? data : [];
+  return { data: list, payload: list, actions: list };
+};
+
+// Every one of these writes a row in public.admin_actions: who, on whom, why.
+const adminSetBlocked = async (id, blocked, reason) => {
+  await requireAdmin();
+  const { data } = await rest("rpc/admin_set_blocked", {
+    method: "POST",
+    body: {
+      p_profile_id: Number(id),
+      p_blocked: Boolean(blocked),
+      p_reason: String(reason || "").trim() || null,
+    },
+  });
+  return { ...(data || {}), data };
+};
+
+const adminSetVerified = async (id, verified, reason) => {
+  await requireAdmin();
+  cachedProfile = null;
+  const { data } = await rest("rpc/admin_set_verified", {
+    method: "POST",
+    body: {
+      p_profile_id: Number(id),
+      p_verified: Boolean(verified),
+      p_reason: String(reason || "").trim() || null,
+    },
+  });
+  return { ...(data || {}), data };
+};
+
+const adminSetHidden = async (id, hidden, reason) => {
+  await requireAdmin();
+  const { data } = await rest("rpc/admin_set_hidden", {
+    method: "POST",
+    body: {
+      p_product_id: Number(id),
+      p_hidden: Boolean(hidden),
+      p_reason: String(reason || "").trim() || null,
+    },
+  });
+  return { ...(data || {}), data };
+};
+
+const adminDeleteListing = async (id, reason) => {
+  await requireAdmin();
+  const { data } = await rest("rpc/admin_delete_listing", {
+    method: "POST",
+    body: { p_product_id: Number(id), p_reason: String(reason || "").trim() || null },
+  });
+  return { ...(data || {}), data };
+};
+
+const adminCloseOrder = async (id, reason) => {
+  await requireAdmin();
+  const { data } = await rest("rpc/admin_close_order", {
+    method: "POST",
+    body: { p_order_id: Number(id), p_reason: String(reason || "").trim() || null },
+  });
+  return { ...(data || {}), data };
+};
+
+// A message from the admin about one listing, on the same ticket system the
+// person already uses (public.admin_send_message).
+const adminSendMessage = async (userId, body) => {
+  await requireAdmin();
+  const text = String((body && body.body) || "").trim();
+  if (!text) throw new BackendError("اكتب الرسالة الأول", 400);
+  const { data } = await rest("rpc/admin_send_message", {
+    method: "POST",
+    body: {
+      p_user_id: Number(userId),
+      p_product_id: body.product_id ? Number(body.product_id) : null,
+      p_subject: String((body && body.subject) || "").trim() || null,
+      p_body: text,
+    },
+  });
+  return { ...(data || {}), data, message: "الرسالة وصلت لصاحب الحساب." };
+};
+
 // --------------------------------------------------------------- reads -----
 
 const answer = async (endpoint, init = {}) => {
@@ -2719,6 +2875,43 @@ const answer = async (endpoint, init = {}) => {
   if (adminChatMatch && method === "GET") {
     return adminChatMessages(adminChatMatch[1]);
   }
+  // ---- one person's whole page ----
+  if (path === "admin/actions" && method === "GET") {
+    return adminActionsList(query.get("profile") || null);
+  }
+  const adminUserPageMatch = path.match(/^admin\/user\/(\d+)$/);
+  if (adminUserPageMatch && method === "GET") {
+    return adminUserPage(adminUserPageMatch[1]);
+  }
+  const adminUserAction = path.match(
+    /^admin\/user\/(\d+)\/(block|unblock|verify|unverify)$/
+  );
+  if (adminUserAction && method === "POST") {
+    const body = parseBody(init.body);
+    const id = adminUserAction[1];
+    if (adminUserAction[2] === "block" || adminUserAction[2] === "unblock") {
+      return adminSetBlocked(id, adminUserAction[2] === "block", body.reason);
+    }
+    return adminSetVerified(id, adminUserAction[2] === "verify", body.reason);
+  }
+  const adminUserMessage = path.match(/^admin\/user\/(\d+)\/message$/);
+  if (adminUserMessage && method === "POST") {
+    return adminSendMessage(adminUserMessage[1], parseBody(init.body));
+  }
+  const adminListing = path.match(/^admin\/listing\/(\d+)\/(hide|unhide|delete)$/);
+  if (adminListing && method === "POST") {
+    const body = parseBody(init.body);
+    const id = adminListing[1];
+    if (adminListing[2] === "delete") {
+      return adminDeleteListing(id, body.reason);
+    }
+    return adminSetHidden(id, adminListing[2] === "hide", body.reason);
+  }
+  const adminOrderClose = path.match(/^admin\/order\/(\d+)\/close$/);
+  if (adminOrderClose && method === "POST") {
+    return adminCloseOrder(adminOrderClose[1], parseBody(init.body).reason);
+  }
+
   if (path === "admin/users" && method === "GET") {
     return adminSearchUsers(query.get("search") || query.get("q") || "");
   }

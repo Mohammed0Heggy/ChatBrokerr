@@ -15,7 +15,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { backend } from "../../App";
 import { useI18n } from "../../i18n";
-import { C, btn, chip, empty, field, sub, when } from "./adminStyles";
+import { C, btn, chip, empty, field, sub, waNumber, when } from "./adminStyles";
 
 const UsersPanel = ({ token, onChanged }) => {
   const { t } = useI18n();
@@ -109,7 +109,7 @@ const UsersPanel = ({ token, onChanged }) => {
             style={{ ...field, paddingInlineStart: 34 }}
             value={term}
             onChange={(event) => setTerm(event.target.value)}
-            placeholder={t("دوّر بالاسم أو الإيميل")}
+            placeholder={t("دوّر بالاسم أو الإيميل أو الموبايل")}
           />
         </div>
         <button type="submit" style={btn("primary")}>
@@ -140,11 +140,33 @@ const UsersPanel = ({ token, onChanged }) => {
                   >
                     {user.name || t("مستخدم")}
                   </button>
-                  <p style={{ ...sub, fontSize: "0.76rem" }}>{user.email}</p>
+                  <p style={{ ...sub, fontSize: "0.76rem", display: "flex", gap: "0.4rem", flexWrap: "wrap", margin: 0 }}>
+                    {user.email && (
+                      <a href={`mailto:${user.email}`} style={{ color: C.navy }} dir="ltr">
+                        {user.email}
+                      </a>
+                    )}
+                    {user.phone && (
+                      <>
+                        <a href={`tel:${user.phone}`} style={{ color: C.navy }} dir="ltr">
+                          {user.phone}
+                        </a>
+                        <a
+                          href={`https://wa.me/${waNumber(user.phone)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: C.green, fontWeight: 700 }}
+                        >
+                          {t("واتساب")}
+                        </a>
+                      </>
+                    )}
+                  </p>
                 </div>
                 <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
                   {user.isAdmin && <span style={chip("navy")}>{t("أدمن")}</span>}
                   {user.isVerified ? <span style={chip("green")}>{t("موثّق")}</span> : <span style={chip("soft")}>{t("مش موثّق")}</span>}
+                  {user.city && <span style={chip("soft")}>{user.city}</span>}
                   {user.isBlocked && <span style={chip("red")}>{t("محظور")}</span>}
                   <span style={chip("soft")}>{t("{count} إعلان", { count: user.listings })}</span>
                   {user.reports > 0 && <span style={chip("red")}>{t("{count} بلاغ", { count: user.reports })}</span>}
@@ -173,6 +195,9 @@ const UsersPanel = ({ token, onChanged }) => {
                 <button type="button" style={btn("ghost")} onClick={() => openUser(user)}>
                   {detail && detail.id === user.id ? t("اقفل") : t("تفاصيل")}
                 </button>
+                <Link to={`/admin/user/${user.id}`} style={{ ...btn("navy"), textDecoration: "none" }}>
+                  {t("الصفحة الكاملة")}
+                </Link>
               </div>
 
               {detail && detail.id === user.id && (

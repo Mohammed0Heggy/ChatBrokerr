@@ -1,17 +1,21 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import AuthInput from "./AuthInput";
 import {
+  faCamera,
   faEnvelope,
   faLock,
   faPhone,
   faUser,
+  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Spinner from "../../UI/Spinner";
 import { backend } from "../../App";
 import { useNavigate } from "react-router";
 import { useDispatch } from "react-redux";
-import { authenticateUser } from "../../store/auth-slice";
+import { authenticateUser, updateUserData } from "../../store/auth-slice";
 import { useI18n } from "../../i18n";
+import { GOVS } from "../../utils/govs";
 
 // A real name, not a username: Arabic or Latin letters, spaces between the
 // parts, and the few marks people actually write (like "عبد الله" or "Al-Sayed").
@@ -41,6 +45,13 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
     isTouched: false,
   });
   const [password, setPassword] = useState({ value: "", isTouched: false });
+  // Where they are: required, and the same list the listings use.
+  const [city, setCity] = useState({ value: "", isTouched: false });
+  // The picture is optional and never holds the sign-up up: it is uploaded
+  // after the account exists, and the site keeps asking for it until it is
+  // there (PhotoNudge + the profile page).
+  const [photo, setPhoto] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
 
   // One tap, one request. Without this a second tap while the first is still
   // travelling sends the same sign-up again, and Supabase answers the repeat
@@ -62,7 +73,8 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
       nameConstraint(name.value) &&
       telConstraint(phone.value) &&
       emailConstraint(email.value) &&
-      passowrdConstraint(password.value);
+      passowrdConstraint(password.value) &&
+      GOVS.includes(city.value);
 
     if (!isFormValid) {
       const touchInput = (prev) => ({ ...prev, isTouched: true });
@@ -70,6 +82,7 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
       setPhone(touchInput);
       setEmail(touchInput);
       setPassword(touchInput);
+      setCity(touchInput);
       return;
     }
 
@@ -78,6 +91,7 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
     formdata.append("phone_number", phone.value.trim());
     formdata.append("email", email.value.trim());
     formdata.append("password", password.value);
+    formdata.append("city", city.value);
 
     submitting.current = true;
     setLoading(true);
@@ -105,6 +119,27 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
       }
       // Confirmation off: the sign-up already returned a session.
       dispatch(authenticateUser(data));
+      // The picture chosen on the form goes up now that there is a session.
+      // If it fails, nothing stops the person: the reminder asks again.
+      if (photo) {
+        try {
+          const form = new FormData();
+          form.append("image", photo);
+          const up = await fetch(`${backend}/users/update_img`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${data.token}` },
+            body: form,
+          });
+          if (up.ok) {
+            const saved = await up.json().catch(() => ({}));
+            const url = (saved && saved.user && saved.user.image) || null;
+            if (url) dispatch(updateUserData({ image: url }));
+          }
+        } catch (err) {
+          // Nothing to say here: they are inside, and the profile page has the
+          // same upload with a real error message.
+        }
+      }
       navigate("/");
     } catch (err) {
       setAlert({ error: true, message: err.message || t("إنشاء الحساب فشل") });
@@ -162,6 +197,95 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
         value={password.value}
         isTouched={password.isTouched}
       />
+      <div className="my-3">
+        <label htmlFor="signup-city" className="fw-semibold d-block mb-2" style={{ color: "var(--main-color)" }}>
+          {t("المحافظة")}
+        </label>
+        <select
+          id="signup-city"
+          className="form-select rounded-2"
+          value={city.value}
+          onChange={(event) => setCity({ value: event.target.value, isTouched: true })}
+          onBlur={() => setCity((prev) => ({ ...prev, isTouched: true }))}
+        >
+          <option value="">{t("اختار محافظتك")}</option>
+          {GOVS.map((gov) => (
+            <option key={gov} value={gov}>{gov}</option>
+          ))}
+        </select>
+        {city.isTouched && !GOVS.includes(city.value) && (
+          <p className="text-danger fw-semibold mb-0 mt-1" style={{ fontSize: "0.8rem" }}>
+            {t("اختار محافظتك عشان الناس تعرف تلاقيك.")}
+          </p>
+        )}
+      </div>
+      <div className="my-3">
+        <label
+          htmlFor="signup-photo"
+          className="fw-semibold d-block mb-2"
+          style={{ color: "var(--main-color)" }}
+        >
+          {t("صورة شخصية")}
+          <span className="d-inline-block me-2 fw-normal" style={{ color: "#8a7a68" }}>
+            {t("(اختياري)")}
+          </span>
+        </label>
+        <div className="d-flex align-items-center gap-2">
+          <label
+            htmlFor="signup-photo"
+            className="d-flex align-items-center justify-content-center rounded-circle border flex-shrink-0 overflow-hidden"
+            style={{
+              width: 56,
+              height: 56,
+              cursor: "pointer",
+              backgroundColor: "#FFF1E1",
+              borderColor: "#EADFD2",
+              color: "var(--secondary-color)",
+            }}
+          >
+            {photoPreview ? (
+              <img
+                src={photoPreview}
+                alt=""
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            ) : (
+              <FontAwesomeIcon icon={faCamera} />
+            )}
+          </label>
+          <div className="flex-grow-1" style={{ fontSize: "0.8rem", color: "#8a7a68" }}>
+            {t("اختياري — تقدر تضيفها بعدين من حسابك.")}
+          </div>
+          {photo && (
+            <button
+              type="button"
+              onClick={() => {
+                setPhoto(null);
+                setPhotoPreview("");
+              }}
+              className="btn btn-sm border-0 bg-transparent d-flex align-items-center gap-1"
+              style={{ color: "#d00", fontSize: "0.8rem" }}
+            >
+              <FontAwesomeIcon icon={faXmark} />
+              {t("شيل الصورة")}
+            </button>
+          )}
+        </div>
+        <input
+          id="signup-photo"
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files && event.target.files[0];
+            if (!file || !/^image\//.test(file.type || "")) return;
+            setPhoto(file);
+            const reader = new FileReader();
+            reader.onload = (e) => setPhotoPreview(e.target.result);
+            reader.readAsDataURL(file);
+          }}
+        />
+      </div>
       {loading ? (
         <Spinner
           side={30}

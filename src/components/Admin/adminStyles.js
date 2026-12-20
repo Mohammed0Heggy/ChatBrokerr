@@ -159,3 +159,6 @@ export const when = (value) => {
     return "";
   }
 };
+
+// A phone number as wa.me wants it: digits only, no plus, no spaces.
+export const waNumber = (phone) => String(phone || "").replace(/[^\d]/g, "");

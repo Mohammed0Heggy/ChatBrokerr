@@ -12,17 +12,10 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleExclamation, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { DEALS } from "../components/Home/Badge";
 import { useI18n } from "../i18n";
+import { GOVS } from "../utils/govs";
 
 const units = ["hour", "day", "week", "month", "year"];
-const govs = [
-  "الدقهلية",
-  "القاهرة",
-  "الجيزة",
-  "الشرقية",
-  "الغربية",
-  "القليوبية",
-  "الفيوم",
-];
+const govs = GOVS;
 // const text =
 //   "She works the night by the water she is gonna astry so far away from my father's daughter. She just wants a life for her baby all on her own no one will come she's gonna save him. She tells him ooh love no one's ever gonna hurt you love I'm gonna give you all of my love nobody matters like you. She tell him your life ain't going be nothing like my life you're gonna grow and have a good life I'm gonna do what I've got to do. so rockabye baby rockabye I'm gonna rock you rockabye baby don't you cry somebody's got you. Now she gotta six-year old trying to keep him warm trying to keep out the cold. When he looks in her eyes he don't know he's safe when she says: she tells him ooh love. nobody's gonna hurt you love I'm gonna give you all of my love nobody matters like you. She tells him your life ain't going be nothing like my life you're gonna grow and have a good life I'm gonna do what I've got to do. so rockabye baby rockabye I'm gonna rock you.";
 

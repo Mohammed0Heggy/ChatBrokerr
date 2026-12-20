@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faCamera } from "@fortawesome/free-solid-svg-icons";
 import ProfileHeader from "./ProfileHeader";
 import { useDispatch, useSelector } from "react-redux";
 import { backend } from "../../App";
 import Spinner from "../../UI/Spinner";
 import { updateUserData } from "../../store/auth-slice";
 import { useI18n } from "../../i18n";
+import { GOVS } from "../../utils/govs";
 
 const fNameConstraint = (value) => /^[a-zA-Z0-9_]{3,20}$/.test(value);
 const phoneConstraint = (value) => /^\d{6,}$/.test(value);
@@ -18,26 +21,36 @@ const PersonalData = ({ loading, data, error }) => {
   const [updateLoading, setLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [image, setImage] = useState(null);
+  // The real picture, or null. The reminder on this page and the one across
+  // the site both read this, so it is the one thing an upload has to set.
+  const [photoUrl, setPhotoUrl] = useState(null);
+  const [photoError, setPhotoError] = useState("");
   const [firstName, setFirstName] = useState({
     value: "",
     valid: true,
   });
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState({ value: "", valid: true });
+  // The city lives on the profile now, so the admin can see where a person is
+  // without opening one of their listings.
+  const [city, setCity] = useState({ value: "", valid: true });
   const [email, setEmail] = useState({ value: "", valid: true });
   const dispatch = useDispatch();
 
   useEffect(() => {
     if (data) {
-      setImage(require("../../assets/person.jpeg"));
+      setPhotoUrl(data.image || null);
+      setImage(data.image || require("../../assets/person.jpeg"));
       setFirstName((prev) => ({ ...prev, value: data.name }));
       setPhone((prev) => ({ ...prev, value: data.phone_number }));
       setEmail((prev) => ({ ...prev, value: data.email }));
+      setCity((prev) => ({ ...prev, value: data.city || "" }));
     }
   }, [data]);
 
   const handleUploadImage = async (file) => {
     setUploadingImage(true);
+    setPhotoError("");
     try {
       const formData = new FormData();
       formData.append("image", file);
@@ -49,10 +62,18 @@ const PersonalData = ({ loading, data, error }) => {
         },
         body: formData,
       });
-      if (!res.ok) throw new Error();
-      console.log("Uploaded image successfully");
+      const saved = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(saved.message || "");
+      const url = (saved && saved.user && saved.user.image) || null;
+      if (url) {
+        // The saved picture replaces the preview, and the store learns about
+        // it so the reminder disappears everywhere at once.
+        setPhotoUrl(url);
+        setImage(url);
+        dispatch(updateUserData({ image: url }));
+      }
     } catch (err) {
-      console.log(err.message);
+      setPhotoError(err.message || t("الصورة مترفعتش. جرّب تاني."));
     }
     setUploadingImage(false);
   };
@@ -83,7 +104,7 @@ const PersonalData = ({ loading, data, error }) => {
           const newData = {
             name: firstName.value,
             phone_number: phone.value,
-            city_id: 1,
+            city: city.value || null,
           };
 
           const res = await fetch(`${backend}/users/update_details`, {
@@ -127,6 +148,40 @@ const PersonalData = ({ loading, data, error }) => {
           />
         ) : (
           <div style={{ maxWidth: "80%" }} className="mx-auto my-3">
+            {!photoUrl && !uploadingImage && (
+              <div
+                className="d-flex align-items-start gap-2 rounded-3 p-3 mb-3"
+                style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+              >
+                <FontAwesomeIcon
+                  icon={faCamera}
+                  style={{ color: "var(--secondary-color)", marginTop: 3 }}
+                />
+                <div className="flex-grow-1">
+                  <p
+                    className="fw-bold mb-1"
+                    style={{ color: "var(--main-color)", fontSize: "0.9rem" }}
+                  >
+                    {t("لسه مفيش صورة شخصية")}
+                  </p>
+                  <p className="mb-2" style={{ fontSize: "0.82rem", color: "#6b5b4a" }}>
+                    {t("الصورة بتخلي اللي بتتعامل معاه يطمن. مش شرط، بس بتفرق كتير.")}
+                  </p>
+                  <label
+                    htmlFor="change-photo"
+                    className="btn btn-sm border-0 rounded-pill text-white px-3 py-1 mb-0"
+                    style={{ backgroundColor: "var(--secondary-color)", cursor: "pointer" }}
+                  >
+                    {t("أضف صورة")}
+                  </label>
+                </div>
+              </div>
+            )}
+            {photoError && (
+              <p className="text-danger fw-semibold mb-2" style={{ fontSize: "0.82rem" }}>
+                {photoError}
+              </p>
+            )}
             <div
               style={{ width: "90px", height: "90px" }}
               className="position-relative"
@@ -153,7 +208,7 @@ const PersonalData = ({ loading, data, error }) => {
                   className="d-block px-2 py-1 cursor-pointer bottom-0 end-0 translate-middle position-absolute bg-sec text-white border-0 rounded-pill"
                   htmlFor="change-photo"
                 >
-                  {t("تغيير الصورة")}
+                  {photoUrl ? t("تغيير الصورة") : t("أضف صورة")}
                 </label>
               )}
               <input
@@ -217,6 +272,27 @@ const PersonalData = ({ loading, data, error }) => {
                   className="border transition-main input-focus py-1 px-2 d-block w-100 rounded-2 outline-none"
                 />
               </div>
+            </div>
+            <div className="my-3">
+              <label
+                htmlFor="profile-city"
+                className="mb-1 text-secondary"
+                style={{ fontSize: "0.85rem" }}
+              >
+                {t("المحافظة")}
+              </label>
+              <select
+                id="profile-city"
+                disabled={!edit}
+                value={city.value}
+                onChange={(e) => setCity({ value: e.target.value, valid: true })}
+                className="border transition-main input-focus py-1 px-2 d-block w-100 rounded-2 outline-none"
+              >
+                <option value="">{t("اختار محافظتك")}</option>
+                {GOVS.map((gov) => (
+                  <option key={gov} value={gov}>{gov}</option>
+                ))}
+              </select>
             </div>
             <div className="my-3">
               <label

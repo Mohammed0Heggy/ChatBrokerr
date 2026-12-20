@@ -1710,6 +1710,957 @@ end $$;
 
 grant execute on function public.admin_resolve_report(bigint, text, text) to authenticated;
 
+-- =========================================================================
+-- ١١. صفحة المستخدم للأدمن، سجل الإجراءات، وصلاحيات أوسع
+-- =========================================================================
+-- كل حساب بقى ليه صفحة واحدة الأدمن بيفتحها ويشوف فيها كل حاجة: بياناته،
+-- توثيقه، إعلاناته، الصفقات اللي على كل إعلان، البلاغات ضده، وتذاكرته.
+--
+-- وكل إجراء بغيّر حاجة بيتسجل في public.admin_actions: مين عمله، على مين،
+-- إمتى، وليه. عشان بعد شهر يقدر يعرف سبب حظر حساب.
+--
+-- اللي مش داخل هنا بقصد: مفيش أي إجراء بيمسك فلوس (استرجاع أو صرف)، ومفيش
+-- تعديل على إعلان حد أو أسعاره، ومفيش حذف حساب، ومفيش تغيير صلاحية أدمن
+-- تاني. الأدمن بيدير المحتوى والحسابات، مش الفلوس.
+
+-- ------------------------------------------------------------------ السجل --
+create table if not exists public.admin_actions (
+  id          bigserial primary key,
+  admin_id    bigint references public.profiles(id) on delete set null,
+  target_id   bigint references public.profiles(id) on delete set null,
+  action      text not null,
+  target_type text,
+  target_ref  bigint,
+  reason      text,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists admin_actions_target_idx
+  on public.admin_actions (target_id, created_at desc);
+create index if not exists admin_actions_created_idx
+  on public.admin_actions (created_at desc);
+
+alter table public.admin_actions enable row level security;
+drop policy if exists "admins read the action log" on public.admin_actions;
+create policy "admins read the action log" on public.admin_actions
+  for select using (public.is_admin());
+revoke all on public.admin_actions from anon, authenticated;
+grant select on public.admin_actions to authenticated;
+
+create or replace function public.admin_log(
+  p_action text,
+  p_target_id bigint,
+  p_target_type text default null,
+  p_target_ref bigint default null,
+  p_reason text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.admin_actions (admin_id, target_id, action, target_type, target_ref, reason)
+  values (
+    public.current_profile_id(),
+    p_target_id,
+    p_action,
+    p_target_type,
+    p_target_ref,
+    nullif(trim(coalesce(p_reason, '')), '')
+  );
+end $$;
+
+revoke all on function public.admin_log(text, bigint, text, bigint, text) from public, anon, authenticated;
+
+-- ------------------------------------------------------- إعلان مخفي -------
+-- «شيل الإعلان من الموقع من غير ما تمسحه»: بيختفي من كل القوائم والبحث،
+-- ويفضل موجود لصاحبه في منتجاتي وللأدمن.
+alter table public.products add column if not exists is_hidden boolean not null default false;
+
+create index if not exists products_hidden_idx
+  on public.products (is_hidden) where is_hidden;
+
+-- ---------------------------------------------------- نوع رسالة الإدارة ---
+alter table public.admin_messages drop constraint if exists admin_messages_kind_check;
+alter table public.admin_messages
+  add constraint admin_messages_kind_check
+  check (kind in ('complaint', 'suggestion', 'question', 'admin'));
+
+-- ------------------------------------------------------- صفحة المستخدم -----
+-- كل حاجة عن حساب واحد، في نداء واحد.
+create or replace function public.admin_user_page(p_profile_id bigint)
+returns json
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  u public.profiles;
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للإدارة بس' using errcode = '42501';
+  end if;
+
+  select * into u from public.profiles where id = p_profile_id;
+  if not found then
+    raise exception 'المستخدم مش موجود' using errcode = 'P0002';
+  end if;
+
+  return json_build_object(
+    'user', json_build_object(
+      'id', u.id,
+      'name', u.name,
+      'email', u.email,
+      'phone_number', u.phone_number,
+      'city', u.city,
+      'image', u.image,
+      'image_key', u.image_key,
+      'is_admin', coalesce(u.is_admin, false),
+      'is_blocked', coalesce(u.is_blocked, false),
+      'is_verified', coalesce(u.is_verified, false) or coalesce(u.phone_verified, false),
+      'verification_status', coalesce(u.verification_status, 'none'),
+      'verification_reason', u.verification_reason,
+      'verification_requested_at', u.verification_requested_at,
+      'created_at', u.created_at
+    ),
+    'stats', json_build_object(
+      'listings', (select count(*) from public.products p where p.user_id = u.id),
+      'live_listings', (select count(*) from public.products p
+                         where p.user_id = u.id
+                           and coalesce(p.listing_state, 'active') = 'active'
+                           and not coalesce(p.is_hidden, false)),
+      'deals', (select count(*) from public.orders o
+                 where o.buyer_id = u.id or o.seller_id = u.id),
+      'open_deals', (select count(*) from public.orders o
+                      where (o.buyer_id = u.id or o.seller_id = u.id)
+                        and o.status in ('created', 'agreed', 'paid', 'disputed')),
+      'reports', (select count(*) from public.reports r
+                   where r.product_id in (select id from public.products p where p.user_id = u.id)),
+      'tickets', (select count(*) from public.admin_messages m where m.user_id = u.id),
+      'open_tickets', (select count(*) from public.admin_messages m
+                        where m.user_id = u.id and m.status = 'open')
+    ),
+    'listings', coalesce((
+      select json_agg(row_to_json(l) order by l.created_at desc)
+        from (
+          select
+            p.id, p.title, p.price, p.city, p.image, p.image_key,
+            coalesce(p.listing_state, 'active') as listing_state,
+            p.rent_until,
+            coalesce(p.is_hidden, false) as is_hidden,
+            p.created_at,
+            (select count(*) from public.orders o where o.product_id = p.id) as deals_count,
+            (select count(*) from public.orders o
+              where o.product_id = p.id and o.status in ('created','agreed','paid','disputed')) as open_deals,
+            coalesce((
+              select json_agg(json_build_object(
+                       'id', o.id,
+                       'status', o.status,
+                       'deal', o.deal,
+                       'amount', o.amount,
+                       'created_at', o.created_at,
+                       'updated_at', o.updated_at,
+                       'closed_at', o.closed_at,
+                       'buyer_id', o.buyer_id,
+                       'buyer_name', b.name,
+                       'seller_id', o.seller_id,
+                       'seller_name', s.name
+                     ) order by o.created_at desc)
+                from public.orders o
+                left join public.profiles b on b.id = o.buyer_id
+                left join public.profiles s on s.id = o.seller_id
+               where o.product_id = p.id
+            ), '[]'::json) as orders
+          from public.products p
+         where p.user_id = u.id
+        ) l
+    ), '[]'::json),
+    'reports', coalesce((
+      select json_agg(row_to_json(r) order by r.created_at desc)
+        from (
+          select rep.id, rep.reason, rep.details, rep.status, rep.created_at,
+                 rep.product_id, pr.title as product_title,
+                 rp.name as reporter_name
+            from public.reports rep
+            left join public.products pr on pr.id = rep.product_id
+            left join public.profiles rp on rp.id = rep.reporter_id
+           where rep.product_id in (select id from public.products p where p.user_id = u.id)
+        ) r
+    ), '[]'::json),
+    'tickets', coalesce((
+      select json_agg(row_to_json(tk) order by tk.last_entry_at desc)
+        from (
+          select m.id, m.kind, m.subject, m.status, m.awaiting,
+                 m.created_at, m.last_entry_at, m.product_id,
+                 pr.title as product_title,
+                 (select count(*) from public.admin_message_entries e where e.message_id = m.id) as entries_count
+            from public.admin_messages m
+            left join public.products pr on pr.id = m.product_id
+           where m.user_id = u.id
+        ) tk
+    ), '[]'::json),
+    'actions', coalesce((
+      select json_agg(row_to_json(a) order by a.created_at desc)
+        from (
+          select act.id, act.action, act.target_type, act.target_ref, act.reason,
+                 act.created_at, ad.name as admin_name
+            from public.admin_actions act
+            left join public.profiles ad on ad.id = act.admin_id
+           where act.target_id = u.id
+        ) a
+    ), '[]'::json)
+  );
+end $$;
+
+grant execute on function public.admin_user_page(bigint) to authenticated;
+
+-- --------------------------------------------------- رسالة عن إعلان ------
+-- نفس نظام التذاكر، بس الأدمن هو اللي بيبدأها، والتذكرة مربوطة بالإعلان
+-- عشان تبان في صندوق صاحبها وهي بتتكلم عن الإعلان ده.
+create or replace function public.admin_send_message(
+  p_user_id bigint,
+  p_product_id bigint default null,
+  p_subject text default null,
+  p_body text default null
+)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  me       bigint;
+  body_    text;
+  subject_ text;
+  ticket   bigint;
+  entry    bigint;
+  title_   text;
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للإدارة بس' using errcode = '42501';
+  end if;
+
+  me := public.current_profile_id();
+  body_ := nullif(trim(coalesce(p_body, '')), '');
+  if body_ is null then
+    raise exception 'اكتب الرسالة الأول' using errcode = '22023';
+  end if;
+
+  if not exists (select 1 from public.profiles where id = p_user_id) then
+    raise exception 'المستخدم مش موجود' using errcode = 'P0002';
+  end if;
+
+  if p_product_id is not null then
+    select title into title_ from public.products where id = p_product_id;
+  end if;
+
+  subject_ := nullif(trim(coalesce(p_subject, '')), '');
+  if subject_ is null then
+    subject_ := case when title_ is not null
+                     then 'بخصوص إعلانك «' || title_ || '»'
+                     else 'رسالة من الإدارة'
+                   end;
+  end if;
+  subject_ := left(subject_, 120);
+
+  select id into ticket
+    from public.admin_messages
+   where user_id = p_user_id
+     and status = 'open'
+     and lower(btrim(subject)) = lower(btrim(subject_))
+   order by id desc
+   limit 1;
+
+  if ticket is null then
+    insert into public.admin_messages (user_id, kind, subject, body, product_id, status, awaiting)
+    values (p_user_id, 'admin', subject_, left(body_, 4000), p_product_id, 'open', 'user')
+    returning id into ticket;
+  else
+    update public.admin_messages
+       set awaiting = 'user', status = 'open', updated_at = now(), last_entry_at = now(),
+           product_id = coalesce(product_id, p_product_id)
+     where id = ticket;
+  end if;
+
+  insert into public.admin_message_entries (message_id, author, author_id, body)
+  values (ticket, 'admin', me, left(body_, 4000))
+  returning id into entry;
+
+  insert into public.notifications (user_id, kind, title, body, link, actor_id, dedupe_key)
+  values (
+    p_user_id,
+    'admin',
+    'رسالة من الإدارة',
+    left(subject_ || ' — ' || body_, 200),
+    '/profile/messages',
+    me,
+    'admin-entry:' || entry || ':' || p_user_id
+  );
+
+  perform public.admin_log('message', p_user_id, 'product', p_product_id, subject_);
+
+  return json_build_object('id', ticket, 'entry', entry, 'status', 'open', 'awaiting', 'user');
+end $$;
+
+grant execute on function public.admin_send_message(bigint, bigint, text, text) to authenticated;
+
+-- ------------------------------------------------------- إجراءات الأدمن ----
+-- كل واحدة بتعمل الحاجة وبتسجلها في نفس اللحظة.
+
+create or replace function public.admin_set_blocked(
+  p_profile_id bigint,
+  p_blocked boolean,
+  p_reason text default null
+)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للإدارة بس' using errcode = '42501';
+  end if;
+
+  update public.profiles
+     set is_blocked = coalesce(p_blocked, false)
+   where id = p_profile_id;
+  if not found then
+    raise exception 'المستخدم مش موجود' using errcode = 'P0002';
+  end if;
+
+  perform public.admin_log(
+    case when coalesce(p_blocked, false) then 'block' else 'unblock' end,
+    p_profile_id, 'profile', p_profile_id, p_reason
+  );
+
+  return json_build_object('id', p_profile_id, 'is_blocked', coalesce(p_blocked, false));
+end $$;
+
+grant execute on function public.admin_set_blocked(bigint, boolean, text) to authenticated;
+
+create or replace function public.admin_set_verified(
+  p_profile_id bigint,
+  p_verified boolean,
+  p_reason text default null
+)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للإدارة بس' using errcode = '42501';
+  end if;
+
+  perform set_config('chatbroker.verification', 'on', true);
+
+  update public.profiles
+     set is_verified = coalesce(p_verified, false),
+         verification_status = case when coalesce(p_verified, false) then 'approved' else 'none' end,
+         verification_reason = case when coalesce(p_verified, false) then verification_reason else null end,
+         verification_reviewed_at = now(),
+         verification_reviewed_by = public.current_profile_id()
+   where id = p_profile_id;
+  if not found then
+    raise exception 'المستخدم مش موجود' using errcode = 'P0002';
+  end if;
+
+  perform public.admin_log(
+    case when coalesce(p_verified, false) then 'verify' else 'unverify' end,
+    p_profile_id, 'profile', p_profile_id, p_reason
+  );
+
+  return json_build_object('id', p_profile_id, 'is_verified', coalesce(p_verified, false));
+end $$;
+
+grant execute on function public.admin_set_verified(bigint, boolean, text) to authenticated;
+
+create or replace function public.admin_set_hidden(
+  p_product_id bigint,
+  p_hidden boolean,
+  p_reason text default null
+)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  owner_id bigint;
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للإدارة بس' using errcode = '42501';
+  end if;
+
+  update public.products
+     set is_hidden = coalesce(p_hidden, false)
+   where id = p_product_id
+  returning user_id into owner_id;
+
+  if owner_id is null then
+    raise exception 'الإعلان مش موجود' using errcode = 'P0002';
+  end if;
+
+  perform public.admin_log(
+    case when coalesce(p_hidden, false) then 'hide_listing' else 'unhide_listing' end,
+    owner_id, 'product', p_product_id, p_reason
+  );
+
+  return json_build_object('id', p_product_id, 'is_hidden', coalesce(p_hidden, false));
+end $$;
+
+grant execute on function public.admin_set_hidden(bigint, boolean, text) to authenticated;
+
+create or replace function public.admin_delete_listing(
+  p_product_id bigint,
+  p_reason text default null
+)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  owner_id bigint;
+  removed  boolean := false;
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للإدارة بس' using errcode = '42501';
+  end if;
+
+  select user_id into owner_id from public.products where id = p_product_id;
+  if owner_id is null then
+    raise exception 'الإعلان مش موجود' using errcode = 'P0002';
+  end if;
+
+  begin
+    delete from public.products where id = p_product_id;
+    removed := true;
+  exception
+    when foreign_key_violation then
+      removed := false;
+  end;
+
+  if removed then
+    perform public.admin_log('delete_listing', owner_id, 'product', p_product_id, p_reason);
+  else
+    -- فيه صفقات مفتوحة، فبنخفيه بدل ما نمسحه.
+    update public.products set is_hidden = true where id = p_product_id;
+    perform public.admin_log('hide_listing', owner_id, 'product', p_product_id,
+      coalesce(nullif(trim(coalesce(p_reason, '')), ''), 'الإعلان عليه صفقات، فاتخفى بدل ما يتمسح'));
+  end if;
+
+  return json_build_object('id', p_product_id, 'removed', removed, 'hidden', not removed);
+end $$;
+
+grant execute on function public.admin_delete_listing(bigint, text) to authenticated;
+
+-- قفل صفقة: بيستخدم transition_order عشان الحركة تتسجل في مسار الصفقة
+-- والإشعارات تطلع زي أي حركة تانية.
+create or replace function public.admin_close_order(
+  p_order_id bigint,
+  p_reason text default null
+)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  o       public.orders;
+  reason_ text;
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للإدارة بس' using errcode = '42501';
+  end if;
+
+  select * into o from public.orders where id = p_order_id for update;
+  if not found then
+    raise exception 'الصفقة مش موجودة' using errcode = 'P0002';
+  end if;
+  if o.status in ('completed', 'cancelled') then
+    return json_build_object('id', o.id, 'status', o.status, 'already', true);
+  end if;
+
+  reason_ := coalesce(nullif(trim(coalesce(p_reason, '')), ''), 'قفلها الأدمن');
+
+  update public.orders
+     set status = 'cancelled',
+         closed_at = now(),
+         updated_at = now()
+   where id = o.id;
+
+  insert into public.order_events (order_id, from_status, to_status, actor_id, reason)
+  values (o.id, o.status, 'cancelled', public.current_profile_id(), reason_);
+
+  perform public.admin_log('close_order', o.seller_id, 'order', o.id, reason_);
+
+  return json_build_object('id', o.id, 'status', 'cancelled', 'already', false);
+end $$;
+
+grant execute on function public.admin_close_order(bigint, text) to authenticated;
+
+-- سجل الإجراءات، لصفحة واحد أو للكل.
+create or replace function public.admin_actions_list(
+  p_profile_id bigint default null,
+  p_limit int default 50
+)
+returns json
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للإدارة بس' using errcode = '42501';
+  end if;
+
+  return coalesce((
+    select json_agg(row_to_json(q) order by q.created_at desc)
+      from (
+        select act.id, act.action, act.target_type, act.target_ref, act.reason,
+               act.created_at, act.target_id,
+               ad.name as admin_name,
+               tg.name as target_name
+          from public.admin_actions act
+          left join public.profiles ad on ad.id = act.admin_id
+          left join public.profiles tg on tg.id = act.target_id
+         where p_profile_id is null or act.target_id = p_profile_id
+         order by act.created_at desc
+         limit greatest(1, least(coalesce(p_limit, 50), 200))
+      ) q
+  ), '[]'::json);
+end $$;
+
+grant execute on function public.admin_actions_list(bigint, int) to authenticated;
+
+-- البحث بقى بيخفي الإعلانات المخفية كمان.
+create or replace function public.search_products(
+  q text,
+  page_size int default 12,
+  page int default 1
+)
+returns json
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with term as (
+    select
+      coalesce(nullif(trim(q), ''), '') as raw,
+      websearch_to_tsquery('simple', coalesce(nullif(trim(q), ''), '')) as tsq
+  ),
+  hits as (
+    select
+      p.*,
+      seller_profile.is_verified as seller_verified,
+      greatest(
+        ts_rank_cd(p.search_vector, term.tsq),
+        similarity(p.title, term.raw)
+      ) as rank
+    from public.products p
+    left join public.profiles seller_profile on seller_profile.id = p.user_id,
+    term
+    where term.raw <> ''
+      and coalesce(p.listing_state, 'active') not in ('sold', 'swapped')
+      and not coalesce(p.is_hidden, false)
+      and coalesce(seller_profile.is_blocked, false) = false
+      and (
+        p.search_vector @@ term.tsq
+        or p.title ilike '%' || term.raw || '%'
+        or p.description ilike '%' || term.raw || '%'
+        or similarity(p.title, term.raw) > 0.25
+      )
+  )
+  select json_build_object(
+    'items', coalesce((
+      select json_agg(row_to_json(t))
+      from (
+        select h.id, h.title, h.description, h.price, h.city, h.category_id,
+               h.user_id, h.image, h.image_key, h.duration, h.enum_durations,
+               h.rate, h.available, h.rooms, h.size_m2, h.deal, h.discount,
+               h.listing_state, h.rent_until, h.seller_verified,
+               h.created_at
+        from hits h
+        order by h.rank desc, h.created_at desc, h.id desc
+        limit greatest(1, least(coalesce(page_size, 12), 50))
+        offset greatest(0, (greatest(1, coalesce(page, 1)) - 1) * greatest(1, least(coalesce(page_size, 12), 50)))
+      ) t
+    ), '[]'::json),
+    'total', (select count(*) from hits)
+  );
+$$;
+
+-- =========================================================================
+-- ١٢. التوثيق والحظر: مصدر واحد للحقيقة، والحظر بيمنع فعلًا
+-- =========================================================================
+-- المشكلة اللي ظهرت: «شلت التوثيق ولسه موثّق»، و«حظرت حساب ولسه بيدخل».
+-- السبب إن الحقيقة كانت في مكانين: is_verified و verification_status، وكل
+-- كاتب كان بيكتب واحد منهم. والحظر كان بس بيقفل الكتابة على كام جدول، والباقي
+-- زي ما هو.
+--
+-- الحل هنا:
+--   * verification_status هو المصدر، و is_verified مرآة بتتكتب من trigger.
+--     أي حد يكتب في أي واحد فيهم، التاني بيتظبط معاه. كل القارئين (الكارت،
+--     اسم البايع، البروفايل، طابور الأدمن، حد الـ٣ إعلانات) بيقروا is_verified
+--     فمستحيل يتناقضوا.
+--   * الحظر بقى بيمنع الكتابة على الجداول اللي بتعمل حاجة (إعلانات، محادثات،
+--     رسايل، مفضلة، تقييمات، بلاغات، أوردرات) من السيرفر نفسه، ومش من الواجهة،
+--     وكمان بيحاول يقفل الحساب في auth نفسه فميعرفش يجدد توكن.
+
+-- ---------------------------------------------------- ١٢أ. التوثيق --------
+-- الأول بنظبط الموجود: التوثيق اللي اتشال بالإيد ولسه الحالة approved بيتحول
+-- none، والحالة approved اللي is_verified بتاعها false بيترجع true.
+update public.profiles
+   set verification_status = 'none'
+ where verification_status = 'approved' and not coalesce(is_verified, false);
+
+update public.profiles
+   set verification_status = 'approved'
+ where verification_status <> 'approved' and coalesce(is_verified, false);
+
+-- الحارس القديم كان بيوقف is_verified لوحده؛ دلوقتي المرآة هي اللي بتحكم.
+drop trigger if exists profiles_guard_is_verified on public.profiles;
+
+create or replace function public.sync_profile_verified()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  new.verification_status := coalesce(new.verification_status, 'none');
+  new.is_verified := new.verification_status = 'approved';
+  return new;
+end $$;
+
+drop trigger if exists profiles_sync_verified on public.profiles;
+create trigger profiles_sync_verified
+  before insert or update on public.profiles
+  for each row execute function public.sync_profile_verified();
+
+-- ------------------------------------------------------- ١٢ب. الحظر ------
+create or replace function public.guard_blocked_actor()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null
+     and coalesce(
+           (select p.is_blocked from public.profiles p where p.auth_id = auth.uid()),
+           false
+         ) then
+    raise exception 'الحساب ده محظور. مش هتقدر تنشر ولا تبعت ولا تتعامل لحد ما الإدارة تشيل الحظر.'
+      using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+do $$
+declare
+  tbl text;
+begin
+  foreach tbl in array array[
+    'products', 'conversations', 'messages', 'favorites',
+    'reviews', 'reports', 'orders'
+  ] loop
+    if exists (select 1 from pg_tables where schemaname = 'public' and tablename = tbl) then
+      execute format('drop trigger if exists %I on public.%I', 'blocked_no_write_' || tbl, tbl);
+      execute format(
+        'create trigger %I before insert or update on public.%I
+           for each row execute function public.guard_blocked_actor()',
+        'blocked_no_write_' || tbl, tbl
+      );
+    end if;
+  end loop;
+end $$;
+
+-- الحظر بقى بيقفل الحساب في auth كمان، فمش هيقدر يجدد توكن ولا يدخل تاني.
+-- لو الدالة مش مسموح لها تلمس auth.users، الحظر بيفضل شغال بالtrigger اللي فوق.
+create or replace function public.admin_set_blocked(
+  p_profile_id bigint,
+  p_blocked boolean,
+  p_reason text default null
+)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  auth_id_ uuid;
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للإدارة بس' using errcode = '42501';
+  end if;
+
+  update public.profiles
+     set is_blocked = coalesce(p_blocked, false)
+   where id = p_profile_id
+  returning auth_id into auth_id_;
+
+  if auth_id_ is null then
+    raise exception 'المستخدم مش موجود' using errcode = 'P0002';
+  end if;
+
+  begin
+    if coalesce(p_blocked, false) then
+      update auth.users set banned_until = 'infinity' where id = auth_id_;
+    else
+      update auth.users set banned_until = null where id = auth_id_;
+    end if;
+  exception
+    when insufficient_privilege then
+      null;
+    when undefined_column then
+      null;
+    when others then
+      null;
+  end;
+
+  perform public.admin_log(
+    case when coalesce(p_blocked, false) then 'block' else 'unblock' end,
+    p_profile_id, 'profile', p_profile_id, p_reason
+  );
+
+  return json_build_object(
+    'id', p_profile_id,
+    'is_blocked', coalesce(p_blocked, false),
+    'auth_banned', exists (
+      select 1 from auth.users u
+       where u.id = auth_id_ and u.banned_until is not null
+    )
+  );
+end $$;
+
+grant execute on function public.admin_set_blocked(bigint, boolean, text) to authenticated;
+
+-- =========================================================================
+-- ١٣. بيانات التواصل للأدمن: الإيميل والموبايل في القايمة والبحث
+-- =========================================================================
+-- الأدمن لازم يقدر يوصل لصاحب الحساب. القايمة بقت بترجّع الموبايل كمان،
+-- والبحث بيطابق الاسم أو الإيميل أو الموبايل. الحقول دي متاحة للأدمن بس:
+-- الدالة محمية بـis_admin()، وقراءة profiles للباقي مقفولة على الأعمدة
+-- العامة (supabase/privacy-limits-and-llm.sql).
+drop function if exists public.admin_search_users(text, int);
+
+create or replace function public.admin_search_users(
+  p_query text default null,
+  p_limit int default 20
+)
+returns table (
+  id bigint,
+  name text,
+  email text,
+  phone_number text,
+  image text,
+  image_key text,
+  is_admin boolean,
+  is_blocked boolean,
+  is_verified boolean,
+  phone_verified boolean,
+  created_at timestamptz,
+  listings_count bigint,
+  reports_count bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  q     text := btrim(coalesce(p_query, ''));
+  digits text := regexp_replace(coalesce(p_query, ''), '\D', '', 'g');
+  cap   int := least(greatest(coalesce(p_limit, 20), 1), 50);
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للمشرف بس.' using errcode = '42501';
+  end if;
+
+  return query
+  select
+    p.id,
+    p.name,
+    p.email,
+    p.phone_number,
+    p.image,
+    p.image_key,
+    coalesce(p.is_admin, false),
+    coalesce(p.is_blocked, false),
+    coalesce(p.is_verified, false),
+    coalesce(p.phone_verified, false),
+    p.created_at,
+    (select count(*) from public.products pr where pr.user_id = p.id),
+    (
+      select count(*)
+      from public.reports r
+      join public.products pr on pr.id = r.product_id
+      where pr.user_id = p.id
+    )
+  from public.profiles p
+  where p.auth_id is not null
+    and (
+      q = ''
+      or p.name ilike '%' || q || '%'
+      or coalesce(p.email, '') ilike '%' || q || '%'
+      or coalesce(p.phone_number, '') ilike '%' || q || '%'
+      or (length(digits) >= 4 and regexp_replace(coalesce(p.phone_number, ''), '\D', '', 'g') like '%' || digits || '%')
+    )
+  order by p.created_at desc, p.id desc
+  limit cap;
+end $$;
+
+grant execute on function public.admin_search_users(text, int) to authenticated;
+
+-- =========================================================================
+-- ١٤. المحافظة على الحساب نفسه
+-- =========================================================================
+-- التسجيل بقى بياخد المحافظة، وبتتخزن على profiles.city مش على الإعلان بس،
+-- عشان الأدمن يشوفها في القايمة وفي صفحة الشخص ويقدر يفلتر بيها بعدين.
+-- نفس ليستة المحافظات اللي الإعلانات بتستخدمها، فهي واحدة في المكانين.
+alter table public.profiles add column if not exists city text;
+
+grant select (city) on public.profiles to authenticated;
+
+-- التسجيل بيمرّر المحافظة في بيانات المستخدم، وhandle_new_user بيكتبها.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (auth_id, name, email, phone_number, city)
+  values (
+    new.id,
+    coalesce(
+      nullif(new.raw_user_meta_data ->> 'name', ''),
+      nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+      'مستخدم'
+    ),
+    new.email,
+    nullif(new.raw_user_meta_data ->> 'phone_number', ''),
+    nullif(btrim(coalesce(new.raw_user_meta_data ->> 'city', '')), '')
+  )
+  on conflict (auth_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- صفحة الحساب بتقرا المدينة من نفس الـview.
+-- المدينة بقت جزء من البروفايل. العرض القديم كان فيه «image» في المكان اللي
+-- المدينة داخلة فيه، و«create or replace view» مش بيقدر يغيّر اسم عمود —
+-- فبنجرّب نضيفها في الآخر، ولو شكل العرض مختلف بنعيد بناءه.
+do $$
+begin
+  begin
+    create or replace view public.my_profile as
+    select p.id, p.auth_id, p.name, p.email, p.phone_number, p.image,
+           p.image_key, p.is_admin, p.is_blocked, p.can_view_dashboard,
+           p.created_at, p.city
+      from public.profiles p
+     where p.auth_id = auth.uid();
+  exception when others then
+    execute 'drop view if exists public.my_profile';
+    create view public.my_profile as
+    select p.id, p.auth_id, p.name, p.email, p.phone_number, p.image,
+           p.image_key, p.is_admin, p.is_blocked, p.can_view_dashboard,
+           p.created_at, p.city
+      from public.profiles p
+     where p.auth_id = auth.uid();
+  end;
+end $$;
+
+revoke all on public.my_profile from public, anon, authenticated;
+grant select on public.my_profile to authenticated;
+
+-- القايمة بقت بترجّع المدينة كمان.
+drop function if exists public.admin_search_users(text, int);
+
+create or replace function public.admin_search_users(
+  p_query text default null,
+  p_limit int default 20
+)
+returns table (
+  id bigint,
+  name text,
+  email text,
+  phone_number text,
+  city text,
+  image text,
+  image_key text,
+  is_admin boolean,
+  is_blocked boolean,
+  is_verified boolean,
+  phone_verified boolean,
+  created_at timestamptz,
+  listings_count bigint,
+  reports_count bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  q      text := btrim(coalesce(p_query, ''));
+  digits text := regexp_replace(coalesce(p_query, ''), '\D', '', 'g');
+  cap    int := least(greatest(coalesce(p_limit, 20), 1), 50);
+begin
+  if not public.is_admin() then
+    raise exception 'الصفحة دي للمشرف بس.' using errcode = '42501';
+  end if;
+
+  return query
+  select
+    p.id,
+    p.name,
+    p.email,
+    p.phone_number,
+    p.city,
+    p.image,
+    p.image_key,
+    coalesce(p.is_admin, false),
+    coalesce(p.is_blocked, false),
+    coalesce(p.is_verified, false),
+    coalesce(p.phone_verified, false),
+    p.created_at,
+    (select count(*) from public.products pr where pr.user_id = p.id),
+    (
+      select count(*)
+      from public.reports r
+      join public.products pr on pr.id = r.product_id
+      where pr.user_id = p.id
+    )
+  from public.profiles p
+  where p.auth_id is not null
+    and (
+      q = ''
+      or p.name ilike '%' || q || '%'
+      or coalesce(p.email, '') ilike '%' || q || '%'
+      or coalesce(p.phone_number, '') ilike '%' || q || '%'
+      or coalesce(p.city, '') ilike '%' || q || '%'
+      or (length(digits) >= 4 and regexp_replace(coalesce(p.phone_number, ''), '\D', '', 'g') like '%' || digits || '%')
+    )
+  order by p.created_at desc, p.id desc
+  limit cap;
+end $$;
+
+grant execute on function public.admin_search_users(text, int) to authenticated;
+
 commit;
 
 -- =========================================================================
@@ -1725,4 +2676,8 @@ select
   exists(select 1 from information_schema.tables
           where table_schema = 'public' and table_name = 'admin_message_entries') as thread_ok,
   not exists(select 1 from pg_indexes where indexname = 'orders_one_live_deal') as deals_ok,
-  exists(select 1 from pg_indexes where indexname = 'reports_one_per_person') as report_ok;
+  exists(select 1 from pg_indexes where indexname = 'reports_one_per_person') as report_ok,
+  exists(select 1 from information_schema.tables
+          where table_schema = 'public' and table_name = 'admin_actions') as admin_ok,
+  exists(select 1 from pg_trigger where tgname = 'profiles_sync_verified') as verified_ok,
+  exists(select 1 from pg_trigger where tgname = 'blocked_no_write_products') as block_ok;
