@@ -11,6 +11,7 @@ import {
   faRightFromBracket,
   faGlobe,
   faHandshake,
+  faChartSimple,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { memo, useEffect, useState } from "react";
@@ -206,6 +207,17 @@ const Header = () => {
           </span>
           <FontAwesomeIcon icon={faUser} className="fs-5" />
         </Link>
+        {authedUser && (
+          <Link
+            to="/dashboard"
+            className={`px-2 py-1 text-decoration-none d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
+          >
+            <span className={`d-none d-xl-inline-block ${classes.label}`}>
+              {t("إحصائياتي")}
+            </span>
+            <FontAwesomeIcon icon={faChartSimple} className="fs-5" />
+          </Link>
+        )}
         {authedUser && authedUser.isAdmin && (
           <Link
             to="/admin"

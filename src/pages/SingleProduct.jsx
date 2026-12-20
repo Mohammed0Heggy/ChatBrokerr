@@ -43,7 +43,11 @@ const SingleProduct = () => {
         if (!res.ok) throw new Error();
         const data = await res.json();
         setProduct(data.data);
-        console.log(data);
+        // One view per visitor per listing per day, counted on the server. The
+        // answer is not needed here: a failed count must not touch the page.
+        fetch(`${backend}/products/${productId}/view`, { method: "POST" }).catch(
+          () => {}
+        );
       } catch (err) {
         console.log(err.message);
         setError(err.message);
@@ -138,7 +142,12 @@ const SingleProduct = () => {
                     className="d-block ms-3 fw-semibold text-truncate d-flex align-items-center gap-1"
                     style={{ fontSize: "0.8rem" }}
                   >
-                    {product?.user.name}
+                    <Link
+                      to={`/seller/${product?.user?.id}`}
+                      className="text-decoration-none text-reset"
+                    >
+                      {product?.user.name}
+                    </Link>
                     {product?.user?.verified && <VerifiedBadge iconOnly />}
                   </span>
                 </div>

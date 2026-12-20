@@ -1,14 +1,8 @@
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  Legend,
-} from "recharts";
+import { useI18n } from "../../i18n";
 
+// The last six months, as bars. It is drawn with plain elements on purpose:
+// the dashboard used to lean on a charting package that is not in the project's
+// dependencies, so the page could not even build. This has no dependency at all.
 const months = {
   "01": "يناير",
   "02": "فبراير",
@@ -29,25 +23,92 @@ const label = (month) => {
   return months[mm] || month;
 };
 
-const StatisticsPerMonth = ({ data = [] }) => (
-  <div className="bg-white rounded-4 p-3 mx-4" style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}>
-    <p className="fw-bold mb-3" style={{ color: "#1f2937" }}>
-      آخر ٦ شهور
-    </p>
-    <div style={{ width: "100%", height: 260 }} dir="ltr">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} barGap={4}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#eee" vertical={false} />
-          <XAxis dataKey="month" tickFormatter={label} tick={{ fontSize: 12 }} />
-          <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-          <Tooltip labelFormatter={label} />
-          <Legend />
-          <Bar dataKey="messages" name="رسائل" fill="#8884d8" radius={[6, 6, 0, 0]} />
-          <Bar dataKey="chats" name="محادثات" fill="#6ce5a9" radius={[6, 6, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
+const SERIES = [
+  { key: "views", color: "#71dfff", name: "مشاهدات" },
+  { key: "messages", color: "#8884d8", name: "رسائل" },
+  { key: "chats", color: "#6ce5a9", name: "محادثات" },
+];
+
+const StatisticsPerMonth = ({ data = [] }) => {
+  const { t } = useI18n();
+  const rows = Array.isArray(data) ? data : [];
+  const peak = rows.reduce(
+    (max, row) =>
+      Math.max(
+        max,
+        ...SERIES.map((series) => Number(row[series.key]) || 0)
+      ),
+    0
+  );
+  const allZero = peak === 0;
+
+  return (
+    <div
+      className="bg-white rounded-4 p-3"
+      style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}
+    >
+      <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <p className="fw-bold mb-0" style={{ color: "#1f2937" }}>
+          {t("آخر ٦ شهور")}
+        </p>
+        <div className="d-flex gap-3">
+          {SERIES.map((series) => (
+            <span
+              key={series.key}
+              className="d-flex align-items-center gap-1"
+              style={{ fontSize: "0.75rem", color: "#6b7280" }}
+            >
+              <span
+                style={{
+                  width: 9,
+                  height: 9,
+                  borderRadius: 3,
+                  backgroundColor: series.color,
+                  display: "inline-block",
+                }}
+              />
+              {t(series.name)}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {allZero ? (
+        <p className="mb-0 text-center py-4" style={{ fontSize: "0.85rem", color: "#6b7280" }}>
+          {t("لسه مفيش حركة في الشهور دي.")}
+        </p>
+      ) : (
+        <div dir="ltr" className="d-flex align-items-end justify-content-between gap-2" style={{ height: 190 }}>
+          {rows.map((row) => (
+            <div key={row.month} className="d-flex flex-column align-items-center flex-fill h-100">
+              <div className="d-flex align-items-end justify-content-center gap-1 flex-fill w-100">
+                {SERIES.map((series) => {
+                  const value = Number(row[series.key]) || 0;
+                  const height = peak ? Math.max(value > 0 ? 3 : 0, (value / peak) * 100) : 0;
+                  return (
+                    <div
+                      key={series.key}
+                      title={`${t(series.name)}: ${value}`}
+                      style={{
+                        width: 12,
+                        height: `${height}%`,
+                        backgroundColor: series.color,
+                        borderRadius: "4px 4px 0 0",
+                        transition: "height 0.3s ease",
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <span style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 6 }}>
+                {label(row.month)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
-  </div>
-);
+  );
+};
 
 export default StatisticsPerMonth;

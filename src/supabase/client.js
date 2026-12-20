@@ -83,6 +83,8 @@ const PRODUCT_COLUMNS = [
   "discount",
   "listing_state",
   "rent_until",
+  "condition",
+  "is_hidden",
 ].join(",");
 
 // A list card also carries whether the seller is verified, so the badge shows
@@ -527,6 +529,7 @@ const toListItem = (row) => ({
   size_m2: row.size_m2,
   deal: row.deal,
   deals: dealList(row.deal),
+  condition: row.condition || null,
   discount: row.discount,
   sellerVerified: Boolean(
     row.seller_verified ?? (row.seller && row.seller.is_verified)
@@ -1247,6 +1250,7 @@ const createProduct = async (body) => {
         deal: dealList(body.deal).join(",") || null,
         discount: body.discount ? Number(body.discount) : null,
         conditions: body.conditions || null,
+        condition: body.condition || null,
         available: true,
       },
     ],
@@ -1333,6 +1337,8 @@ const updateProduct = async (id, body) => {
     patch.description = body.desc || body.description || null;
   if (body.conditions !== undefined)
     patch.conditions = body.conditions || null;
+  if (body.condition !== undefined)
+    patch.condition = body.condition || null;
   if (body.category_id) patch.category_id = Number(body.category_id);
   if (body.amount !== undefined || body.price !== undefined) {
     const price = Number(body.amount || body.price || 0);
@@ -2711,6 +2717,48 @@ const adminSendMessage = async (userId, body) => {
   return { ...(data || {}), data, message: "الرسالة وصلت لصاحب الحساب." };
 };
 
+// ------------------------------------------------------- views + seller ----
+// Who is looking at a listing. A signed-in person is identified by their
+// account on the server side; a visitor who is not signed in gets a random id
+// this browser keeps for this one purpose. Nothing else is collected, and the
+// server stores only a hash of it, next to the day and the listing, so the same
+// visitor counts once a day and a refresh counts for nothing.
+const VISITOR_KEY = "chatBrokerVisitor";
+
+const visitorId = () => {
+  try {
+    let value = window.localStorage.getItem(VISITOR_KEY);
+    if (!value) {
+      value =
+        (window.crypto && window.crypto.randomUUID && window.crypto.randomUUID()) ||
+        `v-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      window.localStorage.setItem(VISITOR_KEY, value);
+    }
+    return value;
+  } catch (err) {
+    // Private mode: the visit still counts once, it just cannot be remembered.
+    return "";
+  }
+};
+
+// Opening a listing. Fire and forget: a failed count must never spoil the page.
+const recordProductView = async (productId) => {
+  const id = Number(productId);
+  if (!id) return null;
+  const { data } = await rest("rpc/product_view", {
+    method: "POST",
+    body: { p_id: id, p_visitor: visitorId() },
+  });
+  return data || null;
+};
+
+// The signed-in seller's own numbers. Owner-scoped on the server: the function
+// reads the caller's profile and returns nothing else.
+const sellerDashboard = async () => {
+  const { data } = await rest("rpc/seller_dashboard", { method: "POST" });
+  return { data: data || null, ...(data || {}) };
+};
+
 // --------------------------------------------------------------- reads -----
 
 const answer = async (endpoint, init = {}) => {
@@ -2745,38 +2793,68 @@ const answer = async (endpoint, init = {}) => {
     // Only the public columns: a name and a picture are what a listing or a
     // chat bubble shows. The contact columns are not readable through the API
     // at all any more (supabase/privacy-limits-and-llm.sql); a seller's own
-    // details reach only that seller, through public.my_profile.
+    // details reach only that seller, through public.my_profile. The public
+    // seller page reads this same answer and shows no contact details to
+    // anyone else.
     const { data } = await rest(
       `profiles?id=eq.${encodeURIComponent(
         id
-      )}&select=id,name,image,image_key,created_at`
+      )}&select=id,name,image,image_key,created_at,is_verified,is_blocked`
     );
     const row = Array.isArray(data) ? data[0] : null;
     if (!row) return { data: null, payload: null, user: null };
     // The owner sees their own contact details; everybody else does not.
     const { data: own } = await rest("my_profile?select=id,email,phone_number");
     const ownRow = (own || [])[0];
-    if (ownRow && String(ownRow.id) === String(row.id)) {
+    const owner = Boolean(ownRow && String(ownRow.id) === String(row.id));
+    if (owner) {
       row.email = ownRow.email;
       row.phone_number = ownRow.phone_number;
     }
+    const blocked = Boolean(row.is_blocked);
     const mine = await rest(
       `products?user_id=eq.${encodeURIComponent(
         row.id
       )}&select=${LIST_COLUMNS}&order=id`
     );
     // His own page keeps every listing with its state; a visitor only sees the
-    // ones that are still offered.
-    const owner = ownRow && String(ownRow.id) === String(row.id);
-    const items = (mine.data || [])
-      .filter((item) => owner || !isGone(item))
-      .map(toListItem);
+    // ones that are still offered. A blocked account's page shows none at all.
+    const offered = (mine.data || []).filter(
+      (item) => !isGone(item) && item.is_hidden !== true
+    );
+    const items = (blocked && !owner
+      ? []
+      : (mine.data || []).filter(
+          (item) => owner || (!isGone(item) && item.is_hidden !== true)
+        )
+    ).map(toListItem);
+    // The rating and the review count come from the seller's listings, which
+    // is what a buyer is judging.
+    const { data: rated } = await rest(
+      `products?user_id=eq.${encodeURIComponent(
+        row.id
+      )}&select=reviews(rate)`
+    );
+    const rates = (rated || [])
+      .flatMap((item) => (item.reviews || []).map((review) => Number(review.rate) || 0))
+      .filter((rate) => rate > 0);
+    const rating = rates.length
+      ? Math.round((rates.reduce((sum, rate) => sum + rate, 0) / rates.length) * 10) / 10
+      : 0;
     const profile = {
       id: row.id,
       name: row.name,
       email: row.email,
       phone_number: row.phone_number,
       image: row.image || null,
+      image_key: row.image_key || null,
+      verified: Boolean(row.is_verified),
+      blocked,
+      isOwner: owner,
+      memberSince: row.created_at || null,
+      rating,
+      reviewsCount: rates.length,
+      listingsCount: blocked && !owner ? 0 : offered.length,
       products: items,
       items,
     };
@@ -3019,6 +3097,12 @@ const answer = async (endpoint, init = {}) => {
     return setListingState(stateMatch[1], parseBody(init.body));
   }
 
+  // Opening a listing: the server counts one view per visitor per day.
+  const viewMatch = path.match(/^products\/(\d+)\/view$/);
+  if (viewMatch) return recordProductView(viewMatch[1]);
+
+  if (path === "seller/dashboard") return sellerDashboard();
+
   const single = path.match(/^products\/(\d+)/);
   if (single) {
     if (method === "DELETE") return deleteProduct(single[1]);
@@ -3054,13 +3138,37 @@ const answer = async (endpoint, init = {}) => {
       ""
     ).trim();
 
+    // The search screen's filters. Every one of them is applied inside the
+    // function, so paging stays right and the text search keeps its tolerance
+    // for typos.
+    const city = (query.get("city") || query.get("gov") || "").trim();
+    const minPrice = Number(query.get("min") || query.get("min_price") || 0);
+    const maxPrice = Number(query.get("max") || query.get("max_price") || 0);
+    const condition = (query.get("condition") || "").trim();
+    const deal = (query.get("deal") || "").trim();
+    const sort = (query.get("sort") || "").trim();
+    const hasFilter = Boolean(
+      city || minPrice > 0 || maxPrice > 0 || condition || deal || sort
+    );
+
     // A search goes through the ranked full-text function: it also catches
-    // typos through trigram similarity, which a plain ILIKE never did.
-    if (search && !categoryId) {
+    // typos through trigram similarity, which a plain ILIKE never did. A
+    // filter alone (no word typed) goes the same way.
+    if ((search || hasFilter) && !categoryId) {
       const size = Math.min(Math.max(1, Number(query.get("limit") || 0) || 12), 50);
       const { data } = await rest("rpc/search_products", {
         method: "POST",
-        body: { q: search, page_size: size, page },
+        body: {
+          q: search,
+          page_size: size,
+          page,
+          city: city || null,
+          min_price: minPrice > 0 ? minPrice : null,
+          max_price: maxPrice > 0 ? maxPrice : null,
+          p_condition: condition || null,
+          deal: deal || null,
+          sort: sort || null,
+        },
       });
       const items = ((data && data.items) || []).map(toListItem);
       const total = (data && data.total) || 0;

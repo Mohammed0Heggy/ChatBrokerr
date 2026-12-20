@@ -68,6 +68,9 @@ const NewProduct = () => {
   const [price, setPrice] = useState({ value: "", valid: true });
   const [discount, setDiscount] = useState("");
   const [gov, setGov] = useState(govs[0]);
+  // New or used. The search filters read this, so it is asked for on every
+  // listing; «مستعمل» is the default because that is most of what is sold here.
+  const [condition, setCondition] = useState("used");
   const [description, setDescription] = useState({ value: "", valid: true });
   const [constraints, setConstraints] = useState({ value: "", valid: true });
   const [images, setImages] = useState({ value: [], invalid: "" });
@@ -130,6 +133,7 @@ const NewProduct = () => {
           valid: true,
         });
         setConstraints({ value: product.conditions || "", valid: true });
+        setCondition(product.condition === "new" ? "new" : "used");
         setPrice({
           value: product.amount != null ? String(product.amount) : "",
           valid: true,
@@ -215,6 +219,7 @@ const NewProduct = () => {
       formData.append("title", title.value);
       formData.append("desc", description.value);
       formData.append("conditions", constraints.value);
+      formData.append("condition", condition);
       formData.append("category_id", category.id);
       formData.append("available", 1); // Static
       formData.append("location", "123"); // Static
@@ -463,6 +468,40 @@ const NewProduct = () => {
             >
               {t("تقدر تختار أكتر من نوع، مثلاً بيع وإيجار مع بعض.")}
             </p>
+          </div>
+          <div className="my-4">
+            <label htmlFor="condition" className="mb-2">
+              {t("حالة المنتج")}
+            </label>
+            <div className="d-flex gap-2">
+              {[
+                { value: "used", label: "مستعمل" },
+                { value: "new", label: "جديد" },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setCondition(option.value)}
+                  aria-pressed={condition === option.value}
+                  className="border rounded-3 px-3 py-2 fw-semibold transition-main"
+                  style={
+                    condition === option.value
+                      ? {
+                          backgroundColor: "var(--secondary-color)",
+                          color: "#fff",
+                          borderColor: "var(--secondary-color)",
+                        }
+                      : {
+                          backgroundColor: "#fff",
+                          color: "var(--main-color)",
+                          borderColor: "#EADFD2",
+                        }
+                  }
+                >
+                  {t(option.label)}
+                </button>
+              ))}
+            </div>
           </div>
           {isRent && (
           <div className="my-4">

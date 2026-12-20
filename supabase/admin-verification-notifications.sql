@@ -2561,28 +2561,29 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- صفحة الحساب بتقرا المدينة من نفس الـview.
--- المدينة بقت جزء من البروفايل. العرض القديم كان فيه «image» في المكان اللي
--- المدينة داخلة فيه، و«create or replace view» مش بيقدر يغيّر اسم عمود —
--- فبنجرّب نضيفها في الآخر، ولو شكل العرض مختلف بنعيد بناءه.
-do $$
-begin
-  begin
-    create or replace view public.my_profile as
-    select p.id, p.auth_id, p.name, p.email, p.phone_number, p.image,
-           p.image_key, p.is_admin, p.is_blocked, p.can_view_dashboard,
-           p.created_at, p.city
-      from public.profiles p
-     where p.auth_id = auth.uid();
-  exception when others then
-    execute 'drop view if exists public.my_profile';
-    create view public.my_profile as
-    select p.id, p.auth_id, p.name, p.email, p.phone_number, p.image,
-           p.image_key, p.is_admin, p.is_blocked, p.can_view_dashboard,
-           p.created_at, p.city
-      from public.profiles p
-     where p.auth_id = auth.uid();
-  end;
-end $$;
+-- مهم: create or replace view مابيغيرش ترتيب الأعمدة ولا اسم عمود قديم.
+-- عشان كده بنمسح الـview ونعيد بناءه، فالترتيب القديم مش فارق.
+-- (المدينة في الآخر برضه، عشان أي حد بيعمل select بالاسم يفضل شغال.)
+drop view if exists public.my_profile;
+create view public.my_profile as
+select
+  p.id,
+  p.auth_id,
+  p.name,
+  p.email,
+  p.phone_number,
+  p.image,
+  p.image_key,
+  p.is_admin,
+  p.is_blocked,
+  p.can_view_dashboard,
+  p.created_at,
+  p.city
+from public.profiles p
+where p.auth_id = auth.uid();
+
+comment on view public.my_profile is
+  'The signed-in person''s own profiles row, contact details included. The profiles table itself no longer exposes email or phone_number to the API.';
 
 revoke all on public.my_profile from public, anon, authenticated;
 grant select on public.my_profile to authenticated;
@@ -2661,6 +2662,360 @@ end $$;
 
 grant execute on function public.admin_search_users(text, int) to authenticated;
 
+-- =========================================================================
+-- ١٥) عدّاد المشاهدات + لوحة البائع
+--
+-- العدّاد بيتحسب على السيرفر: الزائر بيتحسب مرة واحدة لكل إعلان في اليوم،
+-- والتكرار أو الريفريش مش بيزوّده. اللي بنحفظه مش الزائر، بنحفظ بصمة (md5)
+-- لمعرّفه — الحساب لو داخل، أو رقم عشوائي المتصفح بيحتفظ بيه للغرض ده بس —
+-- ومعاها اليوم والإعلان. مفيش IP ومفيش أي حاجة تانية بتتخزن.
+-- =========================================================================
+create table if not exists public.product_views (
+  product_id   bigint not null references public.products(id) on delete cascade,
+  day          date not null default current_date,
+  visitor_hash text not null,
+  created_at   timestamptz not null default now(),
+  primary key (product_id, day, visitor_hash)
+);
+
+create index if not exists product_views_day_idx on public.product_views (day);
+
+alter table public.product_views enable row level security;
+revoke all on public.product_views from public, anon, authenticated;
+
+comment on table public.product_views is
+  'One row per listing, day and hashed visitor. Read only through public.seller_dashboard(); the raw table is closed to the API.';
+
+drop function if exists public.product_view(bigint, text);
+
+create or replace function public.product_view(p_id bigint, p_visitor text default null)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner bigint;
+  v_me bigint;
+  v_key text;
+  v_views bigint;
+  v_rows int := 0;
+begin
+  select p.user_id into v_owner from public.products p where p.id = p_id;
+  if v_owner is null then
+    return json_build_object('ok', false, 'counted', false, 'views', 0);
+  end if;
+
+  select pr.id into v_me from public.profiles pr where pr.auth_id = auth.uid() limit 1;
+
+  -- صاحب الإعلان اللي بيفتح إعلانه مش زائر.
+  if v_me is not null and v_me = v_owner then
+    select count(*) into v_views from public.product_views where product_id = p_id;
+    return json_build_object('ok', true, 'counted', false, 'views', v_views);
+  end if;
+
+  v_key := coalesce(auth.uid()::text, nullif(btrim(coalesce(p_visitor, '')), ''));
+  if v_key is null or length(v_key) > 120 then
+    select count(*) into v_views from public.product_views where product_id = p_id;
+    return json_build_object('ok', true, 'counted', false, 'views', v_views);
+  end if;
+
+  insert into public.product_views (product_id, day, visitor_hash)
+  values (p_id, current_date, md5(v_key))
+  on conflict (product_id, day, visitor_hash) do nothing;
+  get diagnostics v_rows = row_count;
+
+  -- صفوف الأيام اللي فاتت مش محتاجة تفضل: بتتشال مع كل زيارة جديدة.
+  delete from public.product_views
+   where product_id = p_id and day < current_date - 120;
+
+  select count(*) into v_views from public.product_views where product_id = p_id;
+  return json_build_object('ok', true, 'counted', v_rows > 0, 'views', v_views);
+end $$;
+
+grant execute on function public.product_view(bigint, text) to anon, authenticated;
+
+-- -------------------------------------------------------------------------
+-- لوحة البائع: بيانات صاحب الحساب نفسه بس، من غير أي فلاج أدمن.
+-- -------------------------------------------------------------------------
+drop function if exists public.seller_dashboard();
+
+create or replace function public.seller_dashboard()
+returns json
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  me bigint;
+  result json;
+begin
+  select p.id into me from public.profiles p where p.auth_id = auth.uid() limit 1;
+  if me is null then
+    raise exception 'unauthorized';
+  end if;
+
+  select json_build_object(
+    'seller', (
+      select json_build_object(
+        'id', p.id, 'name', p.name, 'image', p.image, 'image_key', p.image_key,
+        'verified', p.is_verified, 'created_at', p.created_at
+      )
+      from public.profiles p where p.id = me
+    ),
+    'totals', json_build_object(
+      'listings', (select count(*) from public.products p where p.user_id = me),
+      'live', (
+        select count(*) from public.products p
+        where p.user_id = me
+          and coalesce(p.listing_state, 'active') not in ('sold', 'swapped')
+          and coalesce(p.is_hidden, false) = false
+      ),
+      'views', (
+        select count(*) from public.product_views v
+        join public.products p on p.id = v.product_id
+        where p.user_id = me
+      ),
+      'favorites', (
+        select count(*) from public.favorites f
+        join public.products p on p.id = f.product_id
+        where p.user_id = me
+      ),
+      'conversations', (select count(*) from public.conversations c where c.seller_id = me),
+      'messages', (
+        select count(*) from public.messages m
+        join public.conversations c on c.id = m.conversation_id
+        where c.seller_id = me
+      ),
+      'unread', (
+        select count(*) from public.messages m
+        join public.conversations c on c.id = m.conversation_id
+        where c.seller_id = me and m.sender_id <> me and m.read_at is null
+      ),
+      'deals_open', (
+        select count(*) from public.orders o
+        where o.seller_id = me and o.status in ('created', 'agreed', 'disputed', 'paid', 'held')
+      ),
+      'deals_done', (
+        select count(*) from public.orders o
+        where o.seller_id = me and o.status in ('completed', 'released')
+      ),
+      'reviews', (
+        select count(*) from public.reviews r
+        join public.products p on p.id = r.product_id
+        where p.user_id = me
+      ),
+      'rating', (
+        select coalesce(round(avg(r.rate)::numeric, 1), 0)
+        from public.reviews r
+        join public.products p on p.id = r.product_id
+        where p.user_id = me
+      )
+    ),
+    'listings', (
+      select coalesce(json_agg(row_to_json(t) order by t.created_at desc), '[]'::json)
+      from (
+        select
+          p.id, p.title, p.image, p.image_key, p.price, p.city,
+          coalesce(p.listing_state, 'active') as state,
+          p.created_at,
+          (select count(*) from public.product_views v where v.product_id = p.id) as views,
+          (select count(*) from public.favorites f where f.product_id = p.id) as favorites,
+          (select count(*) from public.conversations c where c.product_id = p.id) as conversations,
+          (select count(*) from public.messages m
+             join public.conversations c2 on c2.id = m.conversation_id
+            where c2.product_id = p.id) as messages,
+          (select count(*) from public.orders o
+            where o.product_id = p.id and o.status in ('created','agreed','disputed','paid','held')) as deals_open,
+          (select count(*) from public.orders o
+            where o.product_id = p.id and o.status in ('completed','released')) as deals_done
+        from public.products p
+        where p.user_id = me
+      ) t
+    ),
+    'top_listings', (
+      select coalesce(json_agg(row_to_json(t) order by t.views desc), '[]'::json)
+      from (
+        select p.id, p.title,
+               (select count(*) from public.product_views v where v.product_id = p.id) as views
+        from public.products p
+        where p.user_id = me
+        order by 3 desc, p.created_at desc
+        limit 5
+      ) t
+    ),
+    'monthly', (
+      select coalesce(json_agg(row_to_json(t) order by t.month), '[]'::json)
+      from (
+        select
+          to_char(m.month, 'YYYY-MM') as month,
+          (select count(*) from public.product_views v
+             join public.products p on p.id = v.product_id
+            where p.user_id = me and date_trunc('month', v.day) = m.month) as views,
+          (select count(*) from public.messages msg
+             join public.conversations c on c.id = msg.conversation_id
+            where c.seller_id = me and date_trunc('month', msg.created_at) = m.month) as messages,
+          (select count(*) from public.conversations c
+            where c.seller_id = me and date_trunc('month', c.created_at) = m.month) as chats
+        from (
+          select generate_series(
+            date_trunc('month', now()) - interval '5 months',
+            date_trunc('month', now()),
+            interval '1 month'
+          ) as month
+        ) m
+      ) t
+    ),
+    'deals', json_build_object(
+      'by_status', (
+        select coalesce(json_agg(row_to_json(t) order by t.count desc), '[]'::json)
+        from (
+          select o.status, count(*) as count
+          from public.orders o where o.seller_id = me group by o.status
+        ) t
+      )
+    ),
+    'recent_reviews', (
+      select coalesce(json_agg(row_to_json(t) order by t.created_at desc), '[]'::json)
+      from (
+        select r.author_name, r.rate, r.title, r.description, r.created_at, p.title as product_title
+        from public.reviews r
+        join public.products p on p.id = r.product_id
+        where p.user_id = me
+        order by r.created_at desc
+        limit 5
+      ) t
+    )
+  ) into result;
+
+  return result;
+end $$;
+
+grant execute on function public.seller_dashboard() to authenticated;
+revoke all on function public.seller_dashboard() from public, anon;
+
+
+-- =========================================================================
+-- ١٦) فلاتر البحث: محافظة، سعر، حالة، نوع العرض، وترتيب
+--
+-- كل الفلترة بتحصل جوه الدالة على السيرفر، فالنتايج صح مع الـpaging، ونفس
+-- الدالة بتخدم البحث النصي المتسامح مع الأخطاء زي ما هو.
+-- =========================================================================
+alter table public.products add column if not exists condition text;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.products'::regclass
+      and conname = 'products_condition_check'
+  ) then
+    alter table public.products
+      add constraint products_condition_check
+      check (condition is null or condition in ('new', 'used'));
+  end if;
+end $$;
+
+create index if not exists products_condition_idx on public.products (condition);
+create index if not exists products_city_idx on public.products (city);
+create index if not exists products_price_idx on public.products (price);
+
+-- الدالة القديمة ليها توقيع تاني، فلازم تتمسح الأول.
+drop function if exists public.search_products(text, int, int);
+
+create or replace function public.search_products(
+  q text,
+  page_size int default 12,
+  page int default 1,
+  city text default null,
+  min_price numeric default null,
+  max_price numeric default null,
+  p_condition text default null,
+  deal text default null,
+  sort text default null
+)
+returns json
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with term as (
+    select
+      coalesce(nullif(trim(q), ''), '') as raw,
+      websearch_to_tsquery('simple', coalesce(nullif(trim(q), ''), '')) as tsq
+  ),
+  wanted as (
+    select
+      (select raw from term) as raw,
+      (select tsq from term) as tsq,
+      nullif(trim(coalesce(city, '')), '') as city,
+      min_price as min_price,
+      max_price as max_price,
+      nullif(trim(coalesce(p_condition, '')), '') as cond,
+      nullif(trim(coalesce(deal, '')), '') as deal,
+      lower(nullif(trim(coalesce(sort, '')), '')) as sort
+  ),
+  hits as (
+    select
+      p.*,
+      seller_profile.is_verified as seller_verified,
+      greatest(
+        ts_rank_cd(p.search_vector, w.tsq),
+        similarity(p.title, w.raw)
+      ) as rank
+    from public.products p
+    left join public.profiles seller_profile on seller_profile.id = p.user_id
+    cross join wanted w
+    where coalesce(p.listing_state, 'active') not in ('sold', 'swapped')
+      and not coalesce(p.is_hidden, false)
+      and coalesce(seller_profile.is_blocked, false) = false
+      -- النص: لو مفيش كلمة مكتوبة، الفلاتر لوحدها هي اللي بتشغّل البحث
+      and (
+        w.raw = ''
+        or p.search_vector @@ w.tsq
+        or p.title ilike '%' || w.raw || '%'
+        or p.description ilike '%' || w.raw || '%'
+        or similarity(p.title, w.raw) > 0.25
+      )
+      and (w.city is null or p.city = w.city or p.city like w.city || '/%')
+      and (w.min_price is null or p.price >= w.min_price)
+      and (w.max_price is null or p.price <= w.max_price)
+      and (w.cond is null or p.condition = w.cond)
+      and (
+        w.deal is null
+        or w.deal = any(string_to_array(coalesce(p.deal, ''), ','))
+      )
+  )
+  select json_build_object(
+    'items', coalesce((
+      select json_agg(row_to_json(t))
+      from (
+        select h.id, h.title, h.description, h.price, h.city, h.category_id,
+               h.user_id, h.image, h.image_key, h.duration, h.enum_durations,
+               h.rate, h.available, h.rooms, h.size_m2, h.deal, h.discount,
+               h.listing_state, h.rent_until, h.seller_verified,
+               h.condition, h.created_at
+        from hits h
+        order by
+          case when (select sort from wanted) = 'cheap' then h.price end asc nulls last,
+          case when (select sort from wanted) = 'expensive' then h.price end desc nulls last,
+          case when (select sort from wanted) in ('cheap', 'expensive') then h.id end desc,
+          case when (select sort from wanted) not in ('cheap', 'expensive') then h.rank end desc nulls last,
+          h.created_at desc, h.id desc
+        limit greatest(1, least(coalesce(page_size, 12), 50))
+        offset greatest(0, (greatest(1, coalesce(page, 1)) - 1) * greatest(1, least(coalesce(page_size, 12), 50)))
+      ) t
+    ), '[]'::json),
+    'total', (select count(*) from hits)
+  );
+$$;
+
+grant execute on function public.search_products(text, int, int, text, numeric, numeric, text, text, text)
+  to anon, authenticated;
+
+
 commit;
 
 -- =========================================================================
@@ -2680,4 +3035,11 @@ select
   exists(select 1 from information_schema.tables
           where table_schema = 'public' and table_name = 'admin_actions') as admin_ok,
   exists(select 1 from pg_trigger where tgname = 'profiles_sync_verified') as verified_ok,
-  exists(select 1 from pg_trigger where tgname = 'blocked_no_write_products') as block_ok;
+  exists(select 1 from pg_trigger where tgname = 'blocked_no_write_products') as block_ok,
+  exists(select 1 from information_schema.tables
+          where table_schema = 'public' and table_name = 'product_views') as views_ok,
+  exists(select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and p.proname = 'seller_dashboard') as dash_ok,
+  exists(select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and p.proname = 'search_products'
+            and pg_get_function_identity_arguments(p.oid) like '%min_price%') as search_ok;

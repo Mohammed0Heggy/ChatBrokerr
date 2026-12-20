@@ -4,6 +4,7 @@ import {
   faRightFromBracket,
   faGlobe,
   faHandshake,
+  faChartSimple,
 } from "@fortawesome/free-solid-svg-icons";
 import classes from "./Header.module.css";
 import {
@@ -95,6 +96,15 @@ const Aside = ({ onClick, closing }) => {
             <FontAwesomeIcon icon={faUser} className="fs-5" />
             <span>{authedUser ? authedUser.name : t("حسابي")}</span>
           </Link>
+          {authedUser && (
+            <Link
+              to="/dashboard"
+              className={`px-3 my-2 py-1 text-decoration-none fw-semibold d-flex align-items-center gap-2 text-nowrap border-0 ${classes.button}`}
+            >
+              <FontAwesomeIcon icon={faChartSimple} className="fs-5" />
+              <span>{t("إحصائياتي")}</span>
+            </Link>
+          )}
           {authedUser && (
             <button
               type="button"

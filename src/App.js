@@ -36,6 +36,8 @@ import Orders from "./pages/Orders";
 import Checkout from "./pages/Checkout";
 import ErrorBoundary from "./components/ErrorBoundary";
 import PhotoNudge from "./components/Profile/PhotoNudge";
+import Dashboard from "./pages/Dashboard";
+import Seller from "./pages/Seller";
 import { useI18n } from "./i18n";
 
 export const backend = "https://chat-broker-api.azurewebsites.net/api/v1";
@@ -393,6 +395,7 @@ function App() {
         {authedUser && (
           <>
             <Route path="/profile/*" element={<Profile />} />
+            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/favorites" element={<Favorites />} />
             <Route path="/cart" element={<Cart />} />
@@ -412,6 +415,7 @@ function App() {
         <Route path="/offers" element={<Offers />} />
         <Route path="/search" element={<Search />} />
         <Route path="/product/:productId" element={<SingleProduct />} />
+        <Route path="/seller/:sellerId" element={<Seller />} />
         <Route path="/category/:categoryId" element={<SingleCategory />} />
         <Route path="/*" element={<NotFound />} />
       </Routes>
