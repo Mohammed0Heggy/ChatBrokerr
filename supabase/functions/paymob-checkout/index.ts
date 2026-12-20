@@ -16,10 +16,14 @@
 //
 //   1. It checks the visitor's own access token with Supabase Auth, so nobody
 //      can open a payment in somebody else's name.
-//   2. It calls public.checkout_start() with that token: the database reads
+//   2. It refuses the cart outright while any listing in it is out on rent
+//      («متأجر لحد <date>»), before an order or a payment exists. The app
+//      already takes those out of the cart; this is the same rule on the
+//      server, so a request written by hand cannot pay for one either.
+//   3. It calls public.checkout_start() with that token: the database reads
 //      every price itself, creates one order per listing and records the
 //      attempt. The browser never sends an amount.
-//   3. It creates a Paymob intention with the secret key and answers with the
+//   4. It creates a Paymob intention with the secret key and answers with the
 //      hosted checkout link. The secret key never leaves this function.
 //
 // The payment is NOT confirmed here, and not by the browser coming back: only
@@ -96,6 +100,77 @@ const rpc = async (name: string, args: unknown, token: string) => {
   return data;
 };
 
+// ------------------------------------------------------- rented listings ----
+// A listing can be marked rented after it went into somebody's cart. The rule
+// is the database's (public.listing_rented_out, from
+// supabase/rental-availability-20261220.sql): rented, and its date is today or
+// later. Read here with the service key so the answer does not depend on who
+// is asking, and repeated in the same words the app uses on the listing.
+
+type RentedListing = { id: number; title: string; until: string | null };
+
+// The database compares against current_date, which is UTC on Supabase, so the
+// same day is used here rather than the browser's.
+const utcToday = () => new Date().toISOString().slice(0, 10);
+
+// «٢٤ ديسمبر», and the year when it is not this one — the same wording as the
+// badge in the app.
+const arabicDate = (iso: string | null) => {
+  if (!iso) return "";
+  const day = String(iso).slice(0, 10);
+  const date = new Date(`${day}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return "";
+  const options: Intl.DateTimeFormatOptions = {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  };
+  if (date.getUTCFullYear() !== new Date().getUTCFullYear()) {
+    options.year = "numeric";
+  }
+  return new Intl.DateTimeFormat("ar-EG", options).format(date);
+};
+
+const rentedIn = async (productIds: number[]): Promise<RentedListing[]> => {
+  if (!SERVICE_KEY || !SUPABASE_URL || !productIds.length) return [];
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/products?select=id,title,listing_state,rent_until&id=in.(${
+      productIds.join(",")
+    })`,
+    { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } },
+  );
+  if (!res.ok) throw new Error(`products answered ${res.status}`);
+  const rows = (await res.json()) as {
+    id: number;
+    title?: string;
+    listing_state?: string | null;
+    rent_until?: string | null;
+  }[];
+  const today = utcToday();
+  return (Array.isArray(rows) ? rows : [])
+    .filter((row) => String(row.listing_state || "active").toLowerCase() === "rented")
+    .filter((row) => {
+      const until = row.rent_until ? String(row.rent_until).slice(0, 10) : "";
+      return !until || until >= today;
+    })
+    .map((row) => ({
+      id: Number(row.id),
+      title: String(row.title || `#${row.id}`),
+      until: row.rent_until ? String(row.rent_until).slice(0, 10) : null,
+    }));
+};
+
+const rentedMessage = (rows: RentedListing[]) => {
+  const one = (row: RentedListing) => {
+    const when = arabicDate(row.until);
+    return when ? `متأجر لحد ${when}` : "متأجر";
+  };
+  if (rows.length === 1) return `الإعلان ده ${one(rows[0])}`;
+  return `الإعلانات دي متأجرة: ${rows
+    .map((row) => `${row.title} — ${one(row)}`)
+    .join(" · ")}`;
+};
+
 // The name the seller will recognise on the card statement is the site's, so
 // the billing name is only used for the receipt.
 const splitName = (raw: string) => {
@@ -135,6 +210,19 @@ const start = async (
       503,
       origin,
     );
+  }
+
+  // Nothing is charged for a listing that is out on rent. This runs before
+  // checkout_start, so no order and no payment row is created for it either.
+  try {
+    const rented = await rentedIn(productIds);
+    if (rented.length) {
+      return json({ message: rentedMessage(rented), rented }, 409, origin);
+    }
+  } catch (err) {
+    // Reading the listings failed (a network blip, not a rental): the payment
+    // goes on, because a broken check must not stop every checkout.
+    console.error("paymob-checkout: could not read listing states", err);
   }
 
   // A listing held by an abandoned cart is released first. This is the one

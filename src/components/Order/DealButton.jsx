@@ -13,6 +13,7 @@ import Confirm from "../../UI/Confirm";
 import { backend } from "../../App";
 import { useI18n } from "../../i18n";
 import { dealLabel, statusLabel } from "./orderStatus";
+import { isRentedOut } from "../Product/ListingState";
 import classes from "./DealButton.module.css";
 
 const DEALS = ["buy", "rent", "swap"];
@@ -107,6 +108,10 @@ const DealButton = ({ product }) => {
     product.state || product.listingState || product.listing_state || "active"
   ).toLowerCase();
   if (state === "sold" || state === "swapped") return null;
+  // Out on rent: no new deal until its date passes. Whoever rented it still
+  // sees their own deal here; everybody else gets the notify button on the
+  // page instead (ProductDetails).
+  const rented = isRentedOut(product);
 
   return (
     <div className={classes.wrap}>
@@ -121,7 +126,7 @@ const DealButton = ({ product }) => {
             {t("شوف صفقاتك")}
           </Link>
         </p>
-      ) : (
+      ) : rented ? null : (
         <button
           type="button"
           className={classes.button}

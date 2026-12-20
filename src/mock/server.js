@@ -790,6 +790,16 @@ const singleProductResponse = (id) => {
 // so the screens work without a backend. The real rules live in the database
 // (supabase/orders-stage1-20261219.sql); this is only enough to look at them.
 
+// Listings this browser asked to be told about, for the demo only.
+const WATCHED = new Set();
+const todayIso = () => {
+  const now = new Date();
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
+    now.getDate()
+  )}`;
+};
+
 const DEMO_ME = 1;
 const DEMO_OTHER = 2;
 const OTHER_NAME = "عمرو نسيم عبد القادر";
@@ -974,6 +984,19 @@ const handle = (endpoint, options) => {
             : order.deal === "swap"
             ? "swapped"
             : "rented";
+        // A finished rental comes back by itself when its days run out, the
+        // same way the database does it (orders-stage1, transition_order).
+        if (order.deal === "rent") {
+          const days = Math.max(1, Number(listing.duration) || 7);
+          const end = new Date();
+          end.setDate(end.getDate() + days);
+          const pad = (value) => String(value).padStart(2, "0");
+          listing.rent_until = `${end.getFullYear()}-${pad(
+            end.getMonth() + 1
+          )}-${pad(end.getDate())}`;
+        } else {
+          listing.rent_until = null;
+        }
         listing.available = listing.listing_state === "rented";
       }
     } else if (["agreed", "cancelled", "disputed"].includes(target)) {
@@ -1062,6 +1085,36 @@ const handle = (endpoint, options) => {
     );
   }
 
+  // Waiting for a rented listing to come back: kept in memory, so the button
+  // answers in demo mode. The notification is the database's job
+  // (supabase/rental-availability-20261220.sql).
+  const watchMatch = path.match(/^products\/(\d+)\/watch$/);
+  if (watchMatch) {
+    const id = String(watchMatch[1]);
+    const listing = PRODUCTS.find((p) => String(p.productId) === id);
+    if (options.method === "POST" || options.method === "DELETE") {
+      if (options.method === "POST") {
+        const rented =
+          listing &&
+          listing.listing_state === "rented" &&
+          (!listing.rent_until || listing.rent_until >= todayIso());
+        if (!rented) {
+          return jsonResponse(
+            { message: "الإعلان ده رجع متاح خلاص، تقدر تتعامل عليه عادي" },
+            400
+          );
+        }
+        WATCHED.add(id);
+      } else {
+        WATCHED.delete(id);
+      }
+      const state = { watching: options.method === "POST" };
+      return jsonResponse({ ...state, data: state, payload: state });
+    }
+    const state = { watching: WATCHED.has(id) };
+    return jsonResponse({ ...state, data: state, payload: state });
+  }
+
   // The owner saying what happened to a listing: sold, swapped, or rented.
   // The demo keeps it in memory, so the buttons show their result in demo mode.
   const stateMatch = path.match(/^products\/(\d+)\/state$/);
@@ -1070,12 +1123,17 @@ const handle = (endpoint, options) => {
     const state = String(body.state || "active");
     let until = null;
     if (state === "rented") {
-      const end = new Date();
-      end.setDate(end.getDate() + Math.max(1, Number(body.days) || 7));
       const pad = (value) => String(value).padStart(2, "0");
-      until = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(
-        end.getDate()
-      )}`;
+      const named = String(body.until || body.rent_until || "").slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(named)) {
+        until = named;
+      } else {
+        const end = new Date();
+        end.setDate(end.getDate() + Math.max(1, Number(body.days) || 7));
+        until = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(
+          end.getDate()
+        )}`;
+      }
     }
     const target = PRODUCTS.find(
       (p) => String(p.productId) === String(stateMatch[1])

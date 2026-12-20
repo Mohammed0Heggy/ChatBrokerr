@@ -1,14 +1,15 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCartPlus, faCheck } from "@fortawesome/free-solid-svg-icons";
+import { faCartPlus, faCheck, faKey } from "@fortawesome/free-solid-svg-icons";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { addToCart } from "../../store/cartSlice";
 import { useI18n } from "../../i18n";
+import { formatUntil, isRentedOut } from "../Product/ListingState";
 
 // One listing represents one unique item. Once it is in the cart, this button
 // takes the user to the cart instead of adding a duplicate.
 const AddToCartButton = ({ product, className = "", label, compact }) => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const authedUser = useSelector((state) => state.auth.user);
@@ -29,6 +30,47 @@ const AddToCartButton = ({ product, className = "", label, compact }) => {
   };
 
   const text = label || (inCart ? t("موجود في العربة") : t("أضف إلى العربة"));
+
+  // Out on rent: nothing goes in the cart until its date passes.
+  const rented = isRentedOut(product);
+  const until = rented ? formatUntil(product, locale) : "";
+  const rentedText = until
+    ? t("متأجر لحد {date}", { date: until })
+    : t("متأجر");
+
+  if (rented && compact) {
+    return (
+      <span
+        title={rentedText}
+        aria-label={rentedText}
+        className={`rounded-circle d-flex align-items-center justify-content-center ${className}`}
+        style={{
+          color: "#7a6a55",
+          backgroundColor: "#EADFD2",
+          width: "32px",
+          height: "32px",
+          cursor: "default",
+        }}
+      >
+        <FontAwesomeIcon icon={faKey} />
+      </span>
+    );
+  }
+
+  if (rented) {
+    return (
+      <button
+        type="button"
+        disabled
+        title={rentedText}
+        className={`border-0 rounded-2 py-2 px-4 fw-semibold d-flex align-items-center justify-content-center gap-2 ${className}`}
+        style={{ backgroundColor: "#EADFD2", color: "#7a6a55", cursor: "default" }}
+      >
+        <FontAwesomeIcon icon={faKey} />
+        {rentedText}
+      </button>
+    );
+  }
 
   if (compact) {
     return (

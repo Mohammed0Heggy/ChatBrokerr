@@ -22,6 +22,7 @@ import Spinner from "../UI/Spinner";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
 import { clearCart, removeFromCart } from "../store/cartSlice";
+import { formatUntil, isRentedOut } from "../components/Product/ListingState";
 import classes from "./Checkout.module.css";
 
 // Every route in src/supabase/client.js answers with a wrapper
@@ -37,7 +38,7 @@ const POLL_EVERY_MS = 3000;
 const POLL_LIMIT = 40; // about two minutes
 
 const Checkout = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { checkoutId } = useParams();
   const dispatch = useDispatch();
   const items = useSelector((state) => state.cart.items);
@@ -48,6 +49,12 @@ const Checkout = () => {
   const [error, setError] = useState("");
   const [slow, setSlow] = useState(false);
   const [missing, setMissing] = useState([]);
+  // Listings that became a rental after they went into the cart. They are not
+  // paid for: the page takes them out and says until when.
+  const [rented, setRented] = useState([]);
+  // Which items of this cart were already looked at, so the check runs once
+  // per item instead of on every render.
+  const checked = useRef(new Set());
   const timer = useRef(null);
 
   const total = items.reduce((sum, item) => sum + Number(item.price || 0), 0);
@@ -120,6 +127,56 @@ const Checkout = () => {
     setStage("waiting");
   };
 
+  // A listing can change between the cart and the payment: the owner may mark
+  // it rented (or the rental may start from a completed deal). The cart holds
+  // an id and a picture, not the listing's state, so every item is asked about
+  // again and a rented one is taken out before any money moves.
+  const recheckRented = useCallback(
+    async (list) => {
+      const rows = await Promise.all(
+        (list || []).map(async (item) => {
+          try {
+            const res = await fetch(`${backend}/products/${item.id}`, {
+              headers: token ? { Authorization: `Bearer ${token}` } : {},
+            });
+            if (!res.ok) return null; // gone is findMissing()'s job
+            const body = await res.json().catch(() => null);
+            const product =
+              body &&
+              (body.data ?? body.product ?? body.payload ?? (body.id ? body : null));
+            if (!product || !isRentedOut(product)) return null;
+            return { item, until: formatUntil(product, locale) };
+          } catch (err) {
+            // A network blip is not a rented listing.
+            return null;
+          }
+        })
+      );
+      const found = rows.filter(Boolean);
+      if (!found.length) return found;
+      found.forEach((row) => dispatch(removeFromCart(row.item.id)));
+      setRented((current) => {
+        const seen = new Set(current.map((row) => String(row.item.id)));
+        return [
+          ...current,
+          ...found.filter((row) => !seen.has(String(row.item.id))),
+        ];
+      });
+      return found;
+    },
+    [dispatch, locale, token]
+  );
+
+  // Checked as soon as the cart is on screen, so nobody fills in a payment
+  // page for something that is out on rent.
+  useEffect(() => {
+    if (stage !== "review") return;
+    const pending = items.filter((item) => !checked.current.has(String(item.id)));
+    if (!pending.length) return;
+    pending.forEach((item) => checked.current.add(String(item.id)));
+    recheckRented(pending);
+  }, [stage, items, recheckRented]);
+
   // A listing can disappear between the cart and the payment (the seller
   // deleted it). The database refuses the whole cart, which is right: it must
   // not guess. But the cart knows the name and the picture of what is gone, so
@@ -157,6 +214,13 @@ const Checkout = () => {
     setMissing([]);
     setStage("opening");
     try {
+      // Asked again here, not only when the page opened: the listing may have
+      // been marked rented while this page was open.
+      const blocked = await recheckRented(items);
+      if (blocked.length) {
+        setStage("review");
+        return;
+      }
       const res = await fetch(`${backend}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
@@ -166,6 +230,29 @@ const Checkout = () => {
       });
       const data = unwrap(await res.json());
       if (!res.ok) {
+        // The payment server runs the same rental rule before it charges
+        // anything. When it is the one that refuses, the cart is corrected
+        // here too, with the same block.
+        if (Array.isArray(data.rented) && data.rented.length) {
+          const rows = data.rented.map((row) => ({
+            item:
+              items.find((entry) => String(entry.id) === String(row.id)) || {
+                id: String(row.id),
+                title: row.title,
+              },
+            until: formatUntil({ rentUntil: row.until }, locale),
+          }));
+          rows.forEach((row) => dispatch(removeFromCart(row.item.id)));
+          setRented((current) => {
+            const seen = new Set(current.map((row) => String(row.item.id)));
+            return [
+              ...current,
+              ...rows.filter((row) => !seen.has(String(row.item.id))),
+            ];
+          });
+          setStage("review");
+          return;
+        }
         const gone = await findMissing();
         if (gone.length) {
           setMissing(gone);
@@ -252,6 +339,35 @@ const Checkout = () => {
 
       {stage === "review" && (
         <>
+          {rented.length > 0 && (
+            <div className={classes.rented}>
+              <p className={classes.rentedTitle}>
+                {t("الإعلانات دي بقت متأجرة، شيلناها من العربة:")}
+              </p>
+              {rented.map((row) => (
+                <div key={row.item.id} className={classes.missingRow}>
+                  <span className={classes.missingThumb}>
+                    {row.item.image ? (
+                      <img src={row.item.image} alt={row.item.title || ""} />
+                    ) : null}
+                  </span>
+                  <span className={classes.rentedName}>
+                    {row.item.title || t("إعلان")}
+                  </span>
+                  <span className={classes.rentedDate}>
+                    {row.until
+                      ? t("متأجر لحد {date}", { date: row.until })
+                      : t("متأجر")}
+                  </span>
+                </div>
+              ))}
+              <p className={classes.rentedHint}>
+                {t(
+                  "الإعلان المتأجر مايتدفعش لحد ما التاريخ ده يعدّي، وبيرجع متاح لوحده بعدها."
+                )}
+              </p>
+            </div>
+          )}
           {items.length === 0 ? (
             <div className={classes.state}>
               <p className={classes.stateTitle}>{t("العربة فاضية.")}</p>

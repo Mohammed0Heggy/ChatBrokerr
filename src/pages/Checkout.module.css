@@ -266,6 +266,53 @@
   color: #8b5b57;
 }
 
+/* A listing that became a rental after it went into the cart: taken out of the
+   cart, said in the same shape as the missing-listing block, in the rental's
+   own colour. */
+.rented {
+  margin-bottom: 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  border: 1px solid #e6c79c;
+  background-color: #fff1e1;
+}
+
+.rentedTitle {
+  margin: 0 0 0.6rem;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #8a5a20;
+  line-height: 1.8;
+}
+
+.rentedName {
+  flex-grow: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--main-color);
+  line-height: 1.6;
+}
+
+.rentedDate {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #08324b;
+  background-color: #fff;
+  border: 1px solid #cb955b;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  white-space: nowrap;
+}
+
+.rentedHint {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: #8a5a20;
+}
+
 .state {
   display: flex;
   flex-direction: column;

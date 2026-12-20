@@ -408,7 +408,7 @@ const dealList = (value) => {
 //   active  offered, as it always was
 //   sold    gone from the site, kept in منتجاتي
 //   swapped same, for a swap
-//   rented  still on the site, marked «متأجر الآن» until rent_until
+//   rented  still on the site, marked «متأجر لحد <date>» until rent_until
 // listing_state is the column of record. products.available is kept in step
 // with it by a trigger (supabase/listing-state-20261219.sql), so the older
 // parts of the app that read `available` stay right.
@@ -917,6 +917,44 @@ const deleteProduct = async (id) => {
 // Marking what happened to a listing: sold, swapped, or rented until a date.
 // Only the owner can do it, twice over: the user_id filter here, and the
 // "own products update" policy in the database.
+// -------------------------------------------------- waiting for a rental ----
+// «بلّغني لما يرجع متاح»: a row in public.rental_notices, written and read by
+// three functions that check who is calling
+// (supabase/rental-availability-20261220.sql). The notification itself is
+// written by the database on the day the rental ends.
+
+const watchListing = async (productId) => {
+  const { data } = await rest("rpc/watch_rented_listing", {
+    method: "POST",
+    body: { p_product_id: Number(productId) || null },
+  });
+  const state = data || {};
+  return { ...state, data: state, payload: state };
+};
+
+const unwatchListing = async (productId) => {
+  const { data } = await rest("rpc/unwatch_rented_listing", {
+    method: "POST",
+    body: { p_product_id: Number(productId) || null },
+  });
+  const state = data || {};
+  return { ...state, data: state, payload: state };
+};
+
+const rentalWatch = async (productId) => {
+  const { data } = await rest("rpc/my_rental_watch", {
+    method: "POST",
+    body: { p_product_id: Number(productId) || null },
+  });
+  const state = data || {};
+  return {
+    ...state,
+    data: state,
+    payload: state,
+    watching: Boolean(state.watching),
+  };
+};
+
 const setListingState = async (id, body) => {
   const profile = await currentProfile({ create: true });
   const state = String(body.state || body.listing_state || "").toLowerCase();
@@ -932,19 +970,31 @@ const setListingState = async (id, body) => {
   };
 
   if (state === "rented") {
-    const days = Math.min(
-      365,
-      Math.max(1, Math.round(Number(body.days || body.duration || 0) || 0))
-    );
-    if (!Number.isFinite(days) || days < 1) {
-      throw new BackendError("اكتب عدد أيام الإيجار", 400);
+    // The owner picks the day it comes back. `days` is still accepted, for a
+    // caller that counts days instead of naming the date.
+    const named = String(body.until || body.rent_until || "").slice(0, 10);
+    let end;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(named)) {
+      end = named;
+    } else {
+      const days = Math.min(
+        365,
+        Math.max(1, Math.round(Number(body.days || body.duration || 0) || 0))
+      );
+      if (!Number.isFinite(days) || days < 1) {
+        throw new BackendError("اختار تاريخ رجوع الإعلان", 400);
+      }
+      const date = new Date();
+      date.setDate(date.getDate() + days);
+      const pad = (value) => String(value).padStart(2, "0");
+      end = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+        date.getDate()
+      )}`;
     }
-    const end = new Date();
-    end.setDate(end.getDate() + days);
-    const pad = (value) => String(value).padStart(2, "0");
-    patch.rent_until = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(
-      end.getDate()
-    )}`;
+    if (end <= today()) {
+      throw new BackendError("اختار تاريخ بعد النهارده", 400);
+    }
+    patch.rent_until = end;
   }
 
   const updated = await rest(
@@ -1518,6 +1568,12 @@ const toNotification = (row) => ({
 
 const listNotifications = async () => {
   const profile = await currentProfile({ create: true });
+  // A rental that ended while nobody was looking turns into a notification
+  // here, on the way to reading the list. A database without the rental file
+  // yet simply answers nothing and the list still loads.
+  await rest("rpc/flush_rental_notices", { method: "POST", body: {} }).catch(
+    () => {}
+  );
   const { data } = await rest(
     `notifications?user_id=eq.${profile.id}&select=id,kind,title,body,link,read_at,created_at,actor:profiles!notifications_actor_id_fkey(id,name,image,image_key)&order=created_at.desc&limit=30`
   );
@@ -2068,6 +2124,14 @@ const answer = async (endpoint, init = {}) => {
   const productUpdate = path.match(/^products\/(\d+)\/(update|edit)$/);
   if (productUpdate && method !== "GET") {
     return updateProduct(productUpdate[1], parseBody(init.body));
+  }
+
+  // ---- waiting for a rented listing to come back ----
+  const watchMatch = path.match(/^products\/(\d+)\/watch$/);
+  if (watchMatch) {
+    if (method === "POST") return watchListing(watchMatch[1]);
+    if (method === "DELETE") return unwatchListing(watchMatch[1]);
+    return rentalWatch(watchMatch[1]);
   }
 
   const reviewMatch = path.match(/^products\/(\d+)\/reviews$/);

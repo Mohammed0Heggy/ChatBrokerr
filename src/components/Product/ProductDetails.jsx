@@ -32,9 +32,11 @@ import { useI18n } from "../../i18n";
 import {
   ListingStateActions,
   ListingStateBadge,
+  formatUntil,
   isOwnerOf,
   stateOf,
 } from "./ListingState";
+import RentNotifyButton from "./RentNotifyButton";
 
 const getStar = (index, rate) =>
   rate < index + 1 && index < rate ? (
@@ -104,7 +106,7 @@ const itemsPerPage = 2;
 // ];
 
 const ProductDetails = ({ className, details, error, loading }) => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [page, setPage] = useState(1);
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -134,6 +136,10 @@ const ProductDetails = ({ className, details, error, loading }) => {
   const listing = { ...(details || {}), ...stateChange };
   const listingState = stateOf(listing);
   const isOwner = isOwnerOf(details, authedUser);
+  // Out on rent: the listing is still here, but nothing is dealt on it until
+  // its date passes (supabase/rental-availability-20261220.sql).
+  const rented = listingState === "rented";
+  const rentUntil = rented ? formatUntil(listing, locale) : "";
 
   // What this person's own deal on this listing is, and whether the review
   // form is open for them: it opens once both sides confirmed the deal
@@ -387,7 +393,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                 />
               </div>
             )}
-            {!isOwner && (
+            {!isOwner && !rented && (
               <div className="my-2">
                 <DealButton product={listing} />
               </div>
@@ -533,6 +539,23 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   {t("حذف")}
                 </button>
               </div>
+            ) : rented ? (
+              <div
+                className="my-3 p-3 rounded-3"
+                style={{ backgroundColor: "#FFF1E1" }}
+              >
+                <p className="fw-semibold mb-1" style={{ color: "#424750" }}>
+                  {rentUntil
+                    ? t("الإعلان ده متأجر لحد {date}.", { date: rentUntil })
+                    : t("الإعلان ده متأجر دلوقتي.")}
+                </p>
+                <p className="text-sec mb-2" style={{ fontSize: "0.85rem" }}>
+                  {t(
+                    "هيرجع متاح لوحده بعد التاريخ ده، وساعتها تقدر تضيفه للعربة أو تتعامل مع البايع."
+                  )}
+                </p>
+                <RentNotifyButton product={listing} />
+              </div>
             ) : (
               <AddToCartButton product={details} className="w-100 my-3" />
             )}
@@ -587,7 +610,11 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   </p>
                 )}
               </div>
-              {isOwner ? null : authedUser && reviewOpen ? (
+              {isOwner ? null : rented ? (
+                <p className="text-sec fw-semibold text-center my-3">
+                  {t("التقييم بيتفتح بعد ما الإيجار يخلص.")}
+                </p>
+              ) : authedUser && reviewOpen ? (
                 <div
                   className="p-3 my-4 rounded-3"
                   style={{ backgroundColor: "#FFF1E1" }}

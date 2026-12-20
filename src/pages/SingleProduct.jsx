@@ -10,10 +10,14 @@ import Spinner from "../UI/Spinner";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useI18n } from "../i18n";
-import { isOwnerOf } from "../components/Product/ListingState";
+import {
+  formatUntil,
+  isOwnerOf,
+  isRentedOut,
+} from "../components/Product/ListingState";
 
 const SingleProduct = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const authedUser = useSelector((state) => state.auth.user);
   const [product, setProduct] = useState(null);
   const { productId } = useParams();
@@ -22,6 +26,10 @@ const SingleProduct = () => {
   // Your own listing: there is nobody to contact, so the seller card is not
   // rendered at all.
   const isOwner = isOwnerOf(product, authedUser);
+  // Out on rent: the seller is not taking a new deal until the date passes, so
+  // the chat is shut for the same time.
+  const rented = isRentedOut(product);
+  const rentUntil = rented ? formatUntil(product, locale) : "";
 
   console.log(product);
 
@@ -132,14 +140,25 @@ const SingleProduct = () => {
                     {product?.user.name}
                   </span>
                 </div>
-                <Link
-                  to={`/chat?product=${productId}`}
-                  style={{ fontSize: "0.9rem" }}
-                  className="text-white text-decoration-none bg-sec border-0 text-nowrap rounded-2 px-2 py-1 position-absolute start-50 top-100 translate-middle"
-                >
-                  <FontAwesomeIcon icon={faComments} className="ms-1" />
-                  {t("تواصل معي")}
-                </Link>
+                {rented ? (
+                  <span
+                    style={{ fontSize: "0.8rem", color: "#7a6a55" }}
+                    className="fw-semibold bg-light border-0 text-nowrap rounded-2 px-2 py-1 position-absolute start-50 top-100 translate-middle"
+                  >
+                    {rentUntil
+                      ? t("التواصل بيتفتح بعد {date}.", { date: rentUntil })
+                      : t("التواصل بيتفتح لما الإيجار يخلص.")}
+                  </span>
+                ) : (
+                  <Link
+                    to={`/chat?product=${productId}`}
+                    style={{ fontSize: "0.9rem" }}
+                    className="text-white text-decoration-none bg-sec border-0 text-nowrap rounded-2 px-2 py-1 position-absolute start-50 top-100 translate-middle"
+                  >
+                    <FontAwesomeIcon icon={faComments} className="ms-1" />
+                    {t("تواصل معي")}
+                  </Link>
+                )}
               </div>
             </div>
           )}
