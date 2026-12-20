@@ -4,7 +4,7 @@ import "./App.css";
 import "./mobile-fix.css";
 import { Route, Routes, useSearchParams, useNavigate } from "react-router-dom";
 import Home from "./pages/Home";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "./components/Header/Header";
 import MobileHeader from "./components/Header/MobileHeader";
 import Footer from "./components/Footer";
@@ -19,8 +19,12 @@ import Auth from "./components/Auth/Auth";
 import NewProduct from "./pages/NewProduct";
 import { useDispatch, useSelector } from "react-redux";
 import Profile from "./pages/Profile";
-import { logout } from "./store/auth-slice";
-import { sessionToken } from "./supabase/client";
+import { logout, authenticateUser } from "./store/auth-slice";
+import {
+  sessionToken,
+  sessionUser,
+  consumeAuthRedirect,
+} from "./supabase/client";
 import Chat from "./pages/Chat";
 import MessageAlerts from "./components/MessageAlerts";
 import Search from "./pages/Search";
@@ -34,6 +38,11 @@ import { useI18n } from "./i18n";
 export const backend = "https://chat-broker-api.azurewebsites.net/api/v1";
 
 function App() {
+  // A confirmation mail brings the browser back with the session in the hash
+  // (#access_token=…). This runs on the first render, before the search params
+  // below are read, so the register form never flashes and the tokens leave
+  // the address bar.
+  const [authRedirect] = useState(() => consumeAuthRedirect());
   const { t } = useI18n();
   const [screenSize, setScreenSize] = useState(window.innerWidth);
   const authedUser = useSelector((state) => state.auth.user);
@@ -53,8 +62,10 @@ function App() {
     }, 200);
   }, [setParams]);
 
-  // The demo card is a first-visit welcome: it shows once per browser.
+  // The demo card is a first-visit welcome: it shows once per browser, and
+  // never over a confirmation link the visitor is coming back from.
   const [showDemo, setShowDemo] = useState(() => {
+    if (authRedirect) return false;
     try {
       return !window.localStorage.getItem("chatBrokerDemoSeen");
     } catch (err) {
@@ -62,6 +73,60 @@ function App() {
     }
   });
   const [copied, setCopied] = useState("");
+
+  // One line for a moment after the confirmation link signs somebody in, so
+  // the header changing is not the only sign that it worked.
+  const [notice, setNotice] = useState("");
+  const redirectHandled = useRef(false);
+
+  useEffect(() => {
+    if (!authRedirect || redirectHandled.current) return undefined;
+    redirectHandled.current = true;
+
+    if (authRedirect.status === "confirmed") {
+      // A password-reset link carries a session too, but nobody should be let
+      // in on it: it only buys the right to set a new password.
+      if (authRedirect.type === "recovery") {
+        setParams((prev) => {
+          prev.set("auth", "login");
+          prev.set("reset", "new");
+          if (authRedirect.email) prev.set("email", authRedirect.email);
+          return prev;
+        });
+        return undefined;
+      }
+      sessionUser().then((restored) => {
+        if (restored) {
+          dispatch(authenticateUser(restored));
+          setNotice(t("تم تأكيد إيميلك ودخلت على حسابك"));
+          return;
+        }
+        // The mail was confirmed but the session could not be used here: the
+        // login form with the address filled in is the way back in.
+        setParams((prev) => {
+          prev.set("auth", "login");
+          prev.set("confirm", "ok");
+          if (authRedirect.email) prev.set("email", authRedirect.email);
+          return prev;
+        });
+      });
+      return undefined;
+    }
+
+    setParams((prev) => {
+      prev.set("auth", "login");
+      prev.set("confirm", "expired");
+      if (authRedirect.email) prev.set("email", authRedirect.email);
+      return prev;
+    });
+    return undefined;
+  }, [authRedirect, dispatch, setParams, t]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(""), 8000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   // The same two variables src/supabase/client.js and src/mock/server.js read.
   // With them set the app talks to Supabase and the demo account below does not
@@ -119,6 +184,27 @@ function App() {
 
   return (
     <div className="App d-flex flex-column">
+      {notice && (
+        <div
+          role="status"
+          style={{
+            position: "fixed",
+            bottom: 90,
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 1500,
+            maxWidth: "92vw",
+            background: "var(--main-color)",
+            color: "#fff",
+            padding: "0.6rem 1rem",
+            borderRadius: 12,
+            fontWeight: 700,
+            boxShadow: "0 10px 30px rgba(8, 50, 75, 0.35)",
+          }}
+        >
+          {notice}
+        </div>
+      )}
       {showDemo && (
         <div
           onClick={closeDemo}

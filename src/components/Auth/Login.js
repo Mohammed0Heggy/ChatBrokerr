@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import classes from "./Auth.module.css";
 import AuthInput from "./AuthInput";
 import { faEnvelope, faLock } from "@fortawesome/free-solid-svg-icons";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { authenticateUser } from "../../store/auth-slice";
 import { useDispatch } from "react-redux";
 import Spinner from "../../UI/Spinner";
@@ -14,10 +14,15 @@ const emailConstraint = (value) =>
 const passowrdConstraint = (value) =>
   true || /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}$/.test(value);
 
-const Login = ({ setAlert }) => {
+const Login = ({ setAlert, initialEmail = "", onFailed, onForgot }) => {
   const { t } = useI18n();
   const dispatch = useDispatch();
-  const [email, setEmail] = useState({ value: "", isTouched: false });
+  // A confirmed address arrives with the form, so the only thing left to type
+  // is the password.
+  const [email, setEmail] = useState({
+    value: initialEmail,
+    isTouched: false,
+  });
   const [password, setPassword] = useState({ value: "", isTouched: false });
   const [loading, setLoading] = useState(false);
   const setParams = useSearchParams()[1];
@@ -25,6 +30,15 @@ const Login = ({ setAlert }) => {
   useEffect(() => {
     setAlert({ error: false, message: "" });
   }, [setAlert]);
+
+  // The confirmed address can arrive a moment after the form is on screen, so
+  // it fills the field as long as nothing was typed in it.
+  useEffect(() => {
+    if (!initialEmail) return;
+    setEmail((prev) =>
+      prev.value || prev.isTouched ? prev : { ...prev, value: initialEmail }
+    );
+  }, [initialEmail]);
 
   const loginHandler = async (e) => {
     e.preventDefault();
@@ -42,17 +56,21 @@ const Login = ({ setAlert }) => {
           method: "POST",
           body: formdata,
         });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        console.log(data);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || t("تسجيل الدخول فشل"));
         dispatch(authenticateUser(data));
         setParams((prev) => {
           prev.delete("auth");
           return prev;
         });
       } catch (err) {
-        console.log(err);
-        setAlert({ error: true, message: err.message });
+        setAlert({
+          error: true,
+          message: err.message || t("تسجيل الدخول فشل"),
+        });
+        // The same answer covers "wrong password" and "no such account", so
+        // the card offers the register form, with this address already in it.
+        if (onFailed) onFailed(email.value.trim());
       }
       setLoading(false);
     } else {
@@ -91,11 +109,13 @@ const Login = ({ setAlert }) => {
         value={password.value}
         isTouched={password.isTouched}
       />
-      <Link
-        className={`${classes["forgot-password"]} mt-2 text-decoration-none d-inline-block`}
+      <button
+        type="button"
+        onClick={onForgot}
+        className={`${classes["forgot-password"]} border-0 bg-transparent p-0 mt-2 text-decoration-none d-inline-block`}
       >
         {t("هل نسيت كلمة السر؟")}
-      </Link>
+      </button>
       {loading ? (
         <Spinner
           side={30}

@@ -103,6 +103,7 @@ const AUTH_MESSAGES = [
   [/password should be at least/i, "كلمة السر قصيرة، لازم 6 رموز على الأقل"],
   [/signups? not allowed|signup is disabled/i, "التسجيل مقفول حاليًا في إعدادات المشروع"],
   [/unable to validate email|invalid email/i, "البريد الإلكتروني غير صحيح"],
+  [/for security purposes|only request this after/i, "الإيميل ده اتبعت له رسالة حالًا. استنى شوية وبص على بريدك قبل ما تجرب تاني."],
   [/rate limit|too many requests/i, "محاولات كتير في وقت قصير، استنى شوية وجرّب تاني"],
 ];
 
@@ -123,6 +124,28 @@ const readSession = () => {
 };
 
 let session = readSession();
+
+// The address a sign-up was made for, kept until the mail is opened. It is the
+// only way to fill the login form on a confirmation link, because the link
+// itself comes back with tokens (or an error) and never with the address.
+const PENDING_EMAIL_KEY = "chatBrokerPendingEmail";
+
+export const pendingEmail = () => {
+  try {
+    return window.localStorage.getItem(PENDING_EMAIL_KEY) || "";
+  } catch (err) {
+    return "";
+  }
+};
+
+const setPendingEmail = (email) => {
+  try {
+    if (email) window.localStorage.setItem(PENDING_EMAIL_KEY, email);
+    else window.localStorage.removeItem(PENDING_EMAIL_KEY);
+  } catch (err) {
+    // Private mode: nothing to remember, and nothing breaks.
+  }
+};
 
 const writeSession = (next) => {
   session = next;
@@ -596,6 +619,7 @@ const signIn = async (body) => {
   writeSession(sessionFromAuthAnswer(data));
   cachedProfile = null;
   cachedAuthId = null;
+  setPendingEmail("");
   const profile = await currentProfile({ create: true, authUser: data.user });
   return {
     token: data.access_token,
@@ -610,6 +634,84 @@ const signIn = async (body) => {
       canViewDashboard: Boolean(profile.canViewDashboard),
     },
   };
+};
+
+// A session that is already stored, turned back into the user the store keeps.
+// Used when the confirmation link brings the tokens back in the address bar:
+// nobody typed a password on this page, but Supabase already signed them in.
+export const sessionUser = async () => {
+  if (!session) return null;
+  try {
+    const token = await accessToken();
+    if (!token) return null;
+    const profile = await currentProfile({ create: true });
+    return {
+      token,
+      user: {
+        id: profile.id,
+        name: profile.name,
+        email: profile.email,
+        phone_number: profile.phone_number,
+        image: profile.image,
+        isAdmin: Boolean(profile.isAdmin),
+        isBlocked: Boolean(profile.isBlocked),
+        canViewDashboard: Boolean(profile.canViewDashboard),
+      },
+    };
+  } catch (err) {
+    console.warn("Chat Broker: could not restore the session.", err);
+    writeSession(null);
+    return null;
+  }
+};
+
+// Supabase sends the browser back from the confirmation mail with the session
+// in the hash: #access_token=…&refresh_token=…&type=signup. Nothing in the app
+// used to read it, so the visitor landed on the register form, signed out, with
+// no message. This reads it once, stores the session, and takes the tokens out
+// of the address bar so a refresh cannot replay them.
+//
+// Returns null when the address carries nothing of ours (a normal page load, or
+// a plain #anchor), otherwise { status: "confirmed" } or { status: "failed" }.
+export const consumeAuthRedirect = () => {
+  if (typeof window === "undefined") return null;
+  const hash = String(window.location.hash || "").replace(/^#/, "");
+  if (!hash) return null;
+  const params = new URLSearchParams(hash);
+  const access = params.get("access_token");
+  const refresh = params.get("refresh_token");
+  const failure = params.get("error_description") || params.get("error");
+  const code = params.get("code");
+  const type = params.get("type") || "";
+  if (!access && !failure && !code) return null;
+
+  const email = pendingEmail();
+  const clean = new URL(window.location.href);
+  clean.hash = "";
+  clean.searchParams.delete("auth");
+  clean.searchParams.delete("confirm");
+  clean.searchParams.delete("email");
+  try {
+    window.history.replaceState({}, "", clean.pathname + clean.search);
+  } catch (err) {
+    // The address bar is cosmetic here; the session below is what counts.
+  }
+
+  if (access && refresh) {
+    writeSession({
+      access_token: access,
+      refresh_token: refresh,
+      expires_at: Date.now() + (Number(params.get("expires_in")) || 3600) * 1000,
+      user: null,
+    });
+    cachedProfile = null;
+    cachedAuthId = null;
+    setPendingEmail("");
+    return { status: "confirmed", type, email };
+  }
+
+  setPendingEmail("");
+  return { status: "failed", email, message: failure || "" };
 };
 
 const signUp = async (body) => {
@@ -636,6 +738,21 @@ const signUp = async (body) => {
       res.status
     );
   }
+  // An address that already has an account comes back as a success with an
+  // empty identities list: Supabase deliberately hides whether an address is
+  // registered, and this is the one hint it gives.
+  if (
+    !data.access_token &&
+    Array.isArray(data.identities) &&
+    data.identities.length === 0
+  ) {
+    return {
+      token: null,
+      user: null,
+      exists: true,
+      message: "الإيميل ده عليه حساب بالفعل",
+    };
+  }
   // With "Confirm email" on, Supabase returns a user and no session: the
   // account exists but cannot sign in until the link in the mail is clicked.
   if (data.access_token) {
@@ -654,11 +771,119 @@ const signUp = async (body) => {
       },
     };
   }
+  // Remember the address: the confirmation link comes back without it, and the
+  // login form is prefilled with it.
+  setPendingEmail(email);
   return {
     token: null,
     user: data.user || null,
     message: "تم إنشاء الحساب. افتح رسالة التأكيد اللي وصلك على البريد الأول.",
   };
+};
+
+// A forgotten password: Supabase mails the link, and the link comes back with
+// a session in the hash exactly like the confirmation one (type=recovery). The
+// app reads that session the same way, then asks for the new password instead
+// of signing anybody in.
+const forgotPassword = async (body) => {
+  const email = String(body.email || "").trim();
+  if (!email) throw new BackendError("اكتب إيميلك الأول", 400);
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new BackendError(
+      friendlyAuthMessage(
+        data.error_description || data.msg || data.message || data.error
+      ) || "مش قادر أبعت اللينك، جرّب تاني",
+      res.status
+    );
+  }
+  // Remembered for the same reason as the sign-up address: the link comes
+  // back without it.
+  setPendingEmail(email);
+  return { message: "بعتنالك لينك تغيير كلمة السر على إيميلك." };
+};
+
+// The recovery link's own session is what allows this: no password yet, so the
+// visitor is only as signed in as the mail made them.
+const updatePassword = async (body) => {
+  const token = await accessToken();
+  if (!token) throw new BackendError("اللينك ده انتهى، اطلب لينك جديد", 401);
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: "PUT",
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password: String(body.password || "") }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new BackendError(
+      friendlyAuthMessage(
+        data.error_description || data.msg || data.message || data.error
+      ) || "مش قادر أغير كلمة السر، جرّب تاني",
+      res.status
+    );
+  }
+  return { message: "اتغيرت كلمة السر" };
+};
+
+// Deleting the account itself is server work: only the service role may remove
+// a user from auth.users. supabase/functions/delete-account does that, after it
+// has checked the password and taken care of the listings, the chats and the
+// orders. Here we only carry the password over and the session token with it.
+const deleteAccount = async (body) => {
+  const token = await accessToken();
+  if (!token) throw new BackendError("لازم تسجل الدخول الأول", 401);
+
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/delete-account`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ password: String(body.password || "") }),
+    });
+  } catch (err) {
+    throw new BackendError("مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني.", 0);
+  }
+
+  if (res.status === 404) {
+    throw new BackendError(
+      "دالة حذف الحساب مش منشورة على Supabase لسه.",
+      404
+    );
+  }
+
+  const raw = await res.text().catch(() => "");
+  let data = null;
+  try {
+    data = raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    data = null;
+  }
+  if (!res.ok) {
+    throw new BackendError(
+      (data && (data.message || data.detail)) || "حذف الحساب فشل",
+      res.status
+    );
+  }
+
+  // The account is gone; so is everything this tab was holding on to.
+  writeSession(null);
+  cachedProfile = null;
+  cachedAuthId = null;
+  setPendingEmail("");
+  return { deleted: true, message: "تم حذف الحساب" };
 };
 
 // --------------------------------------------------------------- writes ----
@@ -1941,6 +2166,15 @@ const answer = async (endpoint, init = {}) => {
   }
   if (path === "users/register" && method === "POST") {
     return signUp(parseBody(init.body));
+  }
+  if (path === "users/delete_account" && method === "POST") {
+    return deleteAccount(parseBody(init.body));
+  }
+  if (path === "users/forgot_password" && method === "POST") {
+    return forgotPassword(parseBody(init.body));
+  }
+  if (path === "users/update_password" && method === "POST") {
+    return updatePassword(parseBody(init.body));
   }
   if (path === "users/update_details" && method !== "GET") {
     return updateDetails(parseBody(init.body));

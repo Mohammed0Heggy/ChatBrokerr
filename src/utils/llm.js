@@ -304,6 +304,11 @@ When to show cards:
 Money:
 - Prices are in EGP. If the shopper gives a budget in another currency, the code has already converted it and told you the EGP figure: use that figure and never do the conversion yourself.
 
+Area and price, absolute:
+- "Area" below is the area the shopper chose. Every listing you are given is in that area. Never offer, name or suggest a listing from another area, and never suggest looking somewhere else.
+- When "Nothing at their price" is below, no listing in that area is within their budget. Say that plainly in one sentence, then offer the listings below as the next options up: they all cost more than the budget. Never say or imply one of them is within budget, and never widen the search to another area.
+- Otherwise every listing below is within the price they gave.
+
 Grounding, absolute:
 - Only use ids from the list you were given. Never invent a listing, a price, a discount, an availability, a section or a feature.
 - Only mention a price written in the list for that listing, exactly as written. Never estimate, round, average or add up prices. A swap's number is what the item is worth, not a price the shopper pays.
@@ -318,6 +323,8 @@ export const askAssistant = async ({
   total = 0,
   sections = "",
   deal = "",
+  location = "",
+  overBudget = null,
   budget = null,
   conversion = null,
   lang = "ar",
@@ -349,6 +356,18 @@ ${products}`
       }`
     : `Budget: not given.`;
 
+  const areaBlock = location
+    ? `Area: ${location}. Every listing below is in ${location}, and nothing outside it may be offered.`
+    : `Area: not chosen.`;
+
+  const priceBlock = overBudget
+    ? `Nothing at their price: there is nothing in ${
+        overBudget.location || "that area"
+      } at or under ${Number(overBudget.from).toLocaleString(
+        "en-US"
+      )} EGP. The listings below are the cheapest ones above it, all in the same area. Say plainly that nothing is available at that price, then offer these as the next options up. Never say or imply one of them is within their budget.`
+    : `Every listing below is within the price they gave.`;
+
   const content = await chat([
     { role: "system", content: assistantSystem(lang) },
     {
@@ -357,6 +376,8 @@ ${products}`
 Catalog size: ${total} listings loaded.
 ${intentBlock}
 ${budgetBlock}
+${areaBlock}
+${priceBlock}
 
 ${productBlock}
 

@@ -2,6 +2,7 @@ import {
   faBox,
   faUser,
   faRightFromBracket,
+  faUserSlash,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -13,6 +14,7 @@ import {
 } from "react-router-dom";
 import PersonalData from "../components/Profile/PersonalData";
 import MyProducts from "../components/Profile/MyProducts";
+import DeleteAccount from "../components/Profile/DeleteAccount";
 import { useEffect, useState } from "react";
 import { backend } from "../App";
 import { useDispatch, useSelector } from "react-redux";
@@ -53,6 +55,7 @@ const Profile = () => {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   console.log(profile);
 
@@ -99,7 +102,30 @@ const Profile = () => {
           <FontAwesomeIcon icon={faRightFromBracket} />
           {t("تسجيل الخروج")}
         </button>
+        <button
+          type="button"
+          onClick={() => setDeleting(true)}
+          className="py-2 px-3 rounded-2 fw-semibold d-flex align-items-center gap-2"
+          style={{
+            backgroundColor: "transparent",
+            color: "#d00",
+            border: "1px solid #f3c9c9",
+          }}
+        >
+          <FontAwesomeIcon icon={faUserSlash} />
+          {t("حذف الحساب")}
+        </button>
       </div>
+      {deleting && (
+        <DeleteAccount
+          onClose={() => setDeleting(false)}
+          onDeleted={() => {
+            setDeleting(false);
+            dispatch(logout());
+            navigate("/");
+          }}
+        />
+      )}
       <Routes>
         <Route path="" element={<Navigate replace to="data" />} />
         <Route

@@ -54,6 +54,20 @@ export const normalize = (value = "") =>
 export const detectLanguage = (value = "") =>
   /[\u0600-\u06FF]/.test(String(value)) ? "ar" : "en";
 
+// A chip is a label, not a language. "EGP 5,000" carries Latin letters, but the
+// shopper is still talking Arabic, and switching to English there is how a
+// budget tap came back as "Sorry, I didn't catch that". Only real words decide.
+const NOT_A_WORD = /^(egp|le|usd|eur|sar|aed|gbp|k|m|m2|sqm)$/i;
+const languageOf = (text, fallback = "ar") => {
+  const raw = String(text || "");
+  if (/[\u0600-\u06FF]/.test(raw)) return "ar";
+  const spoken = raw
+    .replace(/[\d.,\s]+/g, " ")
+    .split(" ")
+    .filter((word) => /[A-Za-z]/.test(word) && !NOT_A_WORD.test(word));
+  return spoken.length ? "en" : fallback || "ar";
+};
+
 const WORD_NUMBERS = {
   واحد: 1,
   واحده: 1,
@@ -153,6 +167,9 @@ export const extractBudget = (text = "") => {
   ]);
   if (thousands != null) return thousands;
   return pickNumber(value, [
+    // "EGP 5,000" / "جنيه 5000": the currency said before the number, which is
+    // exactly how the budget chips are written.
+    /(?:egp|جنيه|ج م|le\b|usd|eur|sar|aed|gbp)\s*(\d[\d.,]*)\s*(الف|k|thousand)?/,
     // Any currency, not only the pound: "100 دولار" is a budget too, and the
     // caller converts it. The currency word is what says which one it is.
     /(\d[\d.,]*)\s*(?:جنيه|جنيها|ج م|egp|le\b|pound|دولار|usd|dollar|يورو|eur|euro|ريال|sar|riyal|درهم|aed|dirham)/,
@@ -393,6 +410,120 @@ const LOCATION_ALIASES = {
   faisal: "فيصل",
 };
 
+// A listing's city is written "المحافظة/المدينة" ("القاهرة/مدينة نصر"), and a
+// shopper often names only the district ("مصر الجديدة"). This map is what keeps
+// "the closest ones" inside his governorate: a flat in الغربية is never a near
+// miss for مصر الجديدة.
+const PLACE_GOVERNORATE = {
+  "مدينه نصر": "القاهرة",
+  "مصر الجديده": "القاهرة",
+  المعادي: "القاهرة",
+  التجمع: "القاهرة",
+  "القاهره الجديده": "القاهرة",
+  "وسط البلد": "القاهرة",
+  الزمالك: "القاهرة",
+  شبرا: "القاهرة",
+  حلوان: "القاهرة",
+  المقطم: "القاهرة",
+  الرحاب: "القاهرة",
+  الشروق: "القاهرة",
+  بدر: "القاهرة",
+  "عين شمس": "القاهرة",
+  "حدايق القبه": "القاهرة",
+  "مدينه السلام": "القاهرة",
+  "شبرا الخيمه": "القليوبيه",
+  الدقي: "الجيزه",
+  المهندسين: "الجيزه",
+  العجوزه: "الجيزه",
+  الهرم: "الجيزه",
+  فيصل: "الجيزه",
+  امبابه: "الجيزه",
+  "الشيخ زايد": "الجيزه",
+  "6 اكتوبر": "الجيزه",
+  "حدايق الاهرام": "الجيزه",
+  سموحه: "الاسكندريه",
+  "سيدي جابر": "الاسكندريه",
+  العجمي: "الاسكندريه",
+  "محطه الرمل": "الاسكندريه",
+  الرمل: "الاسكندريه",
+  المندره: "الاسكندريه",
+  "سيدي بشر": "الاسكندريه",
+  كليوباترا: "الاسكندريه",
+  المنتزه: "الاسكندريه",
+  العصافره: "الاسكندريه",
+  المنصوره: "الدقهليه",
+  طلخا: "الدقهليه",
+  "ميت غمر": "الدقهليه",
+  دكرنس: "الدقهليه",
+  بلقاس: "الدقهليه",
+  شربين: "الدقهليه",
+  المنزله: "الدقهليه",
+  طنطا: "الغربيه",
+  المحله: "الغربيه",
+  "المحله الكبري": "الغربيه",
+  "كفر الزيات": "الغربيه",
+  زفتي: "الغربيه",
+  السنطه: "الغربيه",
+  بسيون: "الغربيه",
+  الزقازيق: "الشرقيه",
+  "العاشر من رمضان": "الشرقيه",
+  بلبيس: "الشرقيه",
+  "ابو حماد": "الشرقيه",
+  "منيا القمح": "الشرقيه",
+  فاقوس: "الشرقيه",
+  بنها: "القليوبيه",
+  القناطر: "القليوبيه",
+  "القناطر الخيريه": "القليوبيه",
+  العبور: "القليوبيه",
+  قليوب: "القليوبيه",
+  الخانكه: "القليوبيه",
+  الفيوم: "الفيوم",
+  سنورس: "الفيوم",
+  اطلسا: "الفيوم",
+  طاميه: "الفيوم",
+  "الساحل الشمالي": "مطروح",
+  "مرسي مطروح": "مطروح",
+  العلمين: "مطروح",
+  الضبعه: "مطروح",
+  الغردقه: "البحر الاحمر",
+  سفاجا: "البحر الاحمر",
+  "شرم الشيخ": "جنوب سيناء",
+  بورسعيد: "بورسعيد",
+  السويس: "السويس",
+  الاسماعيليه: "الاسماعيليه",
+  دمياط: "دمياط",
+  "شبين الكوم": "المنوفيه",
+  منوف: "المنوفيه",
+  قويسنا: "المنوفيه",
+  "كفر الشيخ": "كفر الشيخ",
+  "بني سويف": "بني سويف",
+  المنيا: "المنيا",
+  اسيوط: "اسيوط",
+  سوهاج: "سوهاج",
+  قنا: "قنا",
+  الاقصر: "الاقصر",
+  اسوان: "اسوان",
+};
+
+// The governorate a place belongs to, or "" when it is not one we know.
+const governorateFor = (place) => {
+  const norm = normalize(place);
+  if (!norm) return "";
+  if (PLACE_GOVERNORATE[norm]) return PLACE_GOVERNORATE[norm];
+  const key = Object.keys(PLACE_GOVERNORATE)
+    .sort((a, b) => b.length - a.length)
+    .find((item) => norm.includes(item));
+  return key ? PLACE_GOVERNORATE[key] : "";
+};
+
+// The governorate written on the listing itself: the part before the "/", read
+// through the same map so "الساحل الشمالي" and "مطروح" are one place.
+const governorateOf = (product) => {
+  const city = String((product && product.city) || "");
+  const head = city.split("/")[0];
+  return governorateFor(head) || normalize(head);
+};
+
 export const extractLocation = (text, cities) => {
   const value = normalize(text);
   const hit = cities.find((city) => value.includes(city.norm));
@@ -544,6 +675,8 @@ export const createSession = () => ({
     typeWord: "",
     location: "",
     locationLabel: "",
+    // The governorate the place belongs to, so "closest" never leaves it.
+    locationGov: "",
     size: null,
     rooms: null,
     budget: null,
@@ -694,6 +827,17 @@ const locationMatches = (product, criteria) => {
     .split(" ")
     .filter((token) => token.length > 2)
     .some((token) => product._city.includes(token));
+};
+
+// Same governorate as the place he named, whatever the district. This is the
+// outer limit for "the closest ones": a flat in الغربية is never a near miss for
+// مصر الجديدة.
+const sameGovernorate = (product, criteria) => {
+  if (!criteria || !criteria.locationGov) return false;
+  const gov = governorateOf(product);
+  if (!gov) return false;
+  const wanted = normalize(criteria.locationGov);
+  return gov === wanted || gov.includes(wanted) || wanted.includes(gov);
 };
 
 // met: the criterion is satisfied. close: not satisfied but near enough to be
@@ -887,8 +1031,20 @@ const TEXT = {
     en: "And roughly what budget, in EGP?",
   },
   noIdea: {
-    ar: "معلش مفهمتش. ممكن تقولي تاني؟",
-    en: "Sorry, I didn't catch that. Can you say it again?",
+    ar: "معلش، مش فاهم قصدك بالظبط. ممكن تقولها بطريقة تانية؟",
+    en: "Sorry, I didn't quite get that. Can you say it another way?",
+  },
+  overChip: {
+    ar: "وريني الأعلى",
+    en: "Show me the higher ones",
+  },
+  overAccepted: {
+    ar: "تمام، لسه في {location} ورفعت الميزانية لـ {budget} جنيه:",
+    en: "Okay, staying in {location} and raising the budget to {budget} EGP:",
+  },
+  overRejected: {
+    ar: "تمام، مش هطلع فوق ميزانية {budget} جنيه. تحب أوسّع البحث على مناطق تانية؟",
+    en: "Okay, I'll stay within {budget} EGP. Shall I search other areas?",
   },
   found: {
     ar: "لقيت {n} منتجات مناسبة للي طلبته:",
@@ -899,48 +1055,64 @@ const TEXT = {
     en: "I found one product that fits what you asked for:",
   },
   nearest: {
-    ar: "مفيش حاجة مطابقة ١٠٠٪، دي أقرب {n} اختيارات:",
-    en: "Nothing matches exactly, here are the closest {n} options:",
+    ar: "مفيش حاجة مظبوطة، دي أقرب {n} اختيارات:",
+    en: "Nothing exact, here are the {n} closest:",
   },
   partial: {
-    ar: "دي أقرب {n} اختيارات للي طلبته، الأول هو الأنسب:",
-    en: "Here are the {n} closest options, the first one is the best fit:",
+    ar: "دي {n} اختيارات قريبة من طلبك، وأول واحد هو الأنسب:",
+    en: "Here are {n} options close to what you asked, the first is the best fit:",
   },
   more: {
     ar: "دي اختيارات تانية:",
     en: "Here are some more:",
   },
   noMore: {
-    ar: "دي كل النتائج اللي عندنا. لو حابب، غيّر الميزانية أو المنطقة وأنا أدور تاني.",
-    en: "That's everything we have. Change the budget or area and I'll search again.",
+    ar: "خلصت كل اللي عندي في الاتجاه ده. تحب نغيّر الميزانية ولا المنطقة؟",
+    en: "That's everything I have in that direction. Shall we change the budget or the area?",
   },
   nothing: {
-    ar: "مفيش منتجات مناسبة دلوقتي. جرّب تغيّر النوع أو المنطقة.",
-    en: "I can't find anything suitable right now. Try a different type or area.",
+    ar: "مفيش حاجة مناسبة دلوقتي. تحب نغيّر النوع ولا المنطقة؟",
+    en: "I can't find anything suitable right now. Shall we change the type or the area?",
   },
   noMatch: {
-    ar: "مفيش حاجة مطابقة لكل اللي طلبته ({total} شروط). أقرب حاجة عندنا بتطابق {best} من {total}. تحب أوريك أقرب {n} اختيارات؟",
-    en: "Nothing matches everything you asked for ({total} criteria). The closest we have meets {best} of {total}. Want to see the {n} closest options?",
+    ar: "مش لاقي حاجة مظبوطة على كل اللي طلبته. أقرب حاجة عندنا بتغطي {best} من {total} — تحب أوريك {n} اختيارات قريبة؟",
+    en: "I couldn't find anything that fits everything you asked. The closest covers {best} of {total} — want to see the {n} nearest?",
+  },
+  nearbyGov: {
+    ar: "مفيش في {place} نفسها، بس في {gov} عندنا {n} اختيارات قريبة. تحب أوريك؟",
+    en: "Nothing in {place} itself, but there are {n} close options in {gov}. Want to see them?",
+  },
+  nearbyChip: {
+    ar: "وريني القريب",
+    en: "Show the nearby ones",
+  },
+  noArea: {
+    ar: "مفيش {type} في {location} بالشروط دي. تحب أوسّع البحث شوية؟",
+    en: "There's no {type} in {location} that fits. Shall I widen the search a little?",
+  },
+  widenChip: {
+    ar: "وسّع البحث",
+    en: "Search wider",
   },
   noMatchChip: {
     ar: "وريني أقرب الاختيارات",
     en: "Show the closest ones",
   },
   alternatives: {
-    ar: "أقرب {n} اختيارات (مش مطابقة لكل حاجة):",
-    en: "The {n} closest options (not a full match):",
+    ar: "دي {n} اختيارات قريبة من طلبك:",
+    en: "Here are {n} options close to what you asked:",
   },
   noType: {
-    ar: "مفيش عندنا {type} دلوقتي.",
-    en: "We have no {type} right now.",
+    ar: "مفيش عندنا {type} دلوقتي. تحب أدور على حاجة تانية؟",
+    en: "We don't have {type} right now. Shall I look for something else?",
   },
   noDeal: {
     ar: "مفيش عندنا {type} {deal} دلوقتي. تحب أدورلك على حاجة تانية؟",
-    en: "We have no {type} {deal} right now. Shall I look for something else?",
+    en: "We don't have {type} {deal} right now. Shall I look for something else?",
   },
   noDealHere: {
-    ar: "مفيش عندنا {type} {deal} دلوقتي — عندنا {type} {also}. تحب أوريك؟",
-    en: "There is no {type} {deal} right now — we do have {type} {also}. Want to see it?",
+    ar: "مفيش {type} {deal} دلوقتي، بس عندنا {type} {also} — تحب أوريك؟",
+    en: "No {type} {deal} right now, but we do have {type} {also} — want to see?",
   },
   otherChip: {
     ar: "وريني من أقسام تانية",
@@ -1218,18 +1390,65 @@ const finishSearch = (session, catalog, lang) => {
 
   session.matched = [];
 
-  if (alternatives.length) {
-    session.alternatives = alternatives;
+  // Nothing meets everything. Near misses are offered only from the area he
+  // named: a flat in Maadi is no answer to "in Nasr City", so the step up stays
+  // where he is looking.
+  const inArea = (entry) =>
+    !session.criteria.location || locationMatches(entry.product, session.criteria);
+  const sameArea = alternatives.filter(inArea);
+
+  if (sameArea.length) {
+    session.alternatives = sameArea;
     session.pending = "alternatives";
-    const best = alternatives[0];
+    const best = sameArea[0];
     return [
       {
         text: say("noMatch", lang, {
           best: best.metCount,
           total: best.total,
-          n: Math.min(3, alternatives.length),
+          n: Math.min(3, sameArea.length),
         }),
         chips: [say("noMatchChip", lang), say("restartChip", lang)],
+      },
+    ];
+  }
+
+  // Nothing in the place he named, but there is something in the same
+  // governorate. That is offered, not assumed: he says yes first.
+  const atGovernorate =
+    session.criteria.locationGov &&
+    normalize(session.criteria.location) === normalize(session.criteria.locationGov);
+  const sameGov = atGovernorate
+    ? []
+    : alternatives.filter((entry) =>
+        sameGovernorate(entry.product, session.criteria)
+      );
+  if (sameGov.length) {
+    session.alternatives = sameGov;
+    session.pending = "nearby";
+    return [
+      {
+        text: say("nearbyGov", lang, {
+          place: session.criteria.locationLabel || session.criteria.location,
+          gov: session.criteria.locationGov,
+          n: Math.min(3, sameGov.length),
+        }),
+        chips: [say("nearbyChip", lang), say("restartChip", lang)],
+      },
+    ];
+  }
+
+  // Nothing in the area he named. Widening the search is his call, so it is
+  // offered as a question and never done on its own.
+  if (session.criteria.location && alternatives.length) {
+    session.pending = "widen";
+    return [
+      {
+        text: say("noArea", lang, {
+          type: session.criteria.typeLabel || session.criteria.typeWord,
+          location: session.criteria.locationLabel || session.criteria.location,
+        }),
+        chips: [say("widenChip", lang), say("restartChip", lang)],
       },
     ];
   }
@@ -1338,7 +1557,7 @@ export const loadErrorMessage = (lang = "ar") => ({
 // "شقة في أسوان بـ500": the place is not at the end of the sentence and it is
 // not in the catalog either, so read the words right after "في" and stop at a
 // number or a filler word.
-const PLACE_STOP = /^(ب|بحد|حدود|ميزانيه|ميزانيتي|جنيه|جنيها|لحد|حوالي|من|و|او|about|under|for|with|budget)$/;
+const PLACE_STOP = /^(ب|بحد|حدود|ميزانيه|ميزانيتي|جنيه|جنيها|لحد|حوالي|من|و|او|في|فى|about|under|for|with|budget)$/;
 
 const placeFromText = (value) => {
   const match = value.match(/(?:^|\s)(?:في|فى|in|at)\s+(.+)$/u);
@@ -1413,6 +1632,7 @@ const applyExtraction = async (session, rawText, catalog) => {
   if (known && (overwrite || !criteria.location)) {
     criteria.location = known.norm;
     criteria.locationLabel = known.label;
+    criteria.locationGov = governorateFor(known.label) || governorateOf({ city: known.label });
     extracted = true;
   } else if (!known && (overwrite || !criteria.location)) {
     // "شقة في أسوان": take the place the user typed even when it is not in the
@@ -1426,6 +1646,7 @@ const applyExtraction = async (session, rawText, catalog) => {
     if (usable) {
       criteria.location = candidate;
       criteria.locationLabel = candidate;
+      criteria.locationGov = governorateFor(candidate);
       extracted = true;
     }
   }
@@ -1506,17 +1727,39 @@ const isYes = (value) =>
     value
   );
 
+// Saying yes to "nothing at your price, here are the ones above it".
+const isOverAccept = (value) =>
+  /^(وريني الاعلي|وريني الاغلي|وريني اللي فوق|هات الاعلي|هات الاغلي|ايوه وريني|طيب وريني|اعرضها|عرضها|وريني|show me the higher ones|show me higher|the higher ones|above budget|show them|show it)$/.test(
+    value
+  );
+
+// Saying yes to widening the search beyond the area he named. Widening is only
+// ever his call.
+const isWiden = (value) =>
+  /^(وسع البحث|وسعلي|وسع|دور في مناطق تانيه|مناطق تانيه|ايوه وسع|widen|search wider|other areas|yes widen)$/.test(
+    value
+  );
+
+// Saying yes to the closest options inside his own governorate.
+const isNearby = (value) =>
+  /^(وريني القريب|وريني القريبه|وريني القريبين|القريب|ايوه وريني القريب|وريني في المحافظه|nearby|show the nearby ones|show nearby|the nearby ones)$/.test(
+    value
+  );
+
+// Saying no to it: the budget stands, nothing goes on screen above it.
+const isOverReject = (value) =>
+  /^(لا|لاء|مش|no\b)/.test(value) ||
+  /غالي|غاليه|غالية|مش هطلع|خليني في الميزانيه|keep my budget|too expensive|expensive/.test(
+    value
+  );
+
 // The rule-based dialogue: no model, always available. Async only because a
 // budget in another currency needs one live rate lookup.
 const rulesHandle = async (session, rawText, catalog) => {
   const text = String(rawText || "").trim();
   // Numbers and chips like "6000" carry no language: keep answering in the
   // language the user has been using.
-  const lang = /[\u0600-\u06FF]/.test(text)
-    ? "ar"
-    : /[A-Za-z]/.test(text)
-    ? "en"
-    : session.lang;
+  const lang = languageOf(text, session.lang);
   const value = normalize(text);
 
   if (isRestart(value)) {
@@ -1582,6 +1825,43 @@ const rulesHandle = async (session, rawText, catalog) => {
     skipped: { ...session.skipped },
   };
 
+  // He said yes to widening: go up to his governorate when we know it, and
+  // only drop the area completely when we do not.
+  if (next.pending === "widen" && (isWiden(value) || isYes(value))) {
+    const gov = next.criteria.locationGov || "";
+    // Already searching the whole governorate and still nothing: the last step
+    // is the whole country, and only then.
+    const atGov =
+      gov && normalize(next.criteria.location) === normalize(gov);
+    const widened = {
+      ...next,
+      criteria: {
+        ...next.criteria,
+        location: gov && !atGov ? normalize(gov) : "",
+        locationLabel: gov && !atGov ? gov : "",
+        locationGov: gov && !atGov ? gov : "",
+      },
+      pending: null,
+    };
+    return { session: widened, replies: finishSearch(widened, catalog, lang) };
+  }
+
+  // He said yes to the same-governorate options: search the governorate.
+  if (next.pending === "nearby" && (isNearby(value) || isYes(value))) {
+    const gov = next.criteria.locationGov || "";
+    const widened = {
+      ...next,
+      criteria: {
+        ...next.criteria,
+        location: gov ? normalize(gov) : "",
+        locationLabel: gov || next.criteria.locationLabel,
+        locationGov: gov,
+      },
+      pending: null,
+    };
+    return { session: widened, replies: finishSearch(widened, catalog, lang) };
+  }
+
   // The two offers the last reply made. A yes, or the chip text itself.
   if (next.pending === "alternatives" && (isAlternativesRequest(value) || isYes(value))) {
     return { session: next, replies: showAlternatives(next, lang) };
@@ -1605,6 +1885,48 @@ const rulesHandle = async (session, rawText, catalog) => {
 
   const applied = await applyExtraction(next, text, catalog);
   const extracted = applied.extracted;
+
+  // The step up from a price that had nothing: staying in the same area, the
+  // ceiling rises to the highest option that was offered. Anything that is not
+  // a new search and not a refusal is a yes, so the model's own chip
+  // ("أعرضها") works as well as "تمام".
+  if (next.pending === "overBudget" && next.overBudget) {
+    const offer = next.overBudget;
+    if (!extracted && isOverReject(value)) {
+      return {
+        session: { ...next, pending: "widen", overBudget: null },
+        replies: [
+          {
+            text: say("overRejected", lang, {
+              budget: formatNumber(offer.from),
+              location: offer.location || next.criteria.locationLabel || "",
+            }),
+            chips: [say("widenChip", lang), say("restartChip", lang)],
+          },
+        ],
+        handled: true,
+      };
+    }
+    if (!extracted && (isYes(value) || isOverAccept(value))) {
+      const raised = {
+        ...next,
+        criteria: { ...next.criteria, budget: offer.to },
+        pending: null,
+        overBudget: null,
+      };
+      const replies = finishSearch(raised, catalog, lang);
+      if (replies.length) {
+        replies[0] = {
+          ...replies[0],
+          text: `${say("overAccepted", lang, {
+            location: offer.location || next.criteria.locationLabel || "",
+            budget: formatNumber(offer.to),
+          })}\n${replies[0].text}`,
+        };
+      }
+      return { session: raised, replies, handled: true };
+    }
+  }
 
   // A budget in another currency with no live rate: ask for it in EGP instead
   // of converting at a number nobody checked.
@@ -1826,6 +2148,68 @@ const shortlist = (catalog, text, session, limit = SHORTLIST) => {
   return picked;
 };
 
+// How many listings above the budget the model may offer as the next step up.
+const OVER_BUDGET_LIMIT = 6;
+
+// The area and the price the shopper gave are not hints: the model may only
+// choose from listings that respect them. When nothing in that area fits the
+// price, it gets the cheapest listings above it, still in the same area, and is
+// told to say so plainly instead of quietly widening the search.
+const modelShortlist = (catalog, text, session) => {
+  const criteria = session.criteria || {};
+  const inArea = (product) =>
+    !criteria.location || locationMatches(product, criteria);
+  const withinBudget = (product) =>
+    criteria.budget == null ||
+    dealOf(product) === "swap" ||
+    !priceOf(product) ||
+    priceOf(product) <= criteria.budget;
+
+  if (!criteria.location && criteria.budget == null) {
+    return { shown: shortlist(catalog, text, session), overBudget: null };
+  }
+
+  const fitting = shortlist(
+    {
+      ...catalog,
+      products: catalog.products.filter(
+        (product) => inArea(product) && withinBudget(product)
+      ),
+    },
+    text,
+    session
+  );
+  if (fitting.length) return { shown: fitting, overBudget: null };
+
+  if (criteria.budget != null) {
+    const above = catalog.products
+      .filter(
+        (product) =>
+          inArea(product) &&
+          dealOf(product) !== "swap" &&
+          priceOf(product) > criteria.budget
+      )
+      .sort((a, b) => priceOf(a) - priceOf(b));
+    const shown = shortlist({ ...catalog, products: above }, text, session)
+      .sort((a, b) => priceOf(a) - priceOf(b))
+      .slice(0, OVER_BUDGET_LIMIT);
+    if (shown.length) {
+      return {
+        shown,
+        overBudget: {
+          from: criteria.budget,
+          to: Math.max(...shown.map(priceOf)),
+          location: criteria.locationLabel || "",
+        },
+      };
+    }
+  }
+
+  // Nothing in that area at all: the model is given no listings, so it says so
+  // instead of offering something somewhere else.
+  return { shown: [], overBudget: null };
+};
+
 // The marketplace's own section titles, straight from /categories, so the
 // assistant can answer "what do you have" without inventing a section.
 const sectionList = (catalog) =>
@@ -1915,12 +2299,19 @@ const cleanText = (value, max) =>
 // Turns the model's answer into a reply, keeping only ids that are really in
 // the list it was shown. Returns null when the answer cannot be used at all,
 // which sends the turn back to the rule-based fallback.
-const modelResult = (session, catalog, shown, answer, lang) => {
+const modelResult = (session, catalog, shown, answer, lang, statedAmounts = []) => {
   const reply = cleanText(answer.reply, 400);
   if (!reply) return null;
 
   const byId = new Map(shown.map((product) => [String(idOf(product)), product]));
   const allowed = new Set(shown.map(priceOf).filter(Boolean));
+  // The shopper's own budget is not a listing price. A reply that repeats it
+  // ("تمام، 5,000 جنيه...") is answering, not inventing a number, and it used
+  // to be thrown away as a made-up price.
+  statedAmounts.forEach((value) => {
+    const amount = Number(value);
+    if (Number.isFinite(amount) && amount > 0) allowed.add(amount);
+  });
   const picks = [];
   let dropped = 0;
 
@@ -2007,7 +2398,9 @@ const modelBudget = async (session, stated, text) => {
   const currency = String((stated && stated.currency) || "EGP").toUpperCase();
   if (!Number.isFinite(amount) || amount <= 0) return null;
   if (!KNOWN_CURRENCIES.includes(currency)) return null;
-  if (!toLatinDigits(String(text || "")).includes(String(amount))) return null;
+  // Commas are how the chips write a number ("EGP 5,000"), so the check reads
+  // the same normalised text the rest of the parser uses.
+  if (!normalize(text).includes(String(amount))) return null;
   if (currency === "EGP") {
     return {
       session: { ...session, criteria: { ...session.criteria, budget: amount } },
@@ -2096,11 +2489,7 @@ export const handleMessage = async (session, rawText, catalog) => {
   const text = String(rawText || "").trim();
   const value = normalize(text);
   // Numbers and chips like "6000" carry no language: keep the one in use.
-  const lang = /[\u0600-\u06FF]/.test(text)
-    ? "ar"
-    : /[A-Za-z]/.test(text)
-    ? "en"
-    : session.lang;
+  const lang = languageOf(text, session.lang);
 
   // The controls never need the model: they are instant and must always work.
   if (isRestart(value)) return restartReply(catalog, lang);
@@ -2117,8 +2506,11 @@ export const handleMessage = async (session, rawText, catalog) => {
 
   // Nothing to ask the model when the answer is a question about the money: a
   // reply that guesses the budget would undo the point of asking.
-  if (llmEnabled() && !ruled.needsBudget) {
-    const shown = shortlist(catalog, text, ruled.session);
+  if (llmEnabled() && !ruled.needsBudget && !ruled.handled) {
+    // Only listings in the area and at the price he gave; when none fit, the
+    // cheapest ones above it in the same area, flagged so the model says so.
+    const picked = modelShortlist(catalog, text, ruled.session);
+    const shown = picked.shown;
     // The model is asked even when retrieval found nothing: a greeting or a
     // "who are you" is a real turn that deserves an answer, not a product
     // list. It simply gets no products to choose from.
@@ -2128,6 +2520,8 @@ export const handleMessage = async (session, rawText, catalog) => {
       total: catalog.products.length,
       sections: sectionList(catalog),
       deal: ruled.session.criteria.deal || "",
+      location: ruled.session.criteria.locationLabel || "",
+      overBudget: picked.overBudget,
       // اللي القسم بيعرضه فعلًا، عشان الموديل ما يوعدش بحاجة مش موجودة.
       deals: dealsIn(catalog, ruled.session.criteria).map((kind) => ({
         key: kind,
@@ -2151,8 +2545,40 @@ export const handleMessage = async (session, rawText, catalog) => {
       }
     }
 
-    const modelled = answer && modelResult(base, catalog, shown, answer, lang);
-    if (modelled) result = modelled;
+    const stated = [base.criteria.budget, conversion && conversion.egp];
+    const modelled = answer && modelResult(base, catalog, shown, answer, lang, stated);
+    if (modelled) {
+      result = modelled;
+      if (picked.overBudget) {
+        // He can say yes to the step up: the next turn keeps the area and
+        // raises the ceiling to the highest one offered.
+        result.session.pending = "overBudget";
+        result.session.overBudget = picked.overBudget;
+        const reply = result.replies[result.replies.length - 1];
+        if (reply) {
+          // Always leave a chip that takes the step up, whatever the model
+          // offered on its own.
+          const accept = say("overChip", lang);
+          reply.chips = [
+            ...(reply.chips || []).filter((chip) => chip !== accept).slice(0, 2),
+            accept,
+          ];
+        }
+      } else if (!shown.length && base.criteria.location) {
+        // Nothing at all in the area he named: widening it is his call, so the
+        // next yes goes up to his governorate, never past it.
+        const gov = base.criteria.locationGov || "";
+        result.session.pending = gov ? "nearby" : "widen";
+        const reply = result.replies[result.replies.length - 1];
+        if (reply) {
+          const widen = say(gov ? "nearbyChip" : "widenChip", lang);
+          reply.chips = [
+            ...(reply.chips || []).filter((chip) => chip !== widen).slice(0, 2),
+            widen,
+          ];
+        }
+      }
+    }
   }
 
   // A short transcript: the model uses it as the conversation, and the session
