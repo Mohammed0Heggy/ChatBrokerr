@@ -1,8 +1,16 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.min.js";
 import "./App.css";
+import "./motion.css";
 import "./mobile-fix.css";
-import { Link, Route, Routes, useSearchParams, useNavigate } from "react-router-dom";
+import {
+  Link,
+  Route,
+  Routes,
+  useLocation,
+  useSearchParams,
+  useNavigate,
+} from "react-router-dom";
 import Home from "./pages/Home";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "./components/Header/Header";
@@ -58,6 +66,7 @@ function App() {
   const [params, setParams] = useSearchParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const [authClosing, setAuthClosing] = useState(false);
 
   const closeAuthHandler = useCallback(() => {
@@ -480,6 +489,9 @@ function App() {
       {screenSize < 768 ? <MobileHeader /> : <Header />}
       <PhotoNudge />
       <ErrorBoundary>
+      {/* The route's own content is keyed by the address, so a page fades up
+          when the address changes and stays still when anything else does. */}
+      <div key={location.pathname} className="cb-page">
       <Routes>
         <Route path="/" element={<Home />} />
         {authedUser && (
@@ -524,6 +536,7 @@ function App() {
         <Route path="/category/:categoryId" element={<SingleCategory />} />
         <Route path="/*" element={<NotFound />} />
       </Routes>
+      </div>
       </ErrorBoundary>
       <Footer />
       <MessageAlerts />

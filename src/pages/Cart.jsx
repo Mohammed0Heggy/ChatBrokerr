@@ -5,12 +5,78 @@ import {
   faCreditCard,
 } from "@fortawesome/free-solid-svg-icons";
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   clearCart,
   removeFromCart,
 } from "../store/cartSlice";
 import { useI18n } from "../i18n";
+import prefersReducedMotion from "../hooks/prefersReducedMotion";
+
+// One line of the cart. Removing it fades and shrinks the row and closes its
+// space first; the cart itself is only told once the row is gone, so the total
+// settles after the movement instead of snapping in the middle of it.
+const CartRow = ({ item, onRemove }) => {
+  const { t } = useI18n();
+  const [leaving, setLeaving] = useState(false);
+
+  const remove = () => {
+    if (leaving) return;
+    setLeaving(true);
+    window.setTimeout(onRemove, prefersReducedMotion() ? 0 : 240);
+  };
+
+  return (
+    <div className="cb-collapse" data-leaving={leaving ? "true" : "false"}>
+      <div
+        className={`d-flex gap-3 align-items-center p-3 rounded-3${
+          leaving ? " cb-leaving" : ""
+        }`}
+        style={{ border: "1px solid #EADFD2", backgroundColor: "white" }}
+      >
+        <Link to={`/product/${item.id}`} className="flex-shrink-0">
+          <img
+            src={item.image}
+            alt={item.title}
+            style={{
+              width: "80px",
+              height: "80px",
+              objectFit: "cover",
+              borderRadius: "12px",
+            }}
+          />
+        </Link>
+        <div className="flex-grow-1">
+          <Link to={`/product/${item.id}`} className="text-decoration-none">
+            <h6 className="text-main mb-1">{item.title}</h6>
+          </Link>
+          {item.city && (
+            <p
+              className="text-sec fw-semibold mb-1"
+              style={{ fontSize: "0.8rem" }}
+            >
+              {item.city}
+            </p>
+          )}
+          <p className="fw-semibold mb-0" style={{ fontSize: "0.95rem" }}>
+            {Number(item.price).toLocaleString("en-US")} {t("جنيه")}
+          </p>
+        </div>
+        <div className="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            onClick={remove}
+            className="border-0 bg-transparent text-danger ms-2"
+            title={t("احذف من العربة")}
+          >
+            <FontAwesomeIcon icon={faTrashCan} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const Cart = () => {
   const { t } = useI18n();
@@ -56,53 +122,11 @@ const Cart = () => {
         <>
           <div className="d-flex flex-column gap-3">
             {items.map((item) => (
-              <div
+              <CartRow
                 key={item.id}
-                className="d-flex gap-3 align-items-center p-3 rounded-3"
-                style={{ border: "1px solid #EADFD2", backgroundColor: "white" }}
-              >
-                <Link to={`/product/${item.id}`} className="flex-shrink-0">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    style={{
-                      width: "80px",
-                      height: "80px",
-                      objectFit: "cover",
-                      borderRadius: "12px",
-                    }}
-                  />
-                </Link>
-                <div className="flex-grow-1">
-                  <Link
-                    to={`/product/${item.id}`}
-                    className="text-decoration-none"
-                  >
-                    <h6 className="text-main mb-1">{item.title}</h6>
-                  </Link>
-                  {item.city && (
-                    <p
-                      className="text-sec fw-semibold mb-1"
-                      style={{ fontSize: "0.8rem" }}
-                    >
-                      {item.city}
-                    </p>
-                  )}
-                  <p className="fw-semibold mb-0" style={{ fontSize: "0.95rem" }}>
-                    {Number(item.price).toLocaleString("en-US")} {t("جنيه")}
-                  </p>
-                </div>
-                <div className="d-flex align-items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => dispatch(removeFromCart(item.id))}
-                    className="border-0 bg-transparent text-danger ms-2"
-                    title={t("احذف من العربة")}
-                  >
-                    <FontAwesomeIcon icon={faTrashCan} />
-                  </button>
-                </div>
-              </div>
+                item={item}
+                onRemove={() => dispatch(removeFromCart(item.id))}
+              />
             ))}
           </div>
 

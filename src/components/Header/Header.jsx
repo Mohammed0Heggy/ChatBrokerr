@@ -14,7 +14,7 @@ import {
   faChartSimple,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Categories from "./Categories";
 import { useDispatch, useSelector } from "react-redux";
@@ -44,6 +44,17 @@ const Header = () => {
   };
   const favoritesCount = useSelector((state) => state.favorites.list.length);
   const cartCount = useSelector((state) => state.cart.items.length);
+  // The number gives one small pulse when it changes, so adding to the cart is
+  // visible even with the badge out of the corner of the eye.
+  const [badgePulse, setBadgePulse] = useState(false);
+  const lastCount = useRef(cartCount);
+  useEffect(() => {
+    if (lastCount.current === cartCount) return undefined;
+    lastCount.current = cartCount;
+    setBadgePulse(true);
+    const timer = setTimeout(() => setBadgePulse(false), 420);
+    return () => clearTimeout(timer);
+  }, [cartCount]);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const [notificationsVanishing, setNotificationsVanishing] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -285,7 +296,9 @@ const Header = () => {
           </span>
           <div className="position-relative">
             <span
-              className={`position-absolute top-0 end-0 rounded-circle text-white d-flex justify-content-center align-items-center ${classes.amount}`}
+              className={`position-absolute top-0 end-0 rounded-circle text-white d-flex justify-content-center align-items-center ${classes.amount}${
+                badgePulse ? " cb-badge-pulse" : ""
+              }`}
             >
               {favoritesCount}
             </span>

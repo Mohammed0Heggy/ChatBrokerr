@@ -6,9 +6,11 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { dealsOf, showsDuration, unitLabel, arabicDigits } from "./Home/Badge";
 import {
+  addToFavorites,
   deleteFavorite,
   removeFromFavorites,
 } from "../store/favoritesSlice";
+import prefersReducedMotion from "../hooks/prefersReducedMotion";
 import { useI18n } from "../i18n";
 import useReveal from "../hooks/useReveal";
 
@@ -42,25 +44,38 @@ const FavoriteCard = ({ product }) => {
   const isRent = showsDuration(product);
   const price = Number(product.amount ?? product.price ?? 0);
 
+  // The card fades and shrinks and its space closes first, and only then does
+  // the list lose it, so the rows under it slide up instead of jumping. With
+  // reduced motion set, it goes straight away.
+  const leaveThenRemove = () => {
+    setRemoving(true);
+    setError("");
+    const wait = prefersReducedMotion() ? 0 : 240;
+    window.setTimeout(() => {
+      dispatch(removeFromFavorites(product));
+      dispatch(deleteFavorite({ authToken, favoriteId: product.id }))
+        .unwrap()
+        .catch((err) => {
+          // The save failed, so the card comes back rather than staying gone.
+          dispatch(addToFavorites(product));
+          setError(err.message || t("الحذف مش شغال"));
+          setRemoving(false);
+        });
+    }, wait);
+  };
+
   const handleRemove = (event) => {
     event.stopPropagation();
     if (removing) return;
-    setRemoving(true);
-    setError("");
-    dispatch(removeFromFavorites(product));
-    dispatch(deleteFavorite({ authToken, favoriteId: product.id }))
-      .unwrap()
-      .catch((err) => {
-        setError(err.message || t("الحذف مش شغال"));
-        setRemoving(false);
-      });
+    leaveThenRemove();
   };
 
   return (
+    <div className="cb-collapse" data-leaving={removing ? "true" : "false"}>
     <article
       ref={revealRef}
       onClick={() => navigate(`/product/${product.productId ?? product.id}`)}
-      className={revealClass}
+      className={`${revealClass}${removing ? " cb-leaving" : ""}`}
       style={{
         display: "flex",
         flexWrap: "wrap",
@@ -252,6 +267,7 @@ const FavoriteCard = ({ product }) => {
         )}
       </div>
     </article>
+    </div>
   );
 };
 

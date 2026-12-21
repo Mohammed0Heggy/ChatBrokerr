@@ -218,11 +218,17 @@ Deno.serve(async (req) => {
     const openPayments = await rest(
       `checkouts?buyer_id=eq.${profileId}&status=eq.pending&select=id&limit=1`
     );
-    if (
-      openPayments.ok &&
-      Array.isArray(openPayments.data) &&
-      openPayments.data.length
-    ) {
+    // If the question cannot be answered, the answer is no: an account is not
+    // deleted while a payment of its might still be open. Same rule as the
+    // open-orders check above.
+    if (!openPayments.ok) {
+      return json(
+        { message: "مش قادر أتأكد من عمليات الدفع، جرّب تاني بعد شوية." },
+        500,
+        origin
+      );
+    }
+    if (Array.isArray(openPayments.data) && openPayments.data.length) {
       return json(
         { message: "فيه عملية دفع لسه مفتوحة. استنى لحد ما تخلص أو تتلغي، وبعدين جرّب تاني." },
         409,

@@ -1,0 +1,84 @@
+/* Movement between states, in one place: a page arriving, a row leaving a
+   list, and the cart count changing. Only opacity and transform move on the
+   compositor; a row's space closes with grid-template-rows, which the browser
+   animates for us, so nothing here measures or sets a height per frame. */
+
+/* A page fades up a few pixels when the route changes. Short on purpose: it
+   must never make the page feel slower or hold up a tap. */
+.cb-page {
+  animation: cbPageIn 0.18s ease-out both;
+}
+
+@keyframes cbPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A row or card on its way out of a list. */
+.cb-leaving,
+.cb-reveal.cb-leaving {
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  pointer-events: none;
+}
+
+/* The wrapper that gives the leaving row's space back. 1fr -> 0fr closes the
+   height; the child keeps min-height 0 and hides its overflow. */
+.cb-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.22s ease;
+}
+
+.cb-collapse > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cb-collapse[data-leaving="true"] {
+  grid-template-rows: 0fr;
+}
+
+/* The cart badge gives one small pulse when the number changes. */
+.cb-badge-pulse {
+  animation: cbBadgePulse 0.4s ease-out;
+}
+
+@keyframes cbBadgePulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Nothing animates, and nothing is left faded out or collapsed, when the
+   person has asked the system for less movement. */
+@media (prefers-reduced-motion: reduce) {
+  .cb-page,
+  .cb-badge-pulse {
+    animation: none;
+  }
+  .cb-leaving,
+  .cb-reveal.cb-leaving {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .cb-collapse,
+  .cb-collapse[data-leaving="true"] {
+    transition: none;
+    grid-template-rows: 1fr;
+  }
+}
