@@ -38,6 +38,7 @@ import {
 } from "./supabase/client";
 import Chat from "./pages/Chat";
 import MessageAlerts from "./components/MessageAlerts";
+import PresenceHeartbeat from "./components/PresenceHeartbeat";
 import Search from "./pages/Search";
 import NotFound from "./pages/NotFound";
 import Legal from "./pages/Legal";
@@ -540,6 +541,7 @@ function App() {
       </ErrorBoundary>
       <Footer />
       <MessageAlerts />
+      <PresenceHeartbeat />
     </div>
   );
 }

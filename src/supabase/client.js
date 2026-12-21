@@ -188,7 +188,7 @@ const writeSession = (next) => {
     if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
     else localStorage.removeItem(SESSION_KEY);
   } catch (err) {
-    console.warn("Chat Broker: could not save the Supabase session.", err);
+    // Private mode or a full quota: the session still works in memory.
   }
 };
 
@@ -217,7 +217,7 @@ const refreshSession = async () => {
     writeSession(sessionFromAuthAnswer(await res.json()));
     return session.access_token;
   } catch (err) {
-    console.warn("Chat Broker: could not refresh the session.", err);
+    // The caller gets null, and the app treats the visitor as signed out.
     return null;
   }
 };
@@ -330,15 +330,9 @@ const rest = async (path, { method = "GET", body, prefer } = {}) => {
     try {
       data = JSON.parse(raw);
     } catch (err) {
-      console.warn(
-        `Chat Broker: ${method} ${path} answered ${res.status} with a body that is not JSON:`,
-        raw.slice(0, 300)
-      );
+      // A body that is not JSON leaves data null, and the page's own error
+      // state is what the visitor sees.
     }
-  } else {
-    console.warn(
-      `Chat Broker: ${method} ${path} answered ${res.status} with an empty body.`
-    );
   }
   return { data, total: Number.isFinite(total) ? total : null };
 };
@@ -895,7 +889,6 @@ export const sessionUser = async () => {
       },
     };
   } catch (err) {
-    console.warn("Chat Broker: could not restore the session.", err);
     writeSession(null);
     return null;
   }
@@ -3234,14 +3227,12 @@ export const installSupabaseBackend = () => {
     try {
       const payload = await answer(endpoint, { ...init, method });
       if (payload && payload.__unknown) {
-        console.warn(`Chat Broker: ${payload.message}`);
         return jsonResponse({ message: payload.message }, 404);
       }
       return jsonResponse(payload);
     } catch (err) {
       // A real product shows a real error. The pages already have error
       // states for a failed request; nothing is faked over the top of it.
-      console.error(`Chat Broker: ${method} ${endpoint} failed.`, err);
       return jsonResponse(
         { message: err.message || "حصل خطأ", code: err.code || null },
         err.status || 500
@@ -3253,11 +3244,5 @@ export const installSupabaseBackend = () => {
 
 if (isSupabaseConfigured()) {
   window.__chatBrokerMode = "supabase";
-  console.info(
-    "%cChat Broker · SUPABASE MODE%c\nreads, writes and sign-in go to %s",
-    "background:#08324b;color:#fff;padding:2px 6px;border-radius:4px;font-weight:bold",
-    "color:#08324b",
-    SUPABASE_URL
-  );
   installSupabaseBackend();
 }

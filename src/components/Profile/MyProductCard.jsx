@@ -25,6 +25,7 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
   const [confirm, setConfirm] = useState(false);
   const [closing, setClosing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const token = useSelector((state) => state.auth.token);
 
   if (!product)
@@ -50,6 +51,7 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
 
   const handleDeleteProduct = useCallback(async () => {
     setDeleting(true);
+    setDeleteError("");
     try {
       const res = await fetch(`${backend}/products/${product.id}`, {
         method: "DELETE",
@@ -58,18 +60,19 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
         },
       });
       if (!res.ok) throw new Error("خطأ في حذف المنتج");
-      const data = await res.json();
-      console.log(data);
       setProfile((prev) => ({
         ...prev,
         products: prev.products.filter((p) => p.id !== product.id),
       }));
       handleClosure();
     } catch (err) {
-      console.log(err.message);
+      // The dialog closes and the card says what happened, so a refused delete
+      // is visible instead of looking like a button that did nothing.
+      setDeleteError(err.message || t("المنتج ماحصلش حذفه. جرّب تاني."));
+      handleClosure();
     }
     setDeleting(false);
-  }, [handleClosure, product, setProfile, token]);
+  }, [handleClosure, product, setProfile, t, token]);
 
   // Marking a listing sold, swapped or rented returns the saved row, so the
   // card shows its new state without reloading the whole profile.
@@ -186,6 +189,14 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
           <span className="fw-semibold">({product.title})</span>
           {t("؟")}
         </Confirm>
+      )}
+      {deleteError && (
+        <p
+          className="text-danger fw-semibold mb-2 mt-0"
+          style={{ fontSize: "0.8rem" }}
+        >
+          {deleteError}
+        </p>
       )}
     </>
   );

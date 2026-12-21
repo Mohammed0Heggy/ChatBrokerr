@@ -14,11 +14,6 @@ class ErrorBoundary extends Component {
     return { hasError: true };
   }
 
-  componentDidCatch(error, info) {
-    // Kept for the console only: the user gets a readable screen, not a white page.
-    console.error("Page crashed:", error, info);
-  }
-
   render() {
     const { t } = this.context || {};
     const translate = t || ((key) => key);

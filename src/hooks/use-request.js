@@ -19,7 +19,6 @@ const useRequest = () => {
     ) => {
       setLoading(true);
       setError(null);
-      console.log(endpoint);
       try {
         const res = await fetch(`${backend}/${endpoint}`, {
           method,

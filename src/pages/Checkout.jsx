@@ -266,7 +266,6 @@ const Checkout = () => {
         );
       }
       if (!data.url) {
-        console.error("Chat Broker: paymob-checkout answered without a link", data);
         throw new Error(
           [data.message, data.detail].filter(Boolean).join("\n") ||
             t("بوابة الدفع مارجعتش رابط دفع")

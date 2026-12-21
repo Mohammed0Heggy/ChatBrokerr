@@ -243,6 +243,13 @@ export const EN = {
   "لسه مفيش إعلانات ليك.": "You have no listings yet.",
   "انشر أول إعلان وهيبان للناس في البحث.": "Post your first listing and it shows up in search.",
   "أضف أول إعلان": "Add your first listing",
+  "وصلت للحد: {cap} إعلانات. التوثيق بيرفع الحد وتقدر تنشر من غير عدد.":
+    "You've reached the limit: {cap} listings. Verification lifts it and you can post without a number.",
+  "طلب التوثيق بتاعك تحت المراجعة، وأول ما يتوافق الحد يترفع.":
+    "Your verification request is under review, and the limit lifts as soon as it's approved.",
+  "شوف حالة التوثيق": "See your verification state",
+  "المنتج ماحصلش حذفه. جرّب تاني.": "The listing wasn't deleted. Try again.",
+  "التعديلات ماحفظتش. جرّب تاني.": "The changes weren't saved. Try again.",
   "عرض المزيد": "Show more",
   "حصل خطأ في المفضلة": "Something went wrong with your favorites",
   "نتائج البحث عن: {term}": "Search results for: {term}",
@@ -910,6 +917,19 @@ export const EN = {
   "شكاوى واقتراحات وأسئلة. الرد بيوصل صاحبه إشعار.":
     "Complaints, suggestions and questions. A reply reaches the sender as a notification.",
   "دوّر على أي حساب، ووثّقه أو احظره من هنا.": "Find any account, verify it or block it from here.",
+  "متصل الآن": "Online now",
+  "لسه مفيش آخر ظهور": "No last seen yet",
+  "آخر ظهور قبل دقيقة": "Last seen a minute ago",
+  "آخر ظهور قبل دقيقتين": "Last seen 2 minutes ago",
+  "آخر ظهور قبل {n} دقايق": "Last seen {n} minutes ago",
+  "آخر ظهور قبل {n} دقيقة": "Last seen {n} minutes ago",
+  "آخر ظهور قبل ساعة": "Last seen an hour ago",
+  "آخر ظهور قبل ساعتين": "Last seen 2 hours ago",
+  "آخر ظهور قبل {n} ساعات": "Last seen {n} hours ago",
+  "آخر ظهور قبل {n} ساعة": "Last seen {n} hours ago",
+  "آخر ظهور امبارح": "Last seen yesterday",
+  "آخر ظهور قبل {n} أيام": "Last seen {n} days ago",
+  "آخر ظهور {date}": "Last seen {date}",
 };
 
 const fill = (text, params) => {

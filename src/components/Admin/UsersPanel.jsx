@@ -15,15 +15,27 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { backend } from "../../App";
 import { useI18n } from "../../i18n";
+import { lastSeenFor } from "../../supabase/presence";
+import { isOnline, lastSeenLabel } from "../../utils/last-seen";
 import { C, btn, chip, empty, field, sub, waNumber, when } from "./adminStyles";
 
 const UsersPanel = ({ token, onChanged }) => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [term, setTerm] = useState("");
   const [rows, setRows] = useState(null);
+  // When each person was last in the app. null means "could not ask", and
+  // then the page shows no last seen at all rather than a wrong one.
+  const [seen, setSeen] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(null);
   const [detail, setDetail] = useState(null);
+
+  // Admin-only, and read through the database's own admin check
+  // (public.admin_last_seen in supabase/last-seen-20261221.sql).
+  const refreshSeen = useCallback(async (ids) => {
+    const map = await lastSeenFor(ids);
+    if (map) setSeen(map);
+  }, []);
 
   const load = useCallback(
     async (search) => {
@@ -35,18 +47,32 @@ const UsersPanel = ({ token, onChanged }) => {
         );
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || t("مش قادر أجيب المستخدمين"));
-        setRows(data.data || []);
+        const list = data.data || [];
+        setRows(list);
+        refreshSeen(list.map((user) => user.id));
       } catch (err) {
         setError(err.message || t("مش قادر أجيب المستخدمين"));
         setRows([]);
       }
     },
-    [t, token]
+    [t, token, refreshSeen]
   );
 
   useEffect(() => {
     load("");
   }, [load]);
+
+  // «متصل الآن» is only true for a couple of minutes, so the list re-reads it
+  // once a minute while it is on screen — a small admin-only read, and nothing
+  // at all while the tab is in the background.
+  useEffect(() => {
+    if (!rows || rows.length === 0) return () => {};
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      refreshSeen(rows.map((user) => user.id));
+    }, 60 * 1000);
+    return () => clearInterval(timer);
+  }, [rows, refreshSeen]);
 
   const act = async (user, action) => {
     setBusy(`${user.id}-${action}`);
@@ -170,6 +196,11 @@ const UsersPanel = ({ token, onChanged }) => {
                   {user.isBlocked && <span style={chip("red")}>{t("محظور")}</span>}
                   <span style={chip("soft")}>{t("{count} إعلان", { count: user.listings })}</span>
                   {user.reports > 0 && <span style={chip("red")}>{t("{count} بلاغ", { count: user.reports })}</span>}
+                  {seen && (
+                    <span style={chip(isOnline(seen[user.id]) ? "green" : "soft")}>
+                      {lastSeenLabel(seen[user.id], t, locale)}
+                    </span>
+                  )}
                 </div>
               </div>
 

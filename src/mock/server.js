@@ -1314,11 +1314,6 @@ const showDemoBadge = () => {
 
 if (USING_MOCK) {
   window.__chatBrokerMode = "demo";
-  console.info(
-    "%cChat Broker · OFFLINE DEMO MODE%c\nno Supabase env vars, so every API call is answered by src/mock/server.js and nothing is saved",
-    "background:#cb955b;color:#08324b;padding:2px 6px;border-radius:4px;font-weight:bold",
-    "color:#08324b"
-  );
 
   const originalFetch = window.fetch.bind(window);
 

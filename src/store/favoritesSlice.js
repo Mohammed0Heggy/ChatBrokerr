@@ -27,7 +27,6 @@ export const fetchFavorites = createAsyncThunk(
       const data = await request(`${backend}/favorites`, authToken);
       return data.data || [];
     } catch (error) {
-      console.error("Error fetching favorites:", error.message);
       throw error;
     }
   }
@@ -43,7 +42,6 @@ export const addFavorite = createAsyncThunk(
       });
       return product;
     } catch (error) {
-      console.error("Error adding favorite:", error.message);
       throw error;
     }
   }
@@ -58,7 +56,6 @@ export const deleteFavorite = createAsyncThunk(
       });
       return favoriteId;
     } catch (error) {
-      console.error("Error deleting favorite:", error.message);
       throw error;
     }
   }

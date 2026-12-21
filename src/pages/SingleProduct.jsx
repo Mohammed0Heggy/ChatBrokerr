@@ -40,8 +40,6 @@ const SingleProduct = () => {
   const rented = isRentedOut(product);
   const rentUntil = rented ? formatUntil(product, locale) : "";
 
-  console.log(product);
-
   useEffect(() => {
     const getSingleProduct = async () => {
       setLoading(true);
@@ -62,7 +60,6 @@ const SingleProduct = () => {
           })
           .catch(() => {});
       } catch (err) {
-        console.log(err.message);
         setError(err.message);
       }
       setLoading(false);

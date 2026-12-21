@@ -25,6 +25,7 @@ const PersonalData = ({ loading, data, error }) => {
   // the site both read this, so it is the one thing an upload has to set.
   const [photoUrl, setPhotoUrl] = useState(null);
   const [photoError, setPhotoError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [firstName, setFirstName] = useState({
     value: "",
     valid: true,
@@ -84,7 +85,6 @@ const PersonalData = ({ loading, data, error }) => {
       const reader = new FileReader();
       reader.onload = (e) => {
         setImage(e.target.result);
-        console.log(e.target.result);
         handleUploadImage(file);
       };
       reader.readAsDataURL(file);
@@ -100,6 +100,7 @@ const PersonalData = ({ loading, data, error }) => {
     ) {
       const updateData = async () => {
         setLoading(true);
+        setSaveError("");
         try {
           const newData = {
             name: firstName.value,
@@ -119,7 +120,7 @@ const PersonalData = ({ loading, data, error }) => {
           setEdit(false);
           dispatch(updateUserData(newData));
         } catch (err) {
-          console.log(err.message);
+          setSaveError(err.message || t("التعديلات ماحفظتش. جرّب تاني."));
         }
         setLoading(false);
       };
@@ -355,6 +356,14 @@ const PersonalData = ({ loading, data, error }) => {
           </div>
         )}
       </div>
+      {saveError && (
+        <p
+          className="text-danger fw-semibold text-center mb-0"
+          style={{ fontSize: "0.85rem" }}
+        >
+          {saveError}
+        </p>
+      )}
       {edit &&
         (updateLoading ? (
           <Spinner

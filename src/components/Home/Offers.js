@@ -12,8 +12,6 @@ const Offers = () => {
   const { offers, error, loading } = useSelector((state) => state.offers);
   const dispatch = useDispatch();
 
-  console.log(offers);
-
   useEffect(() => {
     if (!offers) dispatch(fetchOffers());
   }, [dispatch, offers]);
