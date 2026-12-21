@@ -6,7 +6,7 @@ import { faComments } from "@fortawesome/free-regular-svg-icons";
 import { faStar, faEye, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import { backend } from "../App";
 import { useParams } from "react-router";
-import Spinner from "../UI/Spinner";
+import Skeleton from "../components/Skeleton/Skeleton";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useI18n } from "../i18n";
@@ -160,10 +160,14 @@ const SingleProduct = () => {
         <div className={isOwner ? "col-12" : "col-12 col-lg-8"}>
           <div className="d-flex gap-4 flex-column flex-lg-row">
         {loading ? (
-          <Spinner
-            side={50}
-            color="var(--secondary-color)"
-            className="mx-auto"
+          <Skeleton
+            className="flex-grow-1"
+            style={{
+              aspectRatio: "4 / 3",
+              width: "100%",
+              minHeight: 200,
+              borderRadius: 14,
+            }}
           />
         ) : error ? (
           <p>No Images</p>
@@ -176,11 +180,14 @@ const SingleProduct = () => {
           />
         )}
         {loading ? (
-          <Spinner
-            side={50}
-            color="var(--secondary-color)"
-            className="mx-auto"
-          />
+          <div className="flex-grow-1" style={{ minWidth: 0 }}>
+            <Skeleton className="mb-2" style={{ height: "1.6rem", width: "80%" }} />
+            <Skeleton className="mb-3" style={{ height: "1.2rem", width: "40%" }} />
+            <Skeleton className="mb-2" />
+            <Skeleton className="mb-2" />
+            <Skeleton className="mb-3" style={{ width: "70%" }} />
+            <Skeleton style={{ height: "2.6rem", borderRadius: 10 }} />
+          </div>
         ) : error ? (
           <p>No Details</p>
         ) : (
@@ -196,11 +203,22 @@ const SingleProduct = () => {
         {!isOwner && (
           <div className="col-12 col-lg-4">
           {loading ? (
-            <Spinner
-              side={50}
-              color="var(--secondary-color)"
-              className="mx-auto"
-            />
+            <div
+              className="rounded-3 p-3"
+              style={{ border: "1px solid #EADFD2", backgroundColor: "#fff" }}
+            >
+              <div className="d-flex align-items-center gap-2 mb-3">
+                <Skeleton
+                  style={{ width: 46, height: 46, borderRadius: "50%" }}
+                />
+                <div className="flex-grow-1">
+                  <Skeleton className="mb-1" style={{ width: "55%" }} />
+                  <Skeleton style={{ width: "35%" }} />
+                </div>
+              </div>
+              <Skeleton className="mb-2" style={{ width: "45%" }} />
+              <Skeleton style={{ height: "2.4rem", borderRadius: 10 }} />
+            </div>
           ) : (
             <div
               className="rounded-3 p-3"

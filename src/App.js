@@ -89,6 +89,9 @@ function App() {
   // One line for a moment after the confirmation link signs somebody in, so
   // the header changing is not the only sign that it worked.
   const [notice, setNotice] = useState("");
+  // The small line the rest of the app asks for with a window event, such as
+  // «تمت الإضافة للعربة». It sits above the phone's sticky buy bar.
+  const [toast, setToast] = useState("");
   // A blocked account stops at this screen, even with a token that was already
   // open. The server refuses its writes too (public.guard_blocked_actor), so
   // ignoring this screen gets nowhere.
@@ -171,6 +174,18 @@ function App() {
     const timer = setTimeout(() => setNotice(""), 8000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    const showToast = (event) => setToast((event && event.detail) || "");
+    window.addEventListener("chatbroker:toast", showToast);
+    return () => window.removeEventListener("chatbroker:toast", showToast);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(""), 2600);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   // The same two variables src/supabase/client.js and src/mock/server.js read.
   // With them set the app talks to Supabase and the demo account below does not
@@ -322,6 +337,30 @@ function App() {
 
   return (
     <div className="App d-flex flex-column">
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            bottom: 96,
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 1600,
+            maxWidth: "92vw",
+            background: "var(--main-color)",
+            color: "#fff",
+            padding: "0.5rem 1rem",
+            borderRadius: 999,
+            fontWeight: 700,
+            fontSize: "0.9rem",
+            boxShadow: "0 10px 30px rgba(8, 50, 75, 0.35)",
+            pointerEvents: "none",
+          }}
+        >
+          {toast}
+        </div>
+      )}
       {notice && (
         <div
           role="status"

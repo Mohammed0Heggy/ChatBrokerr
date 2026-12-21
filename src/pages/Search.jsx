@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFilter, faXmark } from "@fortawesome/free-solid-svg-icons";
+import {
+  faFilter,
+  faMagnifyingGlass,
+  faXmark,
+} from "@fortawesome/free-solid-svg-icons";
 import ProductItem from "../components/Home/ProductItem";
-import Spinner from "../UI/Spinner";
+import CardSkeleton from "../components/Skeleton/CardSkeleton";
 import SCategory from "./SingleCategory.module.css";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
@@ -267,9 +271,14 @@ const Search = () => {
 
   const cards = (
     <>
-      {loading && (
-        <Spinner color="var(--secondary-color)" className="mx-auto" />
-      )}
+      {/* Cards in the shape of the real ones, so the results do not appear
+          out of an empty page. */}
+      {loading &&
+        [...Array(8).keys()].map((key) => (
+          <div className={SCategory.card} key={`loading-${key}`}>
+            <CardSkeleton delay={key % 4} style={{ width: "100%" }} />
+          </div>
+        ))}
       {!loading && !term && activeCount === 0 && (
         <p>{t("اكتب اسم المنتج اللي بتدور عليه فوق، أو اختار من الفلاتر.")}</p>
       )}
@@ -277,23 +286,55 @@ const Search = () => {
         (term || activeCount > 0) &&
         products &&
         products.length === 0 && (
-          <div className="w-100 text-center py-4">
+          <div
+            className="w-100 text-center py-4"
+            style={{ maxWidth: 430, margin: "0 auto" }}
+          >
+            <div
+              className="d-inline-flex align-items-center justify-content-center rounded-circle mb-2"
+              style={{
+                width: 58,
+                height: 58,
+                backgroundColor: "#FFF1E1",
+                color: "var(--secondary-color)",
+                fontSize: "1.3rem",
+              }}
+            >
+              <FontAwesomeIcon icon={faMagnifyingGlass} />
+            </div>
             <p className="fw-bold mb-2" style={{ color: "var(--main-color)" }}>
-              {t("مفيش نتايج بالفلاتر دي")}
+              {term
+                ? t("مفيش حاجة اسمها «{term}» دلوقتي", { term })
+                : t("مفيش نتايج بالفلاتر دي")}
             </p>
             <p className="mb-3" style={{ color: "#6b5b4a", fontSize: "0.9rem" }}>
-              {t("جرّب تشيل فلتر أو اتنين، أو توسّع نطاق السعر.")}
+              {t(
+                "جرّب كلمة أوسع أو اكتب اسم الحاجة بطريقة تانية. ولو كنت حاطط فلاتر، شيل واحد أو اتنين، أو ابدأ من الأقسام."
+              )}
             </p>
-            {activeCount > 0 && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="btn border-0 rounded-pill text-white px-4 py-2 fw-semibold"
-                style={{ backgroundColor: "var(--secondary-color)" }}
+            <div className="d-flex flex-wrap gap-2 justify-content-center">
+              {activeCount > 0 && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="btn border-0 rounded-pill text-white px-4 py-2 fw-semibold"
+                  style={{ backgroundColor: "var(--secondary-color)" }}
+                >
+                  {t("امسح الفلاتر")}
+                </button>
+              )}
+              <Link
+                to="/"
+                className="btn rounded-pill px-4 py-2 fw-semibold text-decoration-none"
+                style={{
+                  backgroundColor: "#FFF1E1",
+                  color: "var(--main-color)",
+                  border: "1px solid #EADFD2",
+                }}
               >
-                {t("امسح الفلاتر")}
-              </button>
-            )}
+                {t("تصفح الأقسام")}
+              </Link>
+            </div>
           </div>
         )}
       {!loading &&

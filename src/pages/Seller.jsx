@@ -9,7 +9,8 @@ import {
   faStar,
 } from "@fortawesome/free-solid-svg-icons";
 import ProductItem from "../components/Home/ProductItem";
-import Spinner from "../UI/Spinner";
+import CardSkeleton from "../components/Skeleton/CardSkeleton";
+import Skeleton from "../components/Skeleton/Skeleton";
 import VerifiedBadge from "../components/VerifiedBadge";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
@@ -58,12 +59,23 @@ const Seller = () => {
   if (loading) {
     return (
       <main className="container my-4">
-        <Spinner
-          side={50}
-          stroke={4}
-          color="var(--secondary-color)"
-          className="mx-auto my-5"
-        />
+        {/* The page arrives with a header card and a grid of cards, so it waits
+            in that shape instead of a spinner on an empty screen. */}
+        <div
+          className="rounded-4 mb-3"
+          style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2", padding: "1rem" }}
+        >
+          <Skeleton className="mb-2" style={{ height: "1.2rem", width: "45%" }} />
+          <Skeleton className="mb-2" style={{ width: "30%" }} />
+          <Skeleton style={{ width: "60%" }} />
+        </div>
+        <div className="d-flex flex-wrap gap-3 justify-content-center">
+          {[...Array(6).keys()].map((key) => (
+            <div key={`loading-${key}`} style={{ width: 260 }}>
+              <CardSkeleton delay={key % 4} style={{ width: "100%" }} />
+            </div>
+          ))}
+        </div>
       </main>
     );
   }

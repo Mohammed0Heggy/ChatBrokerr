@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHeart } from "@fortawesome/free-regular-svg-icons";
 import { Link } from "react-router-dom";
 import FavoriteCard from "../components/FavoriteCard";
+import Skeleton from "../components/Skeleton/Skeleton";
 import { fetchFavorites } from "../store/favoritesSlice";
 import { useI18n } from "../i18n";
 
@@ -13,6 +14,11 @@ const Favorites = () => {
   const authToken = useSelector((state) => state.auth.token);
   const favoriteProducts = useSelector((state) => state.favorites.list);
   const favoritesError = useSelector((state) => state.favorites.error);
+  const favoritesStatus = useSelector((state) => state.favorites.status);
+  // Rows in the shape of the real ones while the list is on its way. Only on
+  // the first load: removing one favourite must not flash skeletons.
+  const loadingFavorites =
+    favoritesStatus === "loading" && favoriteProducts.length === 0;
   const [visibleItems, setVisibleItems] = useState(10);
 
   useEffect(() => {
@@ -43,7 +49,34 @@ const Favorites = () => {
         </p>
       )}
 
-      {favoriteProducts.length === 0 && !favoritesError ? (
+      {loadingFavorites ? (
+        <div className="d-flex flex-column gap-3 mt-3">
+          {[...Array(3).keys()].map((key) => (
+            <div
+              key={`loading-${key}`}
+              className="d-flex gap-3 p-3 rounded-4"
+              style={{ border: "1px solid #eadfd2", backgroundColor: "#fff" }}
+            >
+              <Skeleton
+                style={{
+                  width: 150,
+                  height: 150,
+                  borderRadius: 12,
+                  flexShrink: 0,
+                }}
+              />
+              <div className="flex-grow-1">
+                <Skeleton
+                  className="mb-2"
+                  style={{ height: "1.1rem", width: "70%" }}
+                />
+                <Skeleton className="mb-2" style={{ width: "40%" }} />
+                <Skeleton style={{ width: "55%" }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : favoriteProducts.length === 0 && !favoritesError ? (
         <div className="text-center my-5 py-5">
           <FontAwesomeIcon
             icon={faHeart}

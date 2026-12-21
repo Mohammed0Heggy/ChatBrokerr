@@ -1,5 +1,6 @@
 import MostRented from "../components/Home/MostRented";
 import ProductItem from "../components/Home/ProductItem";
+import CardSkeleton from "../components/Skeleton/CardSkeleton";
 import SCategory from "./SingleCategory.module.css";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -48,7 +49,12 @@ const SingleCategory = () => {
         {category ? category.title : t("المنتجات")}
       </p>
       <div className={SCategory.offersContainer}>
-        {loading && <p>{t("جاري التحميل...")}</p>}
+        {loading &&
+          [...Array(8).keys()].map((key) => (
+            <div className={SCategory.card} key={`loading-${key}`}>
+              <CardSkeleton delay={key % 4} style={{ width: "100%" }} />
+            </div>
+          ))}
         {!loading && products && products.length === 0 && (
           <p>{t("لا توجد منتجات في هذه الفئة حالياً")}</p>
         )}

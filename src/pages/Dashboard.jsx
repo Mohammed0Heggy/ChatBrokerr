@@ -12,7 +12,7 @@ import StatisticsCard from "../components/Dashbaord/StatisticsCard";
 import StatisticsPerMonth from "../components/Dashbaord/StatisticsPerMonth";
 import LastReview from "../components/Dashbaord/lastReview";
 import TopListings from "../components/Dashbaord/TrendingSearch";
-import Spinner from "../UI/Spinner";
+import Skeleton from "../components/Skeleton/Skeleton";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
 import { money } from "../components/Home/Badge";
@@ -83,14 +83,45 @@ const Dashboard = () => {
   }, [load]);
 
   if (loading) {
+    // The page arrives as a title, five number tiles and a list. It waits in
+    // that shape, so nothing jumps when the numbers land.
     return (
-      <main className="container my-4">
-        <Spinner
-          side={50}
-          stroke={4}
-          color="var(--secondary-color)"
-          className="mx-auto my-5"
-        />
+      <main className="container my-4" dir="rtl">
+        <div className="d-flex align-items-center justify-content-between mb-3">
+          <Skeleton style={{ height: "1.5rem", width: 130 }} />
+          <Skeleton style={{ height: "2.1rem", width: 120, borderRadius: 999 }} />
+        </div>
+        <div className="row g-3 mb-3">
+          {[...Array(5).keys()].map((key) => (
+            <div className="col-6 col-lg" key={`loading-tile-${key}`}>
+              <div
+                className="rounded-4 p-3 h-100"
+                style={{
+                  backgroundColor: "#fff",
+                  boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
+                }}
+              >
+                <Skeleton className="mb-2" style={{ width: "65%" }} />
+                <Skeleton style={{ height: "1.7rem", width: "45%" }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div
+          className="bg-white rounded-4 p-3"
+          style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}
+        >
+          <Skeleton className="mb-3" style={{ height: "1.1rem", width: 110 }} />
+          {[...Array(3).keys()].map((key) => (
+            <div className="d-flex align-items-center gap-2 mb-2" key={`loading-row-${key}`}>
+              <Skeleton style={{ width: 46, height: 46, borderRadius: 10 }} />
+              <div className="flex-grow-1">
+                <Skeleton className="mb-1" style={{ width: "55%" }} />
+                <Skeleton style={{ width: "35%" }} />
+              </div>
+            </div>
+          ))}
+        </div>
       </main>
     );
   }

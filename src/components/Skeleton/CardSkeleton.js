@@ -8,8 +8,13 @@ const CardSkeleton = (props) => {
       style={props.style}
       className={` d-flex flex-column rounded-3 ${props.className}`}
     >
+      {/* Same 4:3 shape as a real card's photo, so the page does not jump
+          when the products arrive. */}
       <div className={`position-relative overflow-hidden`}>
-        <Skeleton delay={props.delay} style={{ height: "150px" }} />
+        <Skeleton
+          delay={props.delay}
+          style={{ aspectRatio: "4 / 3", height: "auto", width: "100%" }}
+        />
       </div>
       <div className={`flex-grow-1 d-flex flex-column py-3`}>
         <Skeleton delay={props.delay} className="w-50 mb-2" />

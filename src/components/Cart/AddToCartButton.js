@@ -27,6 +27,15 @@ const AddToCartButton = ({ product, className = "", label, compact }) => {
       return;
     }
     dispatch(addToCart(product));
+    // The cart is a page away, so the tap is confirmed on the spot. The line is
+    // shown by the app's own small toast; nothing here draws anything.
+    if (typeof window !== "undefined" && window.dispatchEvent) {
+      window.dispatchEvent(
+        new CustomEvent("chatbroker:toast", {
+          detail: t("تمت الإضافة للعربة"),
+        })
+      );
+    }
   };
 
   const text = label || (inCart ? t("موجود في العربة") : t("أضف إلى العربة"));

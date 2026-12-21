@@ -1,0 +1,23 @@
+/* Cards arrive as they come into view. Only opacity and transform move, so the
+   browser never has to re-lay-out the page while the person scrolls. */
+.cb-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.32s ease-out, transform 0.32s ease-out;
+}
+
+.cb-reveal-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Someone who asked the system to calm animation down gets the cards as they
+   are, with no fade and no movement. */
+@media (prefers-reduced-motion: reduce) {
+  .cb-reveal,
+  .cb-reveal-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

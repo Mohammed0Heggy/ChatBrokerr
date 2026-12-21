@@ -10,6 +10,7 @@ import {
   removeFromFavorites,
 } from "../store/favoritesSlice";
 import { useI18n } from "../i18n";
+import useReveal from "../hooks/useReveal";
 
 const DEAL_LABELS = {
   buy: "متاح للبيع",
@@ -34,6 +35,7 @@ const FavoriteCard = ({ product }) => {
   const dispatch = useDispatch();
   const authToken = useSelector((state) => state.auth.token);
   const [removing, setRemoving] = useState(false);
+  const [revealRef, revealClass] = useReveal();
   const [error, setError] = useState("");
 
   const deals = dealsOf(product);
@@ -56,7 +58,9 @@ const FavoriteCard = ({ product }) => {
 
   return (
     <article
+      ref={revealRef}
       onClick={() => navigate(`/product/${product.productId ?? product.id}`)}
+      className={revealClass}
       style={{
         display: "flex",
         flexWrap: "wrap",

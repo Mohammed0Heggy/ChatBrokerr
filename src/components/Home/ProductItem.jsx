@@ -20,6 +20,7 @@ import {
 } from "../../store/favoritesSlice";
 import { useI18n } from "../../i18n";
 import VerifiedBadge from "../VerifiedBadge";
+import useReveal from "../../hooks/useReveal";
 
 const ProductItem = ({ minWidth, product }) => {
   const { t } = useI18n();
@@ -29,6 +30,11 @@ const ProductItem = ({ minWidth, product }) => {
   const authToken = useSelector((state) => state.auth.token);
   const authedUser = useSelector((state) => state.auth.user);
   const [favoriteError, setFavoriteError] = useState("");
+  // The card fades in when it scrolls into view, and the heart gives one short
+  // pulse when it is tapped, so the tap is visibly answered even before the
+  // request comes back.
+  const [revealRef, revealClass] = useReveal();
+  const [pulsing, setPulsing] = useState(false);
   // The card can be rendered before a product arrives, so this runs before the
   // default below and must survive an undefined product or a bad list entry.
   const isFavorite = favoritesList.some(
@@ -49,6 +55,12 @@ const ProductItem = ({ minWidth, product }) => {
       duration: 0,
       enum_durations: "",
     };
+
+  const pulseHeart = () => {
+    setPulsing(false);
+    window.requestAnimationFrame(() => setPulsing(true));
+    window.setTimeout(() => setPulsing(false), 460);
+  };
 
   const handleToggleFavorites = () => {
     // Favourites live in the database, so they need an account. The user in
@@ -77,9 +89,10 @@ const ProductItem = ({ minWidth, product }) => {
 
   return (
     <div
+      ref={revealRef}
       style={{ minWidth }}
       onClick={() => navigate(`/product/${product.productId || product.id}`)}
-      className={`${classes.product} d-flex flex-column rounded-3`}
+      className={`${classes.product} ${revealClass} d-flex flex-column rounded-3`}
     >
       <div className={`position-relative overflow-hidden ${classes.head}`}>
         <div className="position-absolute p-2 z-1 w-100 d-flex justify-content-between align-items-center">
@@ -100,9 +113,12 @@ const ProductItem = ({ minWidth, product }) => {
             <button
               onClick={(e) => {
                 e.stopPropagation();
+                pulseHeart();
                 handleToggleFavorites();
               }}
-              className={`border-0 rounded-circle ${classes["add-to-fav"]}`}
+              className={`border-0 rounded-circle ${classes["add-to-fav"]} ${
+                pulsing ? classes["fav-pulse"] : ""
+              }`}
               title={t("أضف إلى المفضلة")}
               style={{ color: "#707070", backgroundColor: "var(--card-color)" }}
             >

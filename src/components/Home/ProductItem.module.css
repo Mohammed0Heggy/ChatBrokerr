@@ -7,7 +7,10 @@
   border-radius: inherit;
   border-bottom-right-radius: 0;
   border-bottom-left-radius: 0;
-  height: 150px;
+  /* One shape for every listing photo, whatever the photo's own proportions
+     are, so the cards in a row line up instead of stepping up and down. */
+  aspect-ratio: 4 / 3;
+  width: 100%;
   background-color: var(--pink-color);
 }
 .image {
@@ -21,6 +24,29 @@
   height: 25px;
   font-size: 0.9rem;
   cursor: pointer;
+}
+/* One short pulse on tap: the tap is answered at once, before the request. */
+@keyframes favPulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.3);
+  }
+  70% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.fav-pulse {
+  animation: favPulse 0.44s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fav-pulse {
+    animation: none;
+  }
 }
 .rate {
   font-size: 0.8rem;
