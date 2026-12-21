@@ -134,7 +134,7 @@ const DealButton = ({ product }) => {
           disabled={loading}
         >
           <FontAwesomeIcon icon={faHandshake} />
-          {t("تمت الصفقة")}
+          {t("أكّد إن الصفقة تمت")}
         </button>
       )}
 

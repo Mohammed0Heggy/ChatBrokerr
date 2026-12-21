@@ -85,11 +85,12 @@ const PRODUCT_COLUMNS = [
   "rent_until",
   "condition",
   "is_hidden",
+  "created_at",
 ].join(",");
 
 // A list card also carries whether the seller is verified, so the badge shows
 // on the card without a second request (supabase/admin-verification-notifications-20261220.sql).
-const LIST_COLUMNS = `${PRODUCT_COLUMNS},seller:profiles(is_verified)`;
+const LIST_COLUMNS = `${PRODUCT_COLUMNS},seller:profiles(is_verified),reviews(count)`;
 
 const DETAIL_COLUMNS = `${PRODUCT_COLUMNS},category:categories(id,title),product_images(id,image,image_key,position),reviews(author_name,rate,title,description),seller:profiles(id,name,image,image_key,is_verified)`;
 
@@ -530,6 +531,12 @@ const toListItem = (row) => ({
   deal: row.deal,
   deals: dealList(row.deal),
   condition: row.condition || null,
+  postedAt: row.created_at || null,
+  // How many reviews the listing really has: the card used to print a fixed
+  // (495) for every listing on the site.
+  reviewsCount: Number(
+    (row.reviews && row.reviews[0] && row.reviews[0].count) || 0
+  ),
   discount: row.discount,
   sellerVerified: Boolean(
     row.seller_verified ?? (row.seller && row.seller.is_verified)
@@ -2790,71 +2797,46 @@ const answer = async (endpoint, init = {}) => {
   }
   if (path.startsWith("users/get_user_profile")) {
     const id = path.split("/").pop();
-    // Only the public columns: a name and a picture are what a listing or a
-    // chat bubble shows. The contact columns are not readable through the API
-    // at all any more (supabase/privacy-limits-and-llm.sql); a seller's own
-    // details reach only that seller, through public.my_profile. The public
-    // seller page reads this same answer and shows no contact details to
-    // anyone else.
-    const { data } = await rest(
-      `profiles?id=eq.${encodeURIComponent(
-        id
-      )}&select=id,name,image,image_key,created_at,is_verified,is_blocked`
-    );
-    const row = Array.isArray(data) ? data[0] : null;
-    if (!row) return { data: null, payload: null, user: null };
-    // The owner sees their own contact details; everybody else does not.
-    const { data: own } = await rest("my_profile?select=id,email,phone_number");
-    const ownRow = (own || [])[0];
-    const owner = Boolean(ownRow && String(ownRow.id) === String(row.id));
-    if (owner) {
-      row.email = ownRow.email;
-      row.phone_number = ownRow.phone_number;
+    // public.profiles is closed to anon (it holds contact details), so the
+    // public page reads public.seller_public() instead: name, picture, the
+    // verified flag, the join date, the rating and the listings that are on
+    // offer. No email, no phone, nothing about a suspended account.
+    const { data } = await rest("rpc/seller_public", {
+      method: "POST",
+      body: { p_id: Number(id) },
+    });
+    const seller = data || null;
+    if (!seller || !seller.id) return { data: null, payload: null, user: null };
+
+    // The owner's own page also carries their contact details, and those only
+    // exist in my_profile - which is why that call runs for the owner alone.
+    if (seller.is_owner) {
+      const { data: own } = await rest(
+        "my_profile?select=id,email,phone_number"
+      ).catch(() => ({ data: null }));
+      const ownRow = (own || [])[0];
+      if (ownRow) {
+        seller.email = ownRow.email;
+        seller.phone_number = ownRow.phone_number;
+      }
     }
-    const blocked = Boolean(row.is_blocked);
-    const mine = await rest(
-      `products?user_id=eq.${encodeURIComponent(
-        row.id
-      )}&select=${LIST_COLUMNS}&order=id`
-    );
-    // His own page keeps every listing with its state; a visitor only sees the
-    // ones that are still offered. A blocked account's page shows none at all.
-    const offered = (mine.data || []).filter(
-      (item) => !isGone(item) && item.is_hidden !== true
-    );
-    const items = (blocked && !owner
-      ? []
-      : (mine.data || []).filter(
-          (item) => owner || (!isGone(item) && item.is_hidden !== true)
-        )
-    ).map(toListItem);
-    // The rating and the review count come from the seller's listings, which
-    // is what a buyer is judging.
-    const { data: rated } = await rest(
-      `products?user_id=eq.${encodeURIComponent(
-        row.id
-      )}&select=reviews(rate)`
-    );
-    const rates = (rated || [])
-      .flatMap((item) => (item.reviews || []).map((review) => Number(review.rate) || 0))
-      .filter((rate) => rate > 0);
-    const rating = rates.length
-      ? Math.round((rates.reduce((sum, rate) => sum + rate, 0) / rates.length) * 10) / 10
-      : 0;
+
+    const items = (seller.products || []).map(toListItem);
     const profile = {
-      id: row.id,
-      name: row.name,
-      email: row.email,
-      phone_number: row.phone_number,
-      image: row.image || null,
-      image_key: row.image_key || null,
-      verified: Boolean(row.is_verified),
-      blocked,
-      isOwner: owner,
-      memberSince: row.created_at || null,
-      rating,
-      reviewsCount: rates.length,
-      listingsCount: blocked && !owner ? 0 : offered.length,
+      id: seller.id,
+      name: seller.name,
+      city: seller.city || null,
+      email: seller.email || null,
+      phone_number: seller.phone_number || null,
+      image: seller.image || null,
+      image_key: seller.image_key || null,
+      verified: Boolean(seller.verified),
+      blocked: Boolean(seller.blocked),
+      isOwner: Boolean(seller.is_owner),
+      memberSince: seller.member_since || null,
+      rating: Number(seller.rating) || 0,
+      reviewsCount: Number(seller.reviews_count) || 0,
+      listingsCount: Number(seller.listings_count) || 0,
       products: items,
       items,
     };

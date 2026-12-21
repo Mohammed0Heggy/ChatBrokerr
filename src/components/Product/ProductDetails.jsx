@@ -12,7 +12,7 @@ import Spinner from "../../UI/Spinner";
 import Confirm from "../../UI/Confirm";
 import AddToCartButton from "../Cart/AddToCartButton";
 import DealButton from "../Order/DealButton";
-import { showsDuration } from "../Home/Badge";
+import { showsDuration, unitLabel, arabicDigits, money } from "../Home/Badge";
 import { backend } from "../../App";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -514,13 +514,13 @@ const ProductDetails = ({ className, details, error, loading }) => {
               </h6>
               <div className="d-flex gap-2 align-items-center">
                 <h6 className="text-main mb-0">
-                  {details.price} {t("جنيه")}
+                  {money(details.price)} {t("جنيه")}
                 </h6>
                 {showsDuration(details) && (
                   <p className="text-sec mb-0">
                     {t("لمدة {duration} {unit}", {
-                      duration: details.duration,
-                      unit: details.enum_durations,
+                      duration: arabicDigits(details.duration),
+                      unit: t(unitLabel(details.enum_durations)),
                     })}
                   </p>
                 )}

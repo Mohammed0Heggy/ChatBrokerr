@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { addToCart } from "../../store/cartSlice";
 import { useI18n } from "../../i18n";
-import { formatUntil, isRentedOut } from "../Product/ListingState";
+import { formatUntil, isGone, isRentedOut } from "../Product/ListingState";
 
 // One listing represents one unique item. Once it is in the cart, this button
 // takes the user to the cart instead of adding a duplicate.
@@ -30,6 +30,33 @@ const AddToCartButton = ({ product, className = "", label, compact }) => {
   };
 
   const text = label || (inCart ? t("موجود في العربة") : t("أضف إلى العربة"));
+
+  // Sold or swapped: it is gone, so there is nothing to add. This is what
+  // stopped a listing showing «متاح» and «أضف إلى العربة» together with a
+  // «تمت الصفقة» button.
+  const gone = isGone(product);
+  if (gone) {
+    const goneText = t("الحاجة دي اتباعت");
+    return (
+      <span
+        title={goneText}
+        className={
+          compact
+            ? `rounded-circle d-flex align-items-center justify-content-center ${className}`
+            : `d-block text-center rounded-2 py-2 fw-semibold ${className}`
+        }
+        style={{
+          color: "#6b7280",
+          backgroundColor: "#EEF0F2",
+          width: compact ? "32px" : undefined,
+          height: compact ? "32px" : undefined,
+          cursor: "default",
+        }}
+      >
+        {compact ? <FontAwesomeIcon icon={faCheck} /> : goneText}
+      </span>
+    );
+  }
 
   // Out on rent: nothing goes in the cart until its date passes.
   const rented = isRentedOut(product);

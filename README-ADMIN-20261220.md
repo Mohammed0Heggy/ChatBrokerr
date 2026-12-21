@@ -9,7 +9,7 @@
 ## ١. الترتيب (مهم)
 
 1. **شغّل الـSQL الأول** — Supabase → SQL Editor → New query → الصق
-   `supabase/admin-verification-notifications-20261220.sql` كله → Run.
+   `supabase/admin-verification-notifications.sql` كله → Run.
    آمن لو شغّلته أكتر من مرة.
 2. **انسخ ملفات `src/`** على مشروعك بنفس المسارات اللي تحت.
 3. `npm run build` وانشر.
@@ -25,7 +25,7 @@
 
 | المسار | إيه اللي فيه |
 | --- | --- |
-| `supabase/admin-verification-notifications-20261220.sql` | **جديد.** التوثيق، إشعارات الصفقات، صندوق رسائل الإدارة، وتاريخ حركات الأوردر. |
+| `supabase/admin-verification-notifications.sql` | **جديد.** التوثيق، إشعارات الصفقات، صندوق رسائل الإدارة، وتاريخ حركات الأوردر. |
 | `src/supabase/client.js` | endpoints جديدة (`verification`, `admin/verification`, `admin/overview`, `messages/admin`, `admin/inbox`)، البايع الموثّق بيوصل مع كل إعلان، ورسالة حد الإعلانات بقت بترجّع `code: verification_required`. |
 | `src/pages/Admin.jsx` | **اتعاد كتابته.** لوحة بأربع تابات وعدادات، والتاب في العنوان (`?tab=`). |
 | `src/components/Admin/adminStyles.js` | **جديد.** ألوان وأشكال اللوحة في مكان واحد. |
@@ -102,7 +102,7 @@
 
 | المسار | إيه اللي اتغير |
 | --- | --- |
-| `supabase/admin-verification-notifications-20261220.sql` | قسم ٧ اتعاد كتابته (تذكرة + محادثة + دور)، وقسم ٨ جديد (الإعلان مش بيتحجز + settle_listing + حماية الدفع). |
+| `supabase/admin-verification-notifications.sql` | قسم ٧ اتعاد كتابته (تذكرة + محادثة + دور)، وقسم ٨ جديد (الإعلان مش بيتحجز + settle_listing + حماية الدفع). |
 | `src/supabase/client.js` | رد صاحب التذكرة، قفله بنفسه، وفلتر طابور الأدمن بالدور. |
 | `src/components/Admin/InboxPanel.jsx` | المحادثة كاملة على كل تذكرة، والدور، ورد / رد وإقفال / إقفال من غير رد. |
 | `src/components/Profile/MyMessages.jsx` | التذكرة بمحادثتها، والرد عليها حتى لو مقفولة، وقفلها من صاحبها. |
@@ -136,7 +136,7 @@
 
 | المسار | إيه اللي اتغير |
 | --- | --- |
-| `supabase/admin-verification-notifications-20261220.sql` | قسم ١٠ جديد: فهر بلاغ واحد لكل شخص + `file_report` + `admin_resolve_report`، وتنضيف المكرر القديم. |
+| `supabase/admin-verification-notifications.sql` | قسم ١٠ جديد: فهر بلاغ واحد لكل شخص + `file_report` + `admin_resolve_report`، وتنضيف المكرر القديم. |
 | `src/supabase/client.js` | `POST /reports` بقى بينادي `file_report` ويرجّع «بلّغت قبل كده»، و`POST /admin/reports/:id` بياخد `action` و`reason`. |
 | `src/components/Admin/ReportsPanel.jsx` | خانة ملاحظة، وثلاث أزرار قرار، وتحذير لو الإعلان متمسحش. |
 | `src/components/Product/ProductDetails.jsx` | رسالة «بلّغت قبل كده» بتاريخ البلاغ الأول. |
@@ -176,7 +176,7 @@
 
 | المسار | إيه اللي اتغير |
 | --- | --- |
-| `supabase/admin-verification-notifications-20261220.sql` | قسم ١١ جديد: `admin_actions`، `products.is_hidden`، `admin_user_page`، `admin_send_message`، وإجراءات الأدمن كلها مسجّلة، والبحث بيخفي المخفي. |
+| `supabase/admin-verification-notifications.sql` | قسم ١١ جديد: `admin_actions`، `products.is_hidden`، `admin_user_page`، `admin_send_message`، وإجراءات الأدمن كلها مسجّلة، والبحث بيخفي المخفي. |
 | `src/pages/AdminUser.jsx` | **جديد.** صفحة المستخدم كاملة. |
 | `src/App.js` | راوت `/admin/user/:id`. |
 | `src/components/Admin/UsersPanel.jsx` | زرار «الصفحة الكاملة». |
@@ -221,7 +221,7 @@
 
 | المسار | إيه اللي اتغير |
 | --- | --- |
-| `supabase/admin-verification-notifications-20261220.sql` | أقسام ١٢–١٤: مصدر واحد للتوثيق، حظر حقيقي، بيانات تواصل في البحث، و`profiles.city`. |
+| `supabase/admin-verification-notifications.sql` | أقسام ١٢–١٤: مصدر واحد للتوثيق، حظر حقيقي، بيانات تواصل في البحث، و`profiles.city`. |
 | `src/supabase/client.js` | التوثيق من الدالة، رفض الدخول المحظور، `sessionState`، المحافظة في التسجيل والتعديل، والبحث بالموبايل. |
 | `src/App.js` | شاشة الحظر وفحص الجلسة أول ما التطبيق يفتح. |
 | `src/pages/AdminUser.jsx` | بيانات التواصل (اتصال/واتساب/إيميل) والمحافظة والمدن. |
@@ -266,7 +266,7 @@
 
 | المسار | إيه اللي اتغير |
 | --- | --- |
-| `supabase/admin-verification-notifications-20261220.sql` | الـview بقى `drop` + `create`، والمدينة آخر عمود. |
+| `supabase/admin-verification-notifications.sql` | الـview بقى `drop` + `create`، والمدينة آخر عمود. |
 | `src/components/Auth/Register.js` | خانة صورة اختيارية + رفعها بعد التسجيل. |
 | `src/components/Profile/PersonalData.jsx` | عرض الصورة الحقيقية، رفع بيحدّث الحساب كله، وتذكير «لسه مفيش صورة شخصية». |
 | `src/components/Profile/PhotoNudge.jsx` | **جديد.** شريط التذكير اللي فوق الموقع. |
@@ -318,7 +318,7 @@
 
 | المسار | إيه اللي اتغير |
 | --- | --- |
-| `supabase/admin-verification-notifications-20261220.sql` | أقسام ١٥–١٦: `product_views`، `product_view`، `seller_dashboard`، عمود `condition`، و`search_products` بالفلاتر. |
+| `supabase/admin-verification-notifications.sql` | أقسام ١٥–١٦: `product_views`، `product_view`، `seller_dashboard`، عمود `condition`، و`search_products` بالفلاتر. |
 | `src/pages/Dashboard.jsx` | **بقى** لوحة البائع الحقيقية (كان مبني ومش موصول). |
 | `src/pages/Seller.jsx` | **جديد.** صفحة البايع العامة. |
 | `src/pages/Search.jsx` | الفلاتر والترتيب وحالة «مفيش نتايج». |
@@ -330,3 +330,128 @@
 | `src/components/Header/Header.jsx` و`Aside.jsx` | لينك «إحصائياتي». |
 | `src/App.js` | راوتس `/dashboard` و`/seller/:id`. |
 | `src/i18n/index.js` | نصوص اللوحة والصفحة والفلاتر. |
+
+---
+
+## تحديث ٤ (دفعة ١): جدار التسجيل وصفحة البايع
+
+**١) أي صفحة محتاجة حساب بقت بتقول كده، مش 404.** قبل كده `/chat` و`/cart`
+و`/checkout` و`/orders` و`/profile` و`/dashboard` و`/new-product` مكانوش
+مسجلين لزائر مش داخل، فزرار «تواصل معي» في الإعلان كان بيوديه صفحة
+«الصفحة دي مش موجودة — يمكن اللينك قديم أو الإعلان اتشال». دلوقتي نفس العنوان
+بيفتح كارت: «الصفحة دي محتاجة حساب» + «سجّل الدخول أو اعمل حساب جديد، وهترجع
+لنفس الصفحة اللي كنت فيها» + زرارين. الكارت بيفتح فوق نفس الصفحة، فأول ما
+يسجّل الدخول الصفحة الحقيقية بتظهر تحته — مفيش تحويل ولا حاجة تضيع. والتسجيل
+الجديد بيرجّع لنفس الصفحة بدل الرئيسية.
+
+**٢) صفحة البايع العامة بقت شغالة للزائر.** السبب كان إن `public.profiles`
+ممنوعة على `anon` (42501)، فالصفحة كانت بتقع لأي حد مش داخل. الحل:
+`public.seller_public(p_id)` — SECURITY DEFINER، ممنوحة لـ`anon`، وبترجّع
+الاسم والصورة وعلامة التوثيق وتاريخ الانضمام والتقييم وعدد التقييمات والإعلانات
+المعروضة **بس**. مفيش إيميل ولا موبايل ولا أي عمود تاني، وحساب موقوف إعلاناته
+مش بترجع لحد تاني. و`my_profile` (بيانات التواصل) مبقتش تتنادى غير لصاحب
+الحساب نفسه.
+
+آخر سطر في الـSQL بقى ١٣ خانة:
+`verify_ok | order_ok | inbox_ok | thread_ok | deals_ok | report_ok | admin_ok | verified_ok | block_ok | views_ok | dash_ok | search_ok | seller_page_ok`
+
+**ملفات الدفعة دي:**
+
+| المسار | إيه اللي اتغير |
+| --- | --- |
+| `src/pages/SignInGate.jsx` | **جديد.** كارت «الصفحة دي محتاجة حساب». |
+| `src/App.js` | نفس عناوين الصفحات المحمية للزائر، بتفتح الكارت بدل 404. |
+| `src/components/Auth/Register.js` | بعد إنشاء الحساب بيرجع لنفس الصفحة. |
+| `src/supabase/client.js` | صفحة البايع بتقرا `seller_public` بدل `profiles`. |
+| `src/i18n/index.js` | نصوص الكارت. |
+| `supabase/admin-verification-notifications.sql` | قسم ١٧: `seller_public`. |
+
+---
+
+## تحديث ٥ (دفعة ٢): الثقة
+
+**كارت الترحيب**: بيقول دلوقتي إيه هو الموقع في سطر («بيع واشتري مستعمل في مصر
+— كلّم البايع واتفق معاه.»)، وبيظهر في الرئيسية بس — اللي بيفتح إعلان من لينك
+واتساب بيشوف الإعلان مش كارت فوقه. الإيموجي اللي كان بيطلع مربع فاضي بقى أيقونة
+من نفس مكتبة الموقع، وزرار «يلا بينا» بقى بيفتح فورم التسجيل بدل ما يقفل الكارت
+وبس.
+
+**(495) اتشالت**: الكارت بقى بيقرا عدد التقييمات الحقيقي من الجدول، ولو مفيش
+تقييمات بيقول «لسه مفيش تقييم» بدل «0 (495)».
+
+**«عملية شراء معتمدة» اتشالت** من التقييمات: الجدول مربوط بالاسم بس، مفيش أوردر
+ورا التقييم نقدر نثبت بيه إنه شراء. الشارة بقت بتظهر بس لو التقييم نفسه جاي
+بعلامة `verified` من السيرفر.
+
+**«متاح» + «تمت الصفقة»**: الزرار بقى «أكّد إن الصفقة تمت» — فعل واضح مش حالة.
+ولو الإعلان اتباع أو اتبدل، «أضف إلى العربة» بيتحول لـ«الحاجة دي اتباعت» ومش
+بيضيف حاجة.
+
+**كارت البايع في صفحة الإعلان** اتعاد بناؤه: صورة واسم وعلامة التوثيق وتقييم
+البايع وعدد تقييماته و«معانا من» وعدد إعلاناته، وزرار «شوف كل إعلاناته» وزرار
+«تواصل معي» — بدل النص المقلوب والمربع الفاضي اللي كان فوق الزرار.
+
+**الوحدات**: «لمدة 1 week» بقت «لمدة ١ أسبوع»، والرقم بقى بأرقام عربية في كل
+الكروت وصفحة الإعلان والمفضلة ومنتجاتي.
+
+**علامات الثقة في الإعلان**: تاريخ النشر («نُشر قبل ٣ أيام»)، عدد المشاهدات
+(بيجي من نفس عدّاد المشاهدات)، وزرار «شارك الإعلان» (share sheet على الموبايل،
+وواتساب لو المتصفح مش بيدعمها).
+
+**ملفات الدفعة دي:** `src/App.js`، `src/supabase/client.js`،
+`src/pages/SingleProduct.jsx`، `src/components/Home/ProductItem.jsx`،
+`src/components/Home/Badge.js`، `src/components/Product/ProductDetails.jsx`،
+`src/components/Product/SingleReview.jsx`،
+`src/components/Product/ListingState.jsx`،
+`src/components/Order/DealButton.jsx`،
+`src/components/Cart/AddToCartButton.js`، `src/components/FavoriteCard.js`،
+`src/components/Profile/MyProductCard.jsx`، `src/i18n/index.js`.
+
+---
+
+## تحديث ٦ (دفعة ٣): الشكل والصقل — وده آخر تحديث في الدفعة
+
+**الرئيسية بقى فيها سطر يقول الموقع إيه**: «بيع واشتري مستعمل في مصر، من غير
+وسيط.» + «إعلانات في كل المحافظات، كلّم البايع واتفق معاه على طول.» + زرارين
+«تصفح الإعلانات» و«أضف إعلان»، فوق السلايدر مش بدله.
+
+**الأسعار بفواصل**: 8500000 بقت 8,500,000 — في الكروت وصفحة الإعلان ومنتجاتي
+واللوحة.
+
+**نسخة 404**: «اللينك ده مش شغال. لو كنت بتحاول توصل لصفحة محتاجة حساب، سجّل
+الدخول الأول.» بدل ما تلوم الإعلان.
+
+**نتيجة بحث واحدة** بقت في نص الصفحة بدل ما تتعلق على اليمين.
+
+**زرار الشراء في الموبايل** بقى شريط ثابت تحت: السعر والمحافظة وزرار «أضف إلى
+العربة»، بدل ما يكون فوق بلوك الشروط.
+
+**نموذج الإعلان**: شريط خطوات (١ التفاصيل، ٢ السعر والعرض، ٣ الشروط والصور)
+بينقلك للقسم، و**مسودة** بتتحفظ في المتصفح كل ما تكتب — لو القطر قفل أو التاب
+اتقفل، أول ما ترجع بتلاقي اللي كتبته ومعاه سطر «رجّعنا اللي كتبته آخر مرة»
+وزرار «امسح المسودة». الصور مش بتتحفظ (دي ملفات) والسطر بيقول كده.
+
+**ملفات الدفعة دي:** `src/pages/Home.jsx`، `src/pages/NotFound.jsx`،
+`src/pages/Search.jsx`، `src/pages/SingleProduct.jsx`، `src/pages/NewProduct.jsx`،
+`src/pages/Dashboard.jsx`، `src/components/Home/Badge.js`،
+`src/components/Home/ProductItem.jsx`، `src/components/Product/ProductDetails.jsx`،
+`src/components/Profile/MyProductCard.jsx`، `src/i18n/index.js`.
+
+---
+
+## ترتيب التشغيل — مرة واحدة، بالترتيب ده
+
+1. **SQL**: افتح `supabase/admin-verification-notifications.sql` وشغّله كله في
+   SQL Editor. آخر صف لازم يطلع ١٣ خانة كلها `t`:
+   `verify_ok | order_ok | inbox_ok | thread_ok | deals_ok | report_ok | admin_ok | verified_ok | block_ok | views_ok | dash_ok | search_ok | seller_page_ok`
+2. **التقييمات المزروعة** (ملف تاني، منفصل): `supabase/delete-seeded-reviews.sql`.
+   بيقول الأول كام تقييم هيتشال، وبعدين صف أخير `deleted | remaining | ratings_wrong`
+   لازم `ratings_wrong = 0`. على بياناتك المتوقع ١٤٤ | ١ | ٠. ينفع يتشغّل قبل أو بعد
+   أي حاجة، وتاني مرة بيتشال صفر.
+3. **الملفات**: انسخ مجلد `src` كله فوق اللي عندك (٣٣ ملف)، ومجلد `supabase`
+   فيه ملفين SQL.
+4. `npm run build`
+5. Deploy.
+
+مفيش `npm install` جديد. الـSQL لازم يتشغّل قبل الـdeploy: الكود الجديد بينادي
+`seller_public` و`product_view` و`seller_dashboard`، وكلهم مش موجودين قبل الخطوة ١.

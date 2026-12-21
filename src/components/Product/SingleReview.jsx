@@ -38,12 +38,16 @@ const SingleReview = ({ review }) => {
             />
           ))}
         </div>
-        <span
-          className="text-danger fw-semibold d-block"
-          style={{ fontSize: "0.9rem" }}
-        >
-          {t("عملية شراء معتمدة")}
-        </span>
+        {/* «عملية شراء معتمدة» اتشالت: التقييم في الجدول مربوط باسم بس،
+            مفيش أوردر وراه نقدر نثبت بيه إنه شراء حقيقي. */}
+        {review.verified ? (
+          <span
+            className="text-danger fw-semibold d-block"
+            style={{ fontSize: "0.9rem" }}
+          >
+            {t("عملية شراء معتمدة")}
+          </span>
+        ) : null}
       </div>
       <h6>{review.title}</h6>
       <p style={{ fontSize: "0.95rem", color: "var(--address-color)" }}>

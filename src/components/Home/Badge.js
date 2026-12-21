@@ -14,6 +14,32 @@ const LABELS = {
 
 export const DEALS = ["buy", "rent", "swap"];
 
+// A rental's unit is stored as hour/day/week/month/year and used to be printed
+// as it is: «لمدة 1 week» in the middle of an Arabic sentence. This turns it
+// into the Arabic word, and the number into Arabic digits.
+const UNITS = {
+  hour: "ساعة",
+  day: "يوم",
+  week: "أسبوع",
+  month: "شهر",
+  year: "سنة",
+};
+
+export const unitLabel = (unit) => {
+  const key = String(unit || "").trim().toLowerCase();
+  return UNITS[key] || String(unit || "");
+};
+
+// 8500000 reads as 8,500,000. Prices are the one number a buyer scans first.
+export const money = (value) => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return String(value ?? "");
+  return number.toLocaleString("en-US", { maximumFractionDigits: 2 });
+};
+
+export const arabicDigits = (value) =>
+  String(value ?? "").replace(/[0-9]/g, (digit) => "٠١٢٣٤٥٦٧٨٩"[Number(digit)]);
+
 // A product can be offered more than one way at once, so the column holds a
 // comma separated list ("buy,rent"). Old rows hold a single value, and an
 // empty one still counts as for sale, exactly as before.

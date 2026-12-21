@@ -17,7 +17,7 @@ import {
   ListingStateActions,
   ListingStateBadge,
 } from "../Product/ListingState";
-import { showsDuration } from "../Home/Badge";
+import { showsDuration, unitLabel, arabicDigits, money } from "../Home/Badge";
 
 const ProductItem = ({ minWidth, product, setProfile }) => {
   const { t } = useI18n();
@@ -120,13 +120,13 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
           >
             <FontAwesomeIcon icon={faTag} />
             <span className="fw-semibold">
-              {product.amount} {t("جنيه")}
+              {money(product.amount)} {t("جنيه")}
             </span>
             {showsDuration(product) && (
               <span className={classes.duration}>
                 {t("لمدة {duration} {unit}", {
-                  duration: product.duration,
-                  unit: product.enum_durations,
+                  duration: arabicDigits(product.duration),
+                  unit: t(unitLabel(product.enum_durations)),
                 })}
               </span>
             )}

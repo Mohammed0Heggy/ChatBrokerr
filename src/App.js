@@ -38,7 +38,10 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import PhotoNudge from "./components/Profile/PhotoNudge";
 import Dashboard from "./pages/Dashboard";
 import Seller from "./pages/Seller";
+import SignInGate from "./pages/SignInGate";
 import { useI18n } from "./i18n";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faHandshake } from "@fortawesome/free-solid-svg-icons";
 
 export const backend = "https://chat-broker-api.azurewebsites.net/api/v1";
 
@@ -69,8 +72,11 @@ function App() {
 
   // The demo card is a first-visit welcome: it shows once per browser, and
   // never over a confirmation link the visitor is coming back from.
+  // A first-visit welcome, on the home page only. Somebody who opened a
+  // listing from a WhatsApp link must see that listing, not a card over it.
   const [showDemo, setShowDemo] = useState(() => {
     if (authRedirect) return false;
+    if (window.location.pathname !== "/") return false;
     try {
       return !window.localStorage.getItem("chatBrokerDemoSeen");
     } catch (err) {
@@ -144,6 +150,17 @@ function App() {
     process.env.REACT_APP_SUPABASE_URL &&
       process.env.REACT_APP_SUPABASE_ANON_KEY
   );
+
+  // «يلا بينا» opens the sign-up card instead of just getting out of the way:
+  // the card's whole job is to start somebody off.
+  const startSignup = () => {
+    closeDemo();
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("auth", "register");
+      return next;
+    });
+  };
 
   const closeDemo = () => {
     try {
@@ -331,11 +348,16 @@ function App() {
               animation: "demoPop 0.45s cubic-bezier(.2,.9,.3,1.2)",
             }}
           >
-            <div style={{ fontSize: "2.5rem" }}>👋</div>
+            <div style={{ fontSize: "2.1rem" }}>
+              <FontAwesomeIcon icon={faHandshake} />
+            </div>
             <h4 style={{ fontWeight: 800, margin: "0.5rem 0 0.25rem" }}>
               {t("أهلًا بيك في Chat Broker")}
             </h4>
-            <p style={{ opacity: 0.9, marginBottom: "1.25rem" }}>
+            <p style={{ opacity: 0.95, margin: "0 0 0.35rem", fontWeight: 600 }}>
+              {t("بيع واشتري مستعمل في مصر — كلّم البايع واتفق معاه.")}
+            </p>
+            <p style={{ opacity: 0.85, marginBottom: "1.25rem", fontSize: "0.9rem" }}>
               {supabaseConfigured
                 ? t("سجّل حساب جديد أو ادخل بحسابك")
                 : t("جرّب التطبيق بحساب الديمو ده")}
@@ -367,7 +389,7 @@ function App() {
               </div>
             ))}
             <button
-              onClick={closeDemo}
+              onClick={startSignup}
               style={{
                 width: "100%",
                 marginTop: "0.5rem",
@@ -410,6 +432,21 @@ function App() {
         <Route path="/privacy" element={<Legal doc="privacy" />} />
         <Route path="/disputes" element={<Legal doc="disputes" />} />
             <Route path="/product/:productId/edit" element={<NewProduct />} />
+          </>
+        )}
+        {/* The same addresses, for a visitor who is not signed in: the page
+            asks them in rather than 404-ing as if the link were dead. */}
+        {!authedUser && (
+          <>
+            <Route path="/profile/*" element={<SignInGate />} />
+            <Route path="/chat" element={<SignInGate title={t("كلّم البايع بعد ما تسجّل الدخول")} />} />
+            <Route path="/cart" element={<SignInGate title={t("عربة التسوق محتاجة حساب")} />} />
+            <Route path="/checkout" element={<SignInGate title={t("الدفع محتاج حساب")} />} />
+            <Route path="/checkout/:checkoutId" element={<SignInGate title={t("الدفع محتاج حساب")} />} />
+            <Route path="/orders" element={<SignInGate title={t("الصفقات محتاجة حساب")} />} />
+            <Route path="/dashboard" element={<SignInGate title={t("لوحة البائع محتاجة حساب")} />} />
+            <Route path="/new-product" element={<SignInGate title={t("نشر إعلان محتاج حساب")} />} />
+            <Route path="/product/:productId/edit" element={<SignInGate title={t("تعديل إعلان محتاج حساب")} />} />
           </>
         )}
         <Route path="/offers" element={<Offers />} />

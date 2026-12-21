@@ -15,6 +15,7 @@ import TopListings from "../components/Dashbaord/TrendingSearch";
 import Spinner from "../UI/Spinner";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
+import { money } from "../components/Home/Badge";
 
 // The seller's own numbers: what people looked at, saved, wrote about, and
 // what is actually being dealt on. Every figure comes from
@@ -319,7 +320,7 @@ const Dashboard = () => {
                   <td>{item.favorites}</td>
                   <td>{item.messages}</td>
                   <td>{(item.deals_open || 0) + (item.deals_done || 0)}</td>
-                  <td className="fw-semibold">{item.price}</td>
+                  <td className="fw-semibold">{money(item.price)}</td>
                 </tr>
               ))}
             </tbody>

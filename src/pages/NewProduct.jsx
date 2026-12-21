@@ -71,6 +71,28 @@ const NewProduct = () => {
   // New or used. The search filters read this, so it is asked for on every
   // listing; «مستعمل» is the default because that is most of what is sold here.
   const [condition, setCondition] = useState("used");
+
+  // Three steps, so a long form says where you are and what is left.
+  const STEPS = [
+    { key: "details", label: "التفاصيل", anchor: "title" },
+    { key: "price", label: "السعر والعرض", anchor: "price" },
+    { key: "terms", label: "الشروط والصور", anchor: "constraints" },
+  ];
+  const [step, setStep] = useState("details");
+  const goToStep = (item) => {
+    setStep(item.key);
+    const node = document.getElementById(item.anchor);
+    if (node && node.scrollIntoView) {
+      node.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  // A draft in this browser. Photos cannot be kept - they are files, not text -
+  // so the words survive and the pictures have to be picked again; the line
+  // under the form says so.
+  const draftKey = isEdit ? `chatBrokerDraft:edit:${productId}` : "chatBrokerDraft:new";
+  const [draftRestored, setDraftRestored] = useState(false);
+  const draftLoaded = useRef(false);
   const [description, setDescription] = useState({ value: "", valid: true });
   const [constraints, setConstraints] = useState({ value: "", valid: true });
   const [images, setImages] = useState({ value: [], invalid: "" });
@@ -265,6 +287,11 @@ const NewProduct = () => {
           navigate("/profile/products");
           return;
         }
+        try {
+          window.localStorage.removeItem(draftKey);
+        } catch (err) {
+          // nothing to clear
+        }
         setSaved({
           id: data?.saved?.id,
           category: category.title,
@@ -281,6 +308,84 @@ const NewProduct = () => {
   // The governorate list is fixed, but an older listing may carry a city that
   // is not in it: it is kept as an option instead of being silently replaced.
   const govOptions = govs.includes(gov) ? govs : [gov, ...govs];
+
+  // Bring back what was typed if this tab was lost.
+  useEffect(() => {
+    if (isEdit || draftLoaded.current) return;
+    draftLoaded.current = true;
+    try {
+      const raw = window.localStorage.getItem(draftKey);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft.title) setTitle({ value: draft.title, valid: true });
+      if (draft.description) setDescription({ value: draft.description, valid: true });
+      if (draft.constraints) setConstraints({ value: draft.constraints, valid: true });
+      if (draft.price) setPrice({ value: draft.price, valid: true });
+      if (draft.discount) setDiscount(draft.discount);
+      if (draft.gov && govs.includes(draft.gov)) setGov(draft.gov);
+      if (Array.isArray(draft.deals) && draft.deals.length) setDeals(draft.deals);
+      if (draft.condition === "new" || draft.condition === "used") setCondition(draft.condition);
+      if (draft.duration) setDuration({ value: draft.duration, valid: true });
+      if (draft.timeUnit && units.includes(draft.timeUnit)) setTimeUnit(draft.timeUnit);
+      if (draft.category && draft.category.id) setCategory(draft.category);
+      setDraftRestored(true);
+    } catch (err) {
+      // A corrupt draft is worth less than a working form.
+    }
+  }, [draftKey, isEdit]);
+
+  // Keep one in this browser while the person types. Words only: the pictures
+  // are files and cannot be stored here, and the line under the form says so.
+  useEffect(() => {
+    if (isEdit) return undefined;
+    const timer = setTimeout(() => {
+      try {
+        const empty =
+          !title.value &&
+          !description.value &&
+          !price.value &&
+          !constraints.value &&
+          !category;
+        if (empty) {
+          window.localStorage.removeItem(draftKey);
+          return;
+        }
+        window.localStorage.setItem(
+          draftKey,
+          JSON.stringify({
+            title: title.value,
+            description: description.value,
+            constraints: constraints.value,
+            price: price.value,
+            discount,
+            gov,
+            deals,
+            condition,
+            duration: duration.value,
+            timeUnit,
+            category,
+          })
+        );
+      } catch (err) {
+        // Private mode: no draft, and nothing else breaks.
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [
+    isEdit,
+    draftKey,
+    title.value,
+    description.value,
+    constraints.value,
+    price.value,
+    discount,
+    gov,
+    deals,
+    condition,
+    duration.value,
+    timeUnit,
+    category,
+  ]);
 
   if (isEdit && loadingProduct) {
     return (
@@ -337,6 +442,52 @@ const NewProduct = () => {
           invalid={images.invalid}
         />
         <form className="flex-grow-1" onSubmit={handleSubmit}>
+          {/* Where you are in the form, and a way to jump. */}
+          <div
+            className="d-flex gap-2 my-3 p-2 rounded-3 flex-wrap"
+            style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+          >
+            {STEPS.map((item, index) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => goToStep(item)}
+                className="btn btn-sm border-0 rounded-pill px-3 fw-semibold"
+                style={
+                  step === item.key
+                    ? { backgroundColor: "var(--secondary-color)", color: "#fff" }
+                    : { backgroundColor: "#fff", color: "var(--main-color)" }
+                }
+              >
+                {index + 1}. {t(item.label)}
+              </button>
+            ))}
+          </div>
+          {draftRestored && (
+            <div
+              className="d-flex align-items-center gap-2 rounded-3 p-2 mb-2"
+              style={{ backgroundColor: "#F4F8F5", border: "1px solid #D8E9DE" }}
+            >
+              <span style={{ fontSize: "0.82rem", color: "#2f5d45" }}>
+                {t("رجّعنا اللي كتبته آخر مرة. الصور مش بتتحفظ، اختارها تاني.")}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    window.localStorage.removeItem(draftKey);
+                  } catch (err) {
+                    // nothing to clear
+                  }
+                  setDraftRestored(false);
+                }}
+                className="btn btn-sm border-0 bg-transparent fw-semibold me-auto"
+                style={{ color: "#b23b3b", fontSize: "0.8rem" }}
+              >
+                {t("امسح المسودة")}
+              </button>
+            </div>
+          )}
           {isEdit && !!currentImages.length && (
             <div
               className="my-4 p-2 rounded-2"

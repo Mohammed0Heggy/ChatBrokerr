@@ -9,7 +9,7 @@ import { memo, useState } from "react";
 import { faHeart } from "@fortawesome/free-regular-svg-icons";
 import { faHeart as heart } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate } from "react-router-dom";
-import Badge, { dealsOf, showsDuration } from "./Badge";
+import Badge, { dealsOf, showsDuration, unitLabel, arabicDigits, money } from "./Badge";
 import { ListingStateBadge } from "../Product/ListingState";
 import AddToCartButton from "../Cart/AddToCartButton";
 import { useDispatch, useSelector } from "react-redux";
@@ -84,10 +84,16 @@ const ProductItem = ({ minWidth, product }) => {
       <div className={`position-relative overflow-hidden ${classes.head}`}>
         <div className="position-absolute p-2 z-1 w-100 d-flex justify-content-between align-items-center">
           <div className={`${classes.rate} text-white rounded-pill ps-2 pe-1`}>
-            <span className={`${classes["average-rate"]} align-text-bottom`}>
-              <FontAwesomeIcon icon={faStar} /> {product.total_rate}
-            </span>{" "}
-            <span className=" align-text-bottom">(495)</span>
+            {Number(product.total_rate) > 0 && Number(product.reviewsCount) > 0 ? (
+              <>
+                <span className={`${classes["average-rate"]} align-text-bottom`}>
+                  <FontAwesomeIcon icon={faStar} /> {product.total_rate}
+                </span>{" "}
+                <span className=" align-text-bottom">({product.reviewsCount})</span>
+              </>
+            ) : (
+              <span className="align-text-bottom">{t("لسه مفيش تقييم")}</span>
+            )}
           </div>
           <div className="d-flex align-items-center gap-1">
             <AddToCartButton product={product} compact />
@@ -134,13 +140,13 @@ const ProductItem = ({ minWidth, product }) => {
         <div className={`d-flex gap-2 my-1 align-items-center ${classes.deal}`}>
           <FontAwesomeIcon icon={faTag} />
           <span className="fw-semibold">
-            {product.amount} {t("جنيه")}
+            {money(product.amount)} {t("جنيه")}
           </span>
           {showsDuration(product) && (
             <span className={classes.duration}>
               {t("لمدة {duration} {unit}", {
-                duration: product.duration,
-                unit: product.enum_durations,
+                duration: arabicDigits(product.duration),
+                unit: t(unitLabel(product.enum_durations)),
               })}
             </span>
           )}

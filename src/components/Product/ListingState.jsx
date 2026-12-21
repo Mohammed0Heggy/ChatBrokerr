@@ -70,6 +70,12 @@ export const stateOf = (product) => {
 // deal on until its date passes.
 export const isRentedOut = (product) => stateOf(product) === "rented";
 
+// Sold or swapped: gone from the site, and there is nothing left to deal on.
+export const isGone = (product) => {
+  const state = stateOf(product);
+  return state === "sold" || state === "swapped";
+};
+
 // <input type="date"> speaks YYYY-MM-DD and nothing else.
 export const inputDate = (date) => {
   const pad = (value) => String(value).padStart(2, "0");

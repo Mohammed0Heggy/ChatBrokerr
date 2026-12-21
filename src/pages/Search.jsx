@@ -353,7 +353,7 @@ const Search = () => {
       </div>
       <div className="d-none d-md-block mb-3">{filterControls}</div>
 
-      <div className="d-flex flex-wrap gap-3 justify-content-center justify-content-md-start">
+      <div className="d-flex flex-wrap gap-3 justify-content-center">
         {cards}
       </div>
     </main>

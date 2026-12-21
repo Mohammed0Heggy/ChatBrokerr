@@ -4,7 +4,7 @@ import { faHeart } from "@fortawesome/free-solid-svg-icons";
 import { memo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { dealsOf, showsDuration } from "./Home/Badge";
+import { dealsOf, showsDuration, unitLabel, arabicDigits } from "./Home/Badge";
 import {
   deleteFavorite,
   removeFromFavorites,
@@ -197,8 +197,8 @@ const FavoriteCard = ({ product }) => {
                 }}
               >
                 {t("لمدة {duration} {unit}", {
-                  duration: product.duration,
-                  unit: product.enum_durations,
+                  duration: arabicDigits(product.duration),
+                  unit: t(unitLabel(product.enum_durations)),
                 })}
               </span>
             )}

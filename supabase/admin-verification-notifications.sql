@@ -3016,6 +3016,99 @@ grant execute on function public.search_products(text, int, int, text, numeric, 
   to anon, authenticated;
 
 
+-- =========================================================================
+-- ١٧) صفحة البايع العامة
+--
+-- المشكلة: public.profiles ممنوعة على anon (42501)، فصفحة البايع كانت بتقع
+-- لأي زائر مش داخل. الدالة دي هي الطريق العام: بترجّع الاسم والصورة وعلامة
+-- التوثيق وتاريخ الانضمام والتقييم والإعلانات المعروضة بس — مفيش إيميل ولا
+-- موبايل ولا أي عمود تاني، ومفيش أي حاجة عن حساب مقفول.
+-- =========================================================================
+drop function if exists public.seller_public(bigint);
+
+create or replace function public.seller_public(p_id bigint)
+returns json
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  seller public.profiles%rowtype;
+  me bigint;
+  blocked boolean;
+  items json;
+begin
+  select * into seller from public.profiles where id = p_id;
+  if not found then
+    return null;
+  end if;
+
+  select pr.id into me from public.profiles pr where pr.auth_id = auth.uid() limit 1;
+  blocked := coalesce(seller.is_blocked, false);
+
+  -- حساب موقوف: صاحبه بس اللي يشوف إعلاناته. أي حد تاني بيشوف إنه موقوف.
+  if blocked and (me is null or me <> seller.id) then
+    items := '[]'::json;
+  else
+    select coalesce(json_agg(row_to_json(t) order by t.created_at desc, t.id desc), '[]'::json)
+      into items
+    from (
+      select
+        p.id, p.title, p.description, p.price, p.city, p.category_id, p.user_id,
+        p.image, p.image_key, p.duration, p.enum_durations, p.rate, p.available,
+        p.conditions, p.rooms, p.size_m2, p.deal, p.discount, p.listing_state,
+        p.rent_until, p.condition, coalesce(p.is_hidden, false) as is_hidden,
+        p.created_at,
+        coalesce(seller.is_verified, false) as seller_verified
+      from public.products p
+      where p.user_id = seller.id
+        and (
+          me = seller.id
+          or (
+            coalesce(p.listing_state, 'active') not in ('sold', 'swapped')
+            and not coalesce(p.is_hidden, false)
+          )
+        )
+    ) t;
+  end if;
+
+  return json_build_object(
+    'id', seller.id,
+    'name', seller.name,
+    -- المدينة اللي اختارها في التسجيل: ظاهرة أصلًا على إعلاناته، وصفحة
+    -- «البيانات الشخصية» بتقراها من هنا.
+    'city', seller.city,
+    'image', seller.image,
+    'image_key', seller.image_key,
+    'verified', coalesce(seller.is_verified, false),
+    'member_since', seller.created_at,
+    'blocked', blocked,
+    'is_owner', (me is not null and me = seller.id),
+    'rating', (
+      select coalesce(round(avg(r.rate)::numeric, 1), 0)
+      from public.reviews r
+      join public.products p on p.id = r.product_id
+      where p.user_id = seller.id
+    ),
+    'reviews_count', (
+      select count(*) from public.reviews r
+      join public.products p on p.id = r.product_id
+      where p.user_id = seller.id
+    ),
+    'listings_count', (
+      select count(*) from public.products p
+      where p.user_id = seller.id
+        and coalesce(p.listing_state, 'active') not in ('sold', 'swapped')
+        and not coalesce(p.is_hidden, false)
+    ),
+    'products', items
+  );
+end $$;
+
+grant execute on function public.seller_public(bigint) to anon, authenticated;
+
+
 commit;
 
 -- =========================================================================
@@ -3042,4 +3135,5 @@ select
           where n.nspname = 'public' and p.proname = 'seller_dashboard') as dash_ok,
   exists(select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
           where n.nspname = 'public' and p.proname = 'search_products'
-            and pg_get_function_identity_arguments(p.oid) like '%min_price%') as search_ok;
+            and pg_get_function_identity_arguments(p.oid) like '%min_price%') as search_ok,
+  has_function_privilege('anon', 'public.seller_public(bigint)', 'execute') as seller_page_ok;

@@ -11,7 +11,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Spinner from "../../UI/Spinner";
 import { backend } from "../../App";
-import { useNavigate } from "react-router";
+import { useNavigate, useLocation } from "react-router";
 import { useDispatch } from "react-redux";
 import { authenticateUser, updateUserData } from "../../store/auth-slice";
 import { useI18n } from "../../i18n";
@@ -60,6 +60,16 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
   const submitting = useRef(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
+  // Where to land after the account exists: the page they were on, with the
+  // sign-in parameters taken out. Somebody who signed up because a listing
+  // asked them to gets the listing back, not the home page.
+  const backTo = (() => {
+    const rest = new URLSearchParams(location.search);
+    ["auth", "confirm", "email", "reset"].forEach((key) => rest.delete(key));
+    const query = rest.toString();
+    return `${location.pathname}${query ? `?${query}` : ""}`;
+  })();
 
   useEffect(() => {
     setAlert({ error: false, message: "" });
@@ -140,7 +150,7 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
           // same upload with a real error message.
         }
       }
-      navigate("/");
+      navigate(backTo, { replace: true });
     } catch (err) {
       setAlert({ error: true, message: err.message || t("إنشاء الحساب فشل") });
     } finally {
