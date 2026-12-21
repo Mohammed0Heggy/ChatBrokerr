@@ -18,12 +18,15 @@ import {
   faHandshake,
   faFlag,
   faInbox,
+  faClock,
   faClockRotateLeft,
   faLock,
 } from "@fortawesome/free-solid-svg-icons";
 import Spinner from "../UI/Spinner";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
+import { lastSeenFor } from "../supabase/presence";
+import { isOnline, lastSeenLabel } from "../utils/last-seen";
 import {
   C,
   btn,
@@ -79,7 +82,7 @@ const ACTION_TEXT = {
 };
 
 const AdminUser = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { id } = useParams();
   const token = useSelector((state) => state.auth.token);
   const me = useSelector((state) => state.auth.user);
@@ -92,6 +95,10 @@ const AdminUser = () => {
   const [openListing, setOpenListing] = useState(null);
   const [message, setMessage] = useState(null); // { productId, productTitle, body }
   const [notice, setNotice] = useState("");
+  // When this person was last in the app. null means "could not ask", and then
+  // the header shows nothing rather than a wrong time. Same admin-only read the
+  // users list uses (supabase/last-seen-20261221.sql).
+  const [seen, setSeen] = useState(null);
 
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
@@ -112,6 +119,22 @@ const AdminUser = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  const refreshSeen = useCallback(async (profileId) => {
+    const map = await lastSeenFor([profileId]);
+    if (map) setSeen(map);
+  }, []);
+
+  // «متصل الآن» is only true for a couple of minutes, so the header re-reads it
+  // once a minute while the page is on screen, and not at all in the background.
+  useEffect(() => {
+    refreshSeen(id);
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      refreshSeen(id);
+    }, 60 * 1000);
+    return () => clearInterval(timer);
+  }, [id, refreshSeen]);
 
   const act = async (key, url, body) => {
     setBusy(key);
@@ -237,6 +260,39 @@ const AdminUser = () => {
               {user.name || t("مستخدم")}
               {user.is_verified && <VerifiedBadge size="sm" />}
             </h1>
+            {/* آخر ظهور، مش حالة الحساب: نقطة وعلامة ساعة بدل شيب تاني جنب
+                «نشط» و«التوثيق»، عشان الفرق يبان من نظرة. */}
+            {seen && (
+              <p
+                style={{
+                  margin: "0.2rem 0 0",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.35rem",
+                  fontSize: "0.78rem",
+                  fontWeight: 700,
+                  color: isOnline(seen[user.id]) ? "#8ef0b6" : "rgba(255,255,255,0.88)",
+                }}
+              >
+                {isOnline(seen[user.id]) ? (
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      background: "#37d67a",
+                      display: "inline-block",
+                    }}
+                  />
+                ) : (
+                  <FontAwesomeIcon
+                    icon={faClock}
+                    style={{ opacity: 0.75, fontSize: "0.72rem" }}
+                  />
+                )}
+                {lastSeenLabel(seen[user.id], t, locale)}
+              </p>
+            )}
             <p style={{ ...sub, color: "rgba(255,255,255,0.85)", fontSize: "0.78rem" }}>
               {user.email} {user.phone_number ? `· ${user.phone_number}` : ""} ·{" "}
               {t("على الموقع من")} {when(user.created_at)}
