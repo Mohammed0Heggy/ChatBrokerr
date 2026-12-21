@@ -176,6 +176,20 @@ export const extractBudget = (text = "") => {
   ]);
 };
 
+// A bare number is how most people answer "ميزانيتك كام؟": they type 5000, or
+// 5 الف, or ٥٠٠٠, with no currency word and no keyword around it. extractBudget
+// needs one of those, so the answer used to fall through as "not understood"
+// and the bot asked the same question again. This reads the number on its own,
+// but only when the bot is the one asking for the budget.
+export const bareNumber = (text = "") => {
+  const value = normalize(text);
+  const match = value.match(/^(\d+(?:\.\d+)?)\s*(الف|k|thousand)?$/);
+  if (!match) return null;
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return match[2] ? amount * 1000 : amount;
+};
+
 // The currencies his shoppers actually quote. The word in the message decides
 // which one it is; a bare number is EGP, which is what everybody here says.
 const CURRENCY_PATTERNS = [
@@ -1943,6 +1957,24 @@ const rulesHandle = async (session, rawText, catalog) => {
       conversion: null,
       needsBudget: true,
     };
+  }
+
+  // "5000" as the answer to the budget question. Only when the budget is the
+  // slot being asked for, so a bare number elsewhere keeps its old meaning.
+  if (!extracted && nextSlot(next, catalog) === "budget") {
+    const bare = bareNumber(value);
+    if (bare != null) {
+      const withBudget = {
+        ...next,
+        criteria: { ...next.criteria, budget: bare },
+        pending: null,
+      };
+      return {
+        session: withBudget,
+        replies: finishSearch(withBudget, catalog, lang),
+        conversion: null,
+      };
+    }
   }
 
   const slot = nextSlot(next, catalog);

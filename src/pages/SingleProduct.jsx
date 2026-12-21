@@ -4,7 +4,6 @@ import ProductPreview from "../components/Product/ProductPreview";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faComments } from "@fortawesome/free-regular-svg-icons";
 import { faStar, faEye, faShareNodes } from "@fortawesome/free-solid-svg-icons";
-import classes from "./SingleProduct.module.css";
 import { backend } from "../App";
 import { useParams } from "react-router";
 import Spinner from "../UI/Spinner";
@@ -128,12 +127,12 @@ const SingleProduct = () => {
       })
     : "";
   return (
-    <main className="container my-4 d-flex gap-4 flex-wrap flex-xl-nowrap">
+    <main className="container my-4">
       {/* What a buyer asks first: how fresh is this, is anyone else looking,
           and can I send it to somebody. */}
       {!loading && !error && product ? (
         <div
-          className="w-100 d-flex align-items-center gap-3 flex-wrap"
+          className="d-flex align-items-center gap-3 flex-wrap mb-3"
           style={{ fontSize: "0.82rem", color: "#6b5b4a" }}
         >
           {postedAgo ? <span>{postedAgo}</span> : null}
@@ -154,12 +153,12 @@ const SingleProduct = () => {
           </button>
         </div>
       ) : null}
-      {/* With the seller card gone, the two columns take the whole width
-          instead of stopping at the 77% the three-column layout uses. */}
-      <div
-        className={`d-flex gap-4 flex-wrap w-100 flex-lg-nowrap ${classes.details}`}
-        style={isOwner ? { maxWidth: "100%" } : undefined}
-      >
+      {/* Two areas on a wide screen - the listing itself and the seller beside
+          it - and the same order stacked on a phone. The widths come from the
+          grid, not from a max-width on the content. */}
+      <div className="row g-4 align-items-start" dir="rtl">
+        <div className={isOwner ? "col-12" : "col-12 col-lg-8"}>
+          <div className="d-flex gap-4 flex-column flex-lg-row">
         {loading ? (
           <Spinner
             side={50}
@@ -192,9 +191,10 @@ const SingleProduct = () => {
             className="flex-grow-1"
           />
         )}
-      </div>
-      {!isOwner && (
-        <div className="flex-grow-1">
+          </div>
+        </div>
+        {!isOwner && (
+          <div className="col-12 col-lg-4">
           {loading ? (
             <Spinner
               side={50}
@@ -288,7 +288,8 @@ const SingleProduct = () => {
             </div>
           )}
         </div>
-      )}
+        )}
+      </div>
       {/* A phone has no room for the buy button up in the page, so it follows
           the thumb. */}
       {!loading && !error && product ? (

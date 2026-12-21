@@ -26,6 +26,7 @@ import {
   sessionUser,
   sessionState,
   consumeAuthRedirect,
+  pendingEmail,
 } from "./supabase/client";
 import Chat from "./pages/Chat";
 import MessageAlerts from "./components/MessageAlerts";
@@ -136,6 +137,34 @@ function App() {
     });
     return undefined;
   }, [authRedirect, dispatch, setParams, t]);
+
+  // A confirmation link can come back two ways. The older one puts the tokens
+  // in the hash and consumeAuthRedirect handles it above. The newer one comes
+  // back as ?code=... (or ?error=...), which this app cannot exchange on its
+  // own: there is no verifier in the browser. Before this, that link landed on
+  // whatever page was in the address bar with no word at all, which reads as
+  // "the link did nothing". Now it always ends on the sign-in card with the
+  // address filled in and a sentence saying what happened.
+  useEffect(() => {
+    if (authRedirect || redirectHandled.current) return undefined;
+    const code = params.get("code");
+    const failure = params.get("error") || params.get("error_description");
+    if (!code && !failure) return undefined;
+    redirectHandled.current = true;
+    const address = pendingEmail();
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("code");
+      next.delete("error");
+      next.delete("error_code");
+      next.delete("error_description");
+      next.set("auth", "login");
+      next.set("confirm", code ? "ok" : "expired");
+      if (address) next.set("email", address);
+      return next;
+    });
+    return undefined;
+  }, [authRedirect, params, setParams]);
 
   useEffect(() => {
     if (!notice) return undefined;
