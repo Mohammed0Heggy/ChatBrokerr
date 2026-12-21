@@ -12,7 +12,7 @@ import { useI18n } from "../../i18n";
 import classes from "./Auth.module.css";
 
 const emailConstraint = (value) =>
-  /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
+  /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
 
 const ForgotPassword = ({ initialEmail = "", onBack }) => {
   const { t } = useI18n();

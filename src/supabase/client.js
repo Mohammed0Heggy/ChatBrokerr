@@ -28,7 +28,7 @@ const SUPABASE_URL = (process.env.REACT_APP_SUPABASE_URL || "").replace(
   ""
 );
 const SUPABASE_KEY = process.env.REACT_APP_SUPABASE_ANON_KEY || "";
-const PAGE_SIZE = 6; // the same page size the mock uses
+const PAGE_SIZE = 5; // the same page size the mock uses
 const SESSION_KEY = "chatBrokerSession";
 const AVATARS_BUCKET = "avatars";
 const PRODUCTS_BUCKET = "products";
@@ -315,9 +315,8 @@ const rest = async (path, { method = "GET", body, prefer } = {}) => {
     }
     throw new BackendError(
       hint ||
-        `Supabase answered ${res.status} for ${path}${
-          detail ? `: ${detail.slice(0, 200)}` : ""
-        }`,
+      `Supabase answered ${res.status} for ${path}${detail ? `: ${detail.slice(0, 200)}` : ""
+      }`,
       res.status
     );
   }
@@ -546,13 +545,13 @@ const toListItem = (row) => ({
 const toSeller = (row) =>
   row
     ? {
-        id: row.id,
-        name: row.name,
-        email: row.email,
-        phone_number: row.phone_number,
-        image: profileImage(row),
-        verified: Boolean(row.is_verified),
-      }
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      phone_number: row.phone_number,
+      image: profileImage(row),
+      verified: Boolean(row.is_verified),
+    }
     : null;
 
 const toDetail = (row) => {
@@ -667,8 +666,7 @@ const upload = async (bucket, file, path, maxBytes) => {
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     throw new BackendError(
-      `رفع الصورة فشل (${res.status})${
-        detail ? `: ${detail.slice(0, 160)}` : ""
+      `رفع الصورة فشل (${res.status})${detail ? `: ${detail.slice(0, 160)}` : ""
       }`,
       res.status
     );
@@ -1030,7 +1028,7 @@ const signUp = async (body) => {
   if (data.access_token) {
     writeSession(sessionFromAuthAnswer(data));
     cachedProfile = null;
-  cachedAuthId = null;
+    cachedAuthId = null;
     const profile = await currentProfile({ create: true, authUser: data.user });
     return {
       token: data.access_token,
@@ -1535,10 +1533,10 @@ const setListingState = async (id, body) => {
       state === "sold"
         ? "تم تسجيل إن الإعلان اتباع"
         : state === "swapped"
-        ? "تم تسجيل إن الإعلان اتبدّل"
-        : state === "rented"
-        ? "تم تسجيل الإيجار"
-        : "الإعلان رجع متاح",
+          ? "تم تسجيل إن الإعلان اتبدّل"
+          : state === "rented"
+            ? "تم تسجيل الإيجار"
+            : "الإعلان رجع متاح",
   };
 };
 
@@ -1824,18 +1822,18 @@ const toConversation = (row, meId, last, unread) => {
     productId: row.product_id,
     product: row.product
       ? {
-          id: row.product.id,
-          title: row.product.title,
-          image: imageFor(row.product),
-        }
+        id: row.product.id,
+        title: row.product.title,
+        image: imageFor(row.product),
+      }
       : null,
     other: personOf(iAmBuyer ? row.seller : row.buyer),
     lastMessage: last
       ? {
-          text: last.deleted_at ? "اتحذفت الرسالة" : last.body,
-          at: last.created_at,
-          mine: String(last.sender_id) === String(meId),
-        }
+        text: last.deleted_at ? "اتحذفت الرسالة" : last.body,
+        at: last.created_at,
+        mine: String(last.sender_id) === String(meId),
+      }
       : null,
     unread: unread || 0,
     lastMessageAt: row.last_message_at,
@@ -1854,16 +1852,14 @@ const listConversations = async () => {
   if (rows.length) {
     const ids = rows.map((row) => row.id).join(",");
     const { data: messages } = await rest(
-      `messages?conversation_id=in.(${ids})&select=conversation_id,body,created_at,sender_id${
-        tools ? ",deleted_at" : ""
+      `messages?conversation_id=in.(${ids})&select=conversation_id,body,created_at,sender_id${tools ? ",deleted_at" : ""
       }&order=created_at.desc`
     );
     (messages || []).forEach((message) => {
       if (!last[message.conversation_id]) last[message.conversation_id] = message;
     });
     const { data: unseen } = await rest(
-      `messages?conversation_id=in.(${ids})&read_at=is.null&sender_id=neq.${
-        profile.id
+      `messages?conversation_id=in.(${ids})&read_at=is.null&sender_id=neq.${profile.id
       }${tools ? "&deleted_at=is.null" : ""}&select=conversation_id`
     );
     (unseen || []).forEach((message) => {
@@ -1935,8 +1931,7 @@ const listMessages = async (conversationId) => {
   const profile = await currentProfile({ create: true });
   const tools = await hasMessageTools();
   const { data } = await rest(
-    `messages?conversation_id=eq.${encodeURIComponent(conversationId)}&select=${
-      tools ? MESSAGE_COLUMNS : LEGACY_MESSAGE_COLUMNS
+    `messages?conversation_id=eq.${encodeURIComponent(conversationId)}&select=${tools ? MESSAGE_COLUMNS : LEGACY_MESSAGE_COLUMNS
     }&order=created_at`
   );
   return {
@@ -2094,7 +2089,7 @@ const listNotifications = async () => {
   // here, on the way to reading the list. A database without the rental file
   // yet simply answers nothing and the list still loads.
   await rest("rpc/flush_rental_notices", { method: "POST", body: {} }).catch(
-    () => {}
+    () => { }
   );
   const { data } = await rest(
     `notifications?user_id=eq.${profile.id}&select=id,kind,title,body,link,read_at,created_at,actor:profiles!notifications_actor_id_fkey(id,name,image,image_key)&order=created_at.desc&limit=30`
@@ -2255,17 +2250,17 @@ const listReports = async () => {
       at: row.created_at,
       product: row.product
         ? {
-            id: row.product.id,
-            title: row.product.title,
-            image: imageFor(row.product),
-            owner: row.product.owner
-              ? {
-                  id: row.product.owner.id,
-                  name: row.product.owner.name,
-                  isBlocked: Boolean(row.product.owner.is_blocked),
-                }
-              : null,
-          }
+          id: row.product.id,
+          title: row.product.title,
+          image: imageFor(row.product),
+          owner: row.product.owner
+            ? {
+              id: row.product.owner.id,
+              name: row.product.owner.name,
+              isBlocked: Boolean(row.product.owner.is_blocked),
+            }
+            : null,
+        }
         : null,
       reporter: row.reporter ? personOf(row.reporter) : null,
     })),
@@ -2443,9 +2438,9 @@ const adminProductChats = async (productId) => {
   if (!id) throw new BackendError("مفيش منتج في الطلب", 400);
   const { data } = await rest(
     `conversations?product_id=eq.${id}&select=id,created_at,last_message_at,` +
-      "buyer:profiles!conversations_buyer_fk(id,name,image,image_key)," +
-      "seller:profiles!conversations_seller_fk(id,name,image,image_key)," +
-      "messages(count)&order=last_message_at.desc&limit=100"
+    "buyer:profiles!conversations_buyer_fk(id,name,image,image_key)," +
+    "seller:profiles!conversations_seller_fk(id,name,image,image_key)," +
+    "messages(count)&order=last_message_at.desc&limit=100"
   );
   return {
     data: (data || []).map((row) => ({
@@ -2467,8 +2462,8 @@ const adminChatMessages = async (conversationId) => {
   if (!id) throw new BackendError("مفيش محادثة في الطلب", 400);
   const { data } = await rest(
     `messages?conversation_id=eq.${id}&select=id,body,kind,media_url,created_at,` +
-      "sender:profiles!messages_sender_id_fkey(id,name,image,image_key)" +
-      "&order=created_at.asc&limit=500"
+    "sender:profiles!messages_sender_id_fkey(id,name,image,image_key)" +
+    "&order=created_at.asc&limit=500"
   );
   return {
     data: await withSignedMedia(
@@ -2627,9 +2622,9 @@ const adminUserPage = async (profileId) => {
     data: page,
     user: user
       ? {
-          ...user,
-          image: profileImage(user),
-        }
+        ...user,
+        image: profileImage(user),
+      }
       : null,
   };
 };

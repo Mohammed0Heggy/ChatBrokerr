@@ -28,7 +28,7 @@ const nameConstraint = (value) => {
 };
 const telConstraint = (value) => /^\d{6,}$/.test(value);
 const emailConstraint = (value) =>
-  /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
+  /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
 const passowrdConstraint = (value) =>
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(value);
 

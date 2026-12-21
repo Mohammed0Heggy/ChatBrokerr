@@ -22,7 +22,11 @@ import { useI18n } from "../../i18n";
 import VerifiedBadge from "../VerifiedBadge";
 import useReveal from "../../hooks/useReveal";
 
-const ProductItem = ({ minWidth, product }) => {
+// fixedWidth is for a card in a row that scrolls sideways: min-width alone
+// does not stop the card growing, because the photo inside sets its width
+// and the flex row then stretches it. Rows that lay the cards out as a grid
+// (منتجات قد تعجبك) still fill their column, so this stays opt-in.
+const ProductItem = ({ minWidth, product, fixedWidth = false }) => {
   const { t } = useI18n();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -90,7 +94,11 @@ const ProductItem = ({ minWidth, product }) => {
   return (
     <div
       ref={revealRef}
-      style={{ minWidth }}
+      style={
+        fixedWidth
+          ? { minWidth, maxWidth: minWidth, flex: "0 0 auto" }
+          : { minWidth }
+      }
       onClick={() => navigate(`/product/${product.productId || product.id}`)}
       className={`${classes.product} ${revealClass} d-flex flex-column rounded-3`}
     >

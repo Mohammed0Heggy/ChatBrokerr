@@ -27,7 +27,12 @@ const MostRented = () => {
           <p className="flex-grow-1 text-center fw-semibold my-2">{error}</p>
         ) : mostRentedProducts ? (
           mostRentedProducts.map((product, index) => (
-            <ProductItem minWidth="230px" key={index} product={product} />
+            <ProductItem
+              minWidth="230px"
+              fixedWidth
+              key={index}
+              product={product}
+            />
           ))
         ) : (
           <div className="d-flex gap-4 my-4 overflow-auto scrollbar-none">

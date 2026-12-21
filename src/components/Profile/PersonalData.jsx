@@ -12,7 +12,7 @@ import { GOVS } from "../../utils/govs";
 const fNameConstraint = (value) => /^[a-zA-Z0-9_]{3,20}$/.test(value);
 const phoneConstraint = (value) => /^\d{6,}$/.test(value);
 const emailConstraint = (value) =>
-  /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
+  /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
 
 const PersonalData = ({ loading, data, error }) => {
   const { t } = useI18n();

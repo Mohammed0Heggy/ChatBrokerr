@@ -1,4 +1,7 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBoxOpen } from "@fortawesome/free-solid-svg-icons";
 import Spinner from "../../UI/Spinner";
 import MyProductCard from "./MyProductCard";
 import ProfileHeader from "./ProfileHeader";
@@ -26,6 +29,28 @@ const MyProducts = ({ products, loading, error, setProfile }) => {
           color="var(--secondary-color)"
           className="mx-auto my-3"
         />
+      ) : !products?.length ? (
+        // A new account lands here with nothing yet, so say it plainly and
+        // offer the one thing left to do, the way favourites and the cart do.
+        <div className="text-center my-5 py-5 px-3">
+          <FontAwesomeIcon
+            icon={faBoxOpen}
+            style={{ fontSize: "2.5rem", color: "var(--secondary-color)" }}
+          />
+          <p className="fw-semibold mt-3 mb-1">
+            {t("لسه مفيش إعلانات ليك.")}
+          </p>
+          <p className="text-sec fw-semibold" style={{ fontSize: "0.9rem" }}>
+            {t("انشر أول إعلان وهيبان للناس في البحث.")}
+          </p>
+          <Link
+            to="/new-product"
+            className="d-inline-block mt-2 text-white text-decoration-none rounded-2 py-2 px-4 fw-semibold"
+            style={{ backgroundColor: "var(--main-color)" }}
+          >
+            {t("أضف أول إعلان")}
+          </Link>
+        </div>
       ) : (
         <div className="d-flex gap-lg-5 mx-4 flex-lg-row flex-column my-2">
           {!!products.slice(0, range).length && (
