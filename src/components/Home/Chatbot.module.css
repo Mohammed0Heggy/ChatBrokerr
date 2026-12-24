@@ -76,6 +76,17 @@
   width: 20px;
   height: 20px;
   background-color: var(--pink-color);
+  /* The mascot sits in the circle; if the picture ever fails to load the pink
+     disc is still there rather than an empty hole. */
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.bullet img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .send {
   transform: rotateY(180deg);

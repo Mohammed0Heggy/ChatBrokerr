@@ -29,6 +29,7 @@ import NewProduct from "./pages/NewProduct";
 import { useDispatch, useSelector } from "react-redux";
 import Profile from "./pages/Profile";
 import { logout, authenticateUser } from "./store/auth-slice";
+import { useCartSync } from "./store/cart-sync";
 import {
   sessionToken,
   sessionUser,
@@ -64,6 +65,10 @@ function App() {
   const { t } = useI18n();
   const [screenSize, setScreenSize] = useState(window.innerWidth);
   const authedUser = useSelector((state) => state.auth.user);
+  const authToken = useSelector((state) => state.auth.token);
+  // The cart is a database row per person now, so what is added on the phone
+  // shows here and the other way round. Signed out, it stays in the browser.
+  useCartSync(authedUser, authToken);
   const [params, setParams] = useSearchParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();

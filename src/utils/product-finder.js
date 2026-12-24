@@ -1117,12 +1117,12 @@ const TEXT = {
     en: "Here are {n} options close to what you asked:",
   },
   noType: {
-    ar: "مفيش عندنا {type} دلوقتي. تحب أدور على حاجة تانية؟",
-    en: "We don't have {type} right now. Shall I look for something else?",
+    ar: "مفيش عندنا {type} دلوقتي. تحب نغيّر طريقة العرض ولا ندور في منطقة تانية؟",
+    en: "We don't have {type} right now. Want to change the way of dealing, or look in another area?",
   },
   noDeal: {
-    ar: "مفيش عندنا {type} {deal} دلوقتي. تحب أدورلك على حاجة تانية؟",
-    en: "We don't have {type} {deal} right now. Shall I look for something else?",
+    ar: "مفيش عندنا {type} {deal} دلوقتي. تحب نغيّر طريقة العرض ولا ندور في منطقة تانية؟",
+    en: "We don't have {type} {deal} right now. Want to change the way of dealing, or look in another area?",
   },
   noDealHere: {
     ar: "مفيش {type} {deal} دلوقتي، بس عندنا {type} {also} — تحب أوريك؟",
@@ -1472,7 +1472,8 @@ const finishSearch = (session, catalog, lang) => {
   session.other = other
     .filter((entry) => !entry.typeOk && entry.dealOk)
     .slice(0, 9);
-  if (session.other.length) session.pending = "other";
+  // Deliberately not set: a plain "yes" must never open a list of other
+  // sections. Only an explicit request for them (typed) still does.
   const typeLabel = session.criteria.typeLabel || session.criteria.typeWord;
   const typeExists = other.some((entry) => entry.typeOk);
 
@@ -1494,9 +1495,11 @@ const finishSearch = (session, catalog, lang) => {
       : [];
 
   if (session.criteria.deal && typeExists) {
+    // The answer stays inside the section he asked about: the ways this
+    // section does deal, or back to the section list. Never a list of cars in
+    // answer to a question about suits.
     const chips = [
       ...sectionDeals.map((kind) => DEAL_WORD[kind][lang]),
-      ...(session.other.length ? [say("otherChip", lang)] : []),
       say("restartChip", lang),
     ];
     if (sectionDeals.length) {
@@ -1527,9 +1530,7 @@ const finishSearch = (session, catalog, lang) => {
   return [
     {
       text: say("noType", lang, { type: typeLabel }),
-      chips: session.other.length
-        ? [say("otherChip", lang), say("restartChip", lang)]
-        : [say("restartChip", lang)],
+      chips: [say("restartChip", lang)],
     },
   ];
 };
@@ -1544,6 +1545,8 @@ const showAlternatives = (session, lang) => {
   return resultReplies(session, lang, 0);
 };
 
+// Kept for reference only: nothing routes to it since the assistant stopped
+// offering another section as an answer to the section that was asked about.
 const showOtherCategories = (session, lang) => {
   const list = session.other || [];
   if (!list.length) return [{ text: say("nothing", lang) }];

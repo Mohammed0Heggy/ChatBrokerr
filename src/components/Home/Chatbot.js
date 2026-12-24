@@ -1,5 +1,6 @@
 import classes from "./Chatbot.module.css";
 import RobotIcon from "../../Icons/RobotIcon";
+import chatbotMascot from "../../assets/Chatbot2x.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faClose, faPaperPlane } from "@fortawesome/free-solid-svg-icons";
 import { useEffect, useRef, useState } from "react";
@@ -145,10 +146,12 @@ const Chatbot = () => {
           </button>
           <div className="d-flex justify-content-center align-items-center flex-column">
             {messages.length <= 1 && !loading && (
-              <img src={require("../../assets/Chatbot.png")} alt="Robot" />
+              <img src={chatbotMascot} alt="Robot" />
             )}
             <div className="d-flex gap-2 align-items-end my-2">
-              <div className={`rounded-circle d-block ${classes.bullet}`}></div>
+              <div className={`rounded-circle d-block ${classes.bullet}`}>
+                <img src={chatbotMascot} alt="" />
+              </div>
               <p className="mb-0">{t("مساعد Chat Broker")}</p>
             </div>
             <div ref={listRef} className={`w-100 ${classes.messages}`}>

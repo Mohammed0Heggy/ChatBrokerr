@@ -1772,6 +1772,77 @@ const removeFavorite = async (productId) => {
   return { success: true, message: "تم الحذف من المفضلة" };
 };
 
+// ------------------------------------------------------------------ cart ----
+// The cart used to live only in the browser, so it was per device. It is one
+// row per person per listing now (supabase/cart-shared-20261221.sql), which is
+// what makes the phone and the website show the same cart.
+
+const CART_COLUMNS = `created_at,product:products(${PRODUCT_COLUMNS})`;
+
+const toCartItem = (product) => ({
+  id: String(product.id),
+  title: product.title || "",
+  image: imageFor(product),
+  price: Number(product.price) || 0,
+  city: product.city || "",
+  duration: product.duration || 0,
+  enum_durations: product.enum_durations || "",
+  quantity: 1,
+});
+
+const listCart = async () => {
+  const token = await accessToken();
+  if (!token) return { data: [], payload: [] };
+  const profile = await currentProfile({ create: true });
+  const { data } = await rest(
+    `cart_items?user_id=eq.${encodeURIComponent(
+      profile.id
+    )}&select=${CART_COLUMNS}&order=created_at.asc`
+  );
+  const items = (data || [])
+    .map((row) => row.product)
+    .filter(Boolean)
+    // A listing that was sold or hidden leaves the cart with the rest of the site.
+    .filter((row) => !isGone(row))
+    .map(toCartItem);
+  return { data: items, payload: items };
+};
+
+const addCartItem = async (body) => {
+  const profile = await currentProfile({ create: true });
+  const productId = Number(body.product_id || body.id || body.productId);
+  if (!productId) throw new BackendError("مفيش منتج في الطلب", 400);
+  // ignore-duplicates, not merge-duplicates: a second add of the same listing
+  // is a no-op, and ON CONFLICT DO NOTHING needs only the insert policy. The
+  // merge form (DO UPDATE) would also need an update policy on the table.
+  await rest("cart_items?on_conflict=user_id,product_id", {
+    method: "POST",
+    body: [{ user_id: profile.id, product_id: productId }],
+    prefer: "return=minimal,resolution=ignore-duplicates",
+  });
+  return { data: { id: String(productId) }, payload: { id: String(productId) } };
+};
+
+const removeCartItem = async (productId) => {
+  const profile = await currentProfile({ create: true });
+  await rest(
+    `cart_items?user_id=eq.${encodeURIComponent(
+      profile.id
+    )}&product_id=eq.${encodeURIComponent(productId)}`,
+    { method: "DELETE", prefer: "return=minimal" }
+  );
+  return { success: true };
+};
+
+const clearCartItems = async () => {
+  const profile = await currentProfile({ create: true });
+  await rest(`cart_items?user_id=eq.${encodeURIComponent(profile.id)}`, {
+    method: "DELETE",
+    prefer: "return=minimal",
+  });
+  return { success: true };
+};
+
 // ---------------------------------------------------------------- chat ----
 
 // التعديل والحذف وعلامة التوصيل محتاجين ٣ أعمدة جديدة في public.messages
@@ -2839,6 +2910,17 @@ const answer = async (endpoint, init = {}) => {
   const favoriteMatch = path.match(/^favorites\/(\d+)/);
   if (favoriteMatch && method !== "GET") {
     return removeFavorite(favoriteMatch[1]);
+  }
+
+  // ---- cart: shared with the phone ----
+  if (path === "cart") {
+    if (method === "POST") return addCartItem(parseBody(init.body));
+    if (method === "DELETE") return clearCartItems();
+    return listCart();
+  }
+  const cartMatch = path.match(/^cart\/(\d+)/);
+  if (cartMatch && method !== "GET") {
+    return removeCartItem(cartMatch[1]);
   }
 
   if (path === "users/logout" && method === "POST") {

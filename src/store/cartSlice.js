@@ -44,7 +44,12 @@ const idOf = (product) => String(product.productId ?? product.id ?? "");
 
 const cartSlice = createSlice({
   name: "cart",
-  initialState: { items: load() },
+  initialState: {
+    items: load(),
+    // What the cart page prints: which mode the cart is in and what the last
+    // sync did. Kept here so the page reads it without touching the network.
+    sync: { state: "idle", message: "", at: null },
+  },
   reducers: {
     addToCart: (state, action) => {
       const product = action.payload;
@@ -74,10 +79,22 @@ const cartSlice = createSlice({
       state.items = [];
       persist(state.items);
     },
+    // The cart is in the database now, so signing in on a second device brings
+    // its items down. This replaces the list with what came back without
+    // touching the server again.
+    mergeCart: (state, action) => {
+      state.items = normalizeItems(action.payload);
+      persist(state.items);
+    },
+    setCartSync: (state, action) => {
+      const { state: mode = "idle", message = "" } = action.payload || {};
+      state.sync = { state: mode, message, at: Date.now() };
+    },
   },
 });
 
-export const { addToCart, removeFromCart, clearCart } = cartSlice.actions;
+export const { addToCart, removeFromCart, clearCart, mergeCart, setCartSync } =
+  cartSlice.actions;
 
 export const selectCartItems = (state) => state.cart.items;
 export const selectCartCount = (state) => state.cart.items.length;

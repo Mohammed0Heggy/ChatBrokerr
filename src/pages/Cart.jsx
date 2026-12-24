@@ -11,6 +11,7 @@ import {
   clearCart,
   removeFromCart,
 } from "../store/cartSlice";
+import { useCartLive } from "../store/cart-sync";
 import { useI18n } from "../i18n";
 import prefersReducedMotion from "../hooks/prefersReducedMotion";
 
@@ -78,7 +79,49 @@ const CartRow = ({ item, onRemove }) => {
   );
 };
 
+// One line, in Arabic, that says which mode the cart is in and what the last
+// sync did. It has to be readable on the page itself, without a console: a cart
+// that silently stayed on this device is exactly the problem it exists to end.
+const SYNC_ROWS = {
+  mock: ["#a3271c", "بيانات ديمو: مفيش REACT_APP_SUPABASE_URL في المشروع — العربة مش بتتزامن"],
+  "signed-out": ["#8a6d3b", "مش مسجل دخول — العربة على الجهاز بس"],
+  syncing: ["#6d7f8a", "بيتم التزامن مع حسابك..."],
+  ok: ["#1f8a5b", "متزامنة مع حسابك"],
+  "missing-sql": ["#a3271c", "جدول cart_items مش موجود في سوبابيز — شغّل سكربت cart-shared"],
+  error: ["#a3271c", "المزامنة فشلت"],
+  idle: ["#6d7f8a", "المزامنة لسه ما اشتغلتش"],
+};
+
+const CartSyncLine = () => {
+  const sync = useSelector((state) => state.cart.sync);
+  const [color, label] = SYNC_ROWS[sync.state] || SYNC_ROWS.idle;
+  return (
+    <div
+      dir="rtl"
+      className="rounded-3 px-3 py-2 mb-3"
+      style={{ backgroundColor: "white", border: `1px solid ${color}`, fontSize: "0.85rem" }}
+    >
+      <span className="fw-bold" style={{ color }}>
+        حالة المزامنة: {label}
+      </span>
+      {sync.message ? (
+        <span className="text-sec"> — {sync.message}</span>
+      ) : null}
+      {sync.at ? (
+        <span className="text-sec">
+          {" "}
+          — آخر محاولة {new Date(sync.at).toLocaleTimeString("ar-EG")}
+        </span>
+      ) : null}
+    </div>
+  );
+};
+
 const Cart = () => {
+  // The cart stays current while this page is open: a change made on the phone
+  // shows up within ten seconds, without a reload and without the person having
+  // to think about refreshing.
+  useCartLive();
   const { t } = useI18n();
   const dispatch = useDispatch();
   const items = useSelector((state) => state.cart.items);
@@ -99,6 +142,8 @@ const Cart = () => {
           </button>
         )}
       </div>
+
+      <CartSyncLine />
 
       {items.length === 0 ? (
         <div className="text-center my-5 py-5">
