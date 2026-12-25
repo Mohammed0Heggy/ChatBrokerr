@@ -29,18 +29,18 @@ const PhotoNudge = () => {
     <div className="container mt-2">
       <div
         className="d-flex align-items-center gap-2 rounded-3 px-3 py-2"
-        style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+        style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
         role="status"
       >
         <FontAwesomeIcon
           icon={faCamera}
-          style={{ color: "var(--secondary-color)" }}
+          style={{ color: "var(--gold-ink)" }}
         />
         <div className="flex-grow-1" style={{ fontSize: "0.85rem" }}>
-          <span className="fw-bold" style={{ color: "var(--main-color)" }}>
+          <span className="fw-bold" style={{ color: "var(--brand-ink)" }}>
             {t("ناقصك صورة شخصية")}
           </span>
-          <span className="d-none d-sm-inline" style={{ color: "#6b5b4a" }}>
+          <span className="d-none d-sm-inline" style={{ color: "var(--ink-muted)" }}>
             {" — "}
             {t("ضيفها عشان اللي بتتعامل معاه يعرف مين انت.")}
           </span>
@@ -59,7 +59,7 @@ const PhotoNudge = () => {
           aria-label={t("مش دلوقتي")}
           title={t("مش دلوقتي")}
           className="btn btn-sm border-0 bg-transparent px-1 flex-shrink-0"
-          style={{ color: "#8a7a68" }}
+          style={{ color: "var(--ink-muted)" }}
         >
           <FontAwesomeIcon icon={faXmark} />
         </button>

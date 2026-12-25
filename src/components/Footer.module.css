@@ -1,12 +1,12 @@
 .footer {
-  background-color: var(--main-color);
+  background-color: var(--surface-inverse);
   padding: 60px 0;
 }
 .right a {
   transition: 0.2s;
 }
 .right a:hover {
-  color: var(--secondary-color) !important;
+  color: var(--gold-ink) !important;
 }
 .right > div > h5 {
   position: relative;
@@ -18,7 +18,7 @@
   right: 0;
   width: 60px;
   height: 2px;
-  background-color: var(--secondary-color);
+  background-color: var(--gold-ink);
 }
 .right > div > div a {
   font-size: 0.9rem;

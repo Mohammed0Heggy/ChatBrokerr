@@ -149,7 +149,7 @@ const VerificationQueue = ({ token, onChanged }) => {
               </div>
 
               {item.note && (
-                <p style={{ ...sub, marginTop: "0.5rem", background: "#fbf8f4", borderRadius: 10, padding: "0.5rem 0.7rem" }}>
+                <p style={{ ...sub, marginTop: "0.5rem", background: "var(--surface-2)", borderRadius: 10, padding: "0.5rem 0.7rem" }}>
                   {item.note}
                 </p>
               )}

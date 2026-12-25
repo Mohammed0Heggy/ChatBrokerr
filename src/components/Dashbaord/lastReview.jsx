@@ -6,7 +6,7 @@ const LastReview = ({ items = [] }) => (
     className="bg-white rounded-4 p-3 h-100"
     style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}
   >
-    <p className="fw-bold mb-3" style={{ color: "#1f2937" }}>
+    <p className="fw-bold mb-3" style={{ color: "var(--ink-strong)" }}>
       آخر التقييمات
     </p>
     {items.length === 0 ? (
@@ -18,7 +18,7 @@ const LastReview = ({ items = [] }) => (
         {items.map((review, index) => (
           <div key={`${review.author_name}-${index}`}>
             <div className="d-flex justify-content-between align-items-center gap-2">
-              <p className="mb-0 fw-bold" style={{ fontSize: "0.85rem", color: "#1f2937" }}>
+              <p className="mb-0 fw-bold" style={{ fontSize: "0.85rem", color: "var(--ink-strong)" }}>
                 {review.author_name || "مستخدم"}
               </p>
               <span className="fw-bold" style={{ fontSize: "0.8rem", color: "#F5A623" }}>
@@ -27,11 +27,11 @@ const LastReview = ({ items = [] }) => (
               </span>
             </div>
             {review.description && (
-              <p className="mb-0" style={{ fontSize: "0.82rem", color: "#4b5563" }}>
+              <p className="mb-0" style={{ fontSize: "0.82rem", color: "var(--ink)" }}>
                 {review.description}
               </p>
             )}
-            <p className="mb-0" style={{ fontSize: "0.72rem", color: "#9ca3af" }}>
+            <p className="mb-0" style={{ fontSize: "0.72rem", color: "var(--ink-faint)" }}>
               {new Date(review.created_at).toLocaleDateString("ar-EG")}
             </p>
           </div>

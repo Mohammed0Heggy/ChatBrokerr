@@ -23,7 +23,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #c0392b;
+  background: var(--danger-solid);
   flex-shrink: 0;
   animation: pulse 1s ease-in-out infinite;
 }

@@ -4,8 +4,8 @@
   padding-bottom: 64px;
 }
 .hero {
-  background: linear-gradient(135deg, var(--main-color) 0%, #0d4a6e 100%);
-  color: #fff;
+  background: linear-gradient(135deg, var(--main-color) 0%, var(--navy-mid) 100%);
+  color: var(--ink-on-inverse);
   padding: 52px 0 38px;
   border-bottom: 4px solid var(--secondary-color);
 }
@@ -42,15 +42,15 @@
 }
 .toc {
   min-width: 0;
-  background: #fff;
-  border: 1px solid #ece7e0;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
   border-radius: 16px;
   padding: 18px;
 }
 .tocTitle {
   font-weight: 800;
   font-size: 0.92rem;
-  color: var(--main-color);
+  color: var(--brand-ink);
   margin-bottom: 10px;
 }
 .tocList {
@@ -68,17 +68,17 @@
   padding: 7px 8px;
   border-radius: 10px;
   text-decoration: none;
-  color: #4a4a4a;
+  color: var(--ink);
   font-size: 0.88rem;
   line-height: 1.55;
   transition: 0.15s;
 }
 .tocLink:hover {
   background: var(--pink-color);
-  color: var(--main-color);
+  color: var(--brand-ink);
 }
 .tocNum {
-  color: var(--secondary-color);
+  color: var(--gold-ink);
   font-weight: 800;
   min-width: 16px;
 }
@@ -89,8 +89,8 @@
   min-width: 0;
 }
 .section {
-  background: #fff;
-  border: 1px solid #ece7e0;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
   border-radius: 16px;
   padding: 24px;
   scroll-margin-top: 90px;
@@ -101,7 +101,7 @@
   align-items: center;
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--main-color);
+  color: var(--brand-ink);
   margin-bottom: 14px;
 }
 .num {
@@ -113,11 +113,11 @@
   height: 28px;
   border-radius: 9px;
   background: var(--main-color);
-  color: #fff;
+  color: var(--ink-on-inverse);
   font-size: 0.82rem;
 }
 .paragraph {
-  color: #3d3d3d;
+  color: var(--ink);
   line-height: 1.95;
   font-size: 0.95rem;
   margin-bottom: 12px;
@@ -125,7 +125,7 @@
 .list {
   margin: 0 0 12px;
   padding-inline-start: 22px;
-  color: #3d3d3d;
+  color: var(--ink);
   line-height: 1.95;
   font-size: 0.95rem;
 }
@@ -133,7 +133,7 @@
   margin-bottom: 6px;
 }
 .list li::marker {
-  color: var(--secondary-color);
+  color: var(--gold-ink);
   font-weight: 700;
 }
 .note {
@@ -141,17 +141,17 @@
   padding: 14px 16px;
   border-inline-start: 4px solid var(--secondary-color);
   border-radius: 10px;
-  background: #fdf7f0;
-  color: #5b4a36;
+  background: var(--gold-wash);
+  color: var(--ink);
   line-height: 1.9;
   font-size: 0.93rem;
   font-weight: 600;
 }
 .owner {
-  background: linear-gradient(135deg, var(--main-color) 0%, #0d4a6e 100%);
+  background: linear-gradient(135deg, var(--main-color) 0%, var(--navy-mid) 100%);
   border-radius: 16px;
   padding: 26px;
-  color: #fff;
+  color: var(--ink-on-inverse);
   scroll-margin-top: 90px;
 }
 .ownerHeading {
@@ -195,15 +195,15 @@
   color: var(--pink-color);
 }
 .other {
-  background: #fff;
-  border: 1px solid #ece7e0;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
   border-radius: 16px;
   padding: 20px 24px;
 }
 .otherTitle {
   font-weight: 800;
   font-size: 0.92rem;
-  color: var(--main-color);
+  color: var(--brand-ink);
   margin-bottom: 12px;
 }
 .otherLinks {
@@ -215,7 +215,7 @@
   padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--secondary-color);
-  color: var(--main-color);
+  color: var(--brand-ink);
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
@@ -223,7 +223,7 @@
 }
 .otherLink:hover {
   background: var(--secondary-color);
-  color: #fff;
+  color: var(--ink-on-inverse);
 }
 @media (min-width: 992px) {
   .body {
@@ -275,7 +275,7 @@
     align-items: center;
     padding: 6px 12px;
     border-radius: 999px;
-    background: #f6f2ec;
+    background: var(--surface-3);
     font-size: 0.82rem;
     white-space: nowrap;
   }

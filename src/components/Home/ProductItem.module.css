@@ -58,7 +58,7 @@
   color: yellow;
 }
 .body {
-  color: var(--main-color);
+  color: var(--brand-ink);
 }
 .body p {
   font-size: 0.88rem;
@@ -76,5 +76,5 @@
   color: red;
 }
 .deal .duration {
-  color: var(--secondary-color);
+  color: var(--gold-ink);
 }

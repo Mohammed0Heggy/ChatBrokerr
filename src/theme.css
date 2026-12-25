@@ -1,0 +1,492 @@
+/* ==========================================================================
+   Colour tokens for the whole site.
+
+   The light values are the ones the site already had, so nothing changes in
+   daylight. The dark block is the same identity at night: the navy goes to the
+   page instead of the header, the gold stays the accent and is lifted a little
+   where it carries text, and the warm cream turns into a cool slate so the two
+   do not look muddy together.
+
+   Everything in the app should point at these, not at a hex value, which is
+   what lets one attribute on <html> switch the whole site.
+   ========================================================================== */
+
+:root {
+  /* Brand: the two colours the logo is made of. They do not flip. */
+  --main-color: #08324b;
+  --secondary-color: #cb955b;
+  --pink-color: #efdfce;
+
+  /* Surfaces, from the page up to the smallest chip. */
+  --surface: #ffffff;
+  --surface-2: #f9f9fa;
+  --surface-3: #f2f2f2;
+  --surface-inverse: #08324b;
+  --surface-inverse-ink: #ffffff;
+  /* The lighter navy buttons and chips use, a step up from --main-color. */
+  --navy-mid: #0d4a6e;
+
+  /* Ink. */
+  --ink: #302f2f;
+  --ink-strong: #08324b;
+  --ink-muted: #6b7280;
+  --ink-faint: #9399a3;
+  --ink-on-inverse: #ffffff;
+  /* The brand navy used as text: headings and links on a light surface. */
+  --brand-ink: #08324b;
+
+  /* Lines. */
+  --line: #e3d3c0;
+  --line-soft: #ecebe8;
+  --line-strong: #dcdcdc;
+
+  /* Accents. --gold is for fills and borders; --gold-ink is gold used as
+     text, where it has to stay readable on the surface behind it. */
+  --gold: #cb955b;
+  --gold-ink: #a9743d;
+  /* The number inside a count badge: white on gold in daylight. */
+  --badge-ink: #ffffff;
+  --gold-wash: #fdf7f0;
+
+  --danger: #b3261e;
+  /* A red that stays red when it is a filled button with white text. */
+  --danger-solid: #b3261e;
+  --danger-bg: #fdecec;
+  --danger-line: #f0b4b0;
+  --success: #0f6b4f;
+  --success-bg: #e8f7ee;
+
+  /* Things that sit on top of the page. */
+  --shadow-color: rgba(8, 50, 75, 0.12);
+  --shadow-strong: rgba(8, 50, 75, 0.28);
+  --overlay: rgba(4, 22, 32, 0.55);
+
+  /* The old names, kept so pages that still read them follow the theme. */
+  --gray-color: var(--ink);
+  --category-background: var(--surface-3);
+  --card-color: var(--surface-2);
+  --address-color: var(--ink-muted);
+  --product-text-color: var(--ink-faint);
+}
+
+html[data-theme="dark"] {
+  --main-color: #0a2b3d;
+  --secondary-color: #cb955b;
+  --pink-color: #16303f;
+
+  --surface: #071c29;
+  --surface-2: #0d2634;
+  --surface-3: #143544;
+  --surface-inverse: #04131c;
+  --surface-inverse-ink: #eef5f8;
+  --navy-mid: #12455c;
+
+  --ink: #e4edf1;
+  --ink-strong: #f5fafc;
+  --ink-muted: #a8bcc6;
+  --ink-faint: #8fa5b1;
+  --ink-on-inverse: #eef5f8;
+  --brand-ink: #d7e7ef;
+
+  --line: #1e4152;
+  --line-soft: #17323f;
+  --line-strong: #2a5265;
+
+  --gold: #cb955b;
+  --gold-ink: #e8c193;
+  /* Navy on gold at night, so the badge reads as the accent rather than a
+     second, louder colour sitting on the header. */
+  --badge-ink: #0d2634;
+  --gold-wash: #1b2b33;
+
+  --danger: #ff9d92;
+  --danger-solid: #a3251c;
+  --danger-bg: #3a1c1a;
+  --danger-line: #6b2f2a;
+  --success: #7ed3a6;
+  --success-bg: #102f26;
+
+  --shadow-color: rgba(0, 0, 0, 0.5);
+  --shadow-strong: rgba(0, 0, 0, 0.7);
+  --overlay: rgba(1, 8, 12, 0.72);
+
+  --gray-color: var(--ink);
+  --category-background: var(--surface-3);
+  --card-color: var(--surface-2);
+  --address-color: var(--ink-muted);
+  --product-text-color: var(--ink-faint);
+}
+
+html,
+body {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+/* ==========================================================================
+   Bootstrap.
+
+   Bootstrap 5.3 reads data-bs-theme, so its own components (modal, dropdown,
+   tooltip, pagination, table, form controls, offcanvas, accordion, close
+   button) switch on their own. What it switches to is its stock grey, so the
+   variables below point it at this palette instead.
+   ========================================================================== */
+
+html:root,
+html[data-bs-theme="light"] {
+  --bs-body-bg: var(--surface);
+  --bs-body-color: var(--ink);
+  --bs-emphasis-color: var(--ink-strong);
+  --bs-secondary-color: var(--ink-muted);
+  --bs-secondary-bg: var(--surface-2);
+  --bs-tertiary-bg: var(--surface-3);
+  --bs-border-color: var(--line-soft);
+  --bs-border-color-translucent: rgba(0, 0, 0, 0.1);
+  --bs-heading-color: var(--ink-strong);
+  --bs-link-color: var(--main-color);
+  --bs-link-hover-color: var(--gold-ink);
+  --bs-primary: var(--main-color);
+  --bs-primary-rgb: 8, 50, 75;
+}
+
+html[data-bs-theme="dark"] {
+  --bs-body-bg: var(--surface);
+  --bs-body-color: var(--ink);
+  --bs-emphasis-color: var(--ink-strong);
+  --bs-secondary-color: var(--ink-muted);
+  --bs-secondary-bg: var(--surface-2);
+  --bs-tertiary-bg: var(--surface-3);
+  --bs-border-color: var(--line);
+  --bs-border-color-translucent: rgba(255, 255, 255, 0.14);
+  --bs-heading-color: var(--ink-strong);
+  --bs-link-color: var(--gold-ink);
+  --bs-link-hover-color: var(--gold);
+  --bs-primary: var(--gold);
+  --bs-primary-rgb: 203, 149, 91;
+  --bs-body-color-rgb: 228, 237, 241;
+  --bs-body-bg-rgb: 7, 28, 41;
+  --bs-dark: var(--surface-2);
+  --bs-dark-rgb: 13, 38, 52;
+  --bs-light: var(--surface-3);
+  --bs-light-rgb: 20, 53, 68;
+}
+
+/* ==========================================================================
+   The Bootstrap classes the pages actually use, so a page that says
+   "bg-white" or "text-dark" follows the theme instead of pinning white.
+   ========================================================================== */
+
+html[data-theme="dark"] .bg-white {
+  background-color: var(--surface) !important;
+}
+html[data-theme="dark"] .bg-light {
+  background-color: var(--surface-3) !important;
+}
+html[data-theme="dark"] .bg-body,
+html[data-theme="dark"] .bg-body-tertiary {
+  background-color: var(--surface) !important;
+}
+html[data-theme="dark"] .bg-body-secondary {
+  background-color: var(--surface-2) !important;
+}
+html[data-theme="dark"] .text-dark {
+  color: var(--ink) !important;
+}
+html[data-theme="dark"] .text-black,
+html[data-theme="dark"] .text-body {
+  color: var(--ink) !important;
+}
+html[data-theme="dark"] .text-muted,
+html[data-theme="dark"] .text-secondary {
+  color: var(--ink-muted) !important;
+}
+html[data-theme="dark"] .text-main {
+  color: var(--ink-strong);
+}
+html[data-theme="dark"] .text-sec {
+  color: var(--gold-ink) !important;
+}
+html[data-theme="dark"] .border,
+html[data-theme="dark"] .border-top,
+html[data-theme="dark"] .border-bottom,
+html[data-theme="dark"] .border-start,
+html[data-theme="dark"] .border-end {
+  border-color: var(--line) !important;
+}
+html[data-theme="dark"] .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--ink);
+  --bs-table-border-color: var(--line);
+  --bs-table-striped-bg: var(--surface-2);
+  --bs-table-striped-color: var(--ink);
+  --bs-table-hover-bg: var(--surface-3);
+  --bs-table-hover-color: var(--ink-strong);
+  color: var(--ink);
+}
+html[data-theme="dark"] .table-light,
+html[data-theme="dark"] .table > thead.table-light {
+  --bs-table-bg: var(--surface-3);
+  --bs-table-color: var(--ink-strong);
+  color: var(--ink-strong);
+}
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .form-select {
+  background-color: var(--surface-3);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-theme="dark"] .form-control::placeholder {
+  color: var(--ink-faint);
+}
+html[data-theme="dark"] .form-control:focus,
+html[data-theme="dark"] .form-select:focus {
+  background-color: var(--surface-3);
+  color: var(--ink);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 0.2rem rgba(203, 149, 91, 0.25);
+}
+html[data-theme="dark"] .form-check-input {
+  background-color: var(--surface-3);
+  border-color: var(--line-strong);
+}
+html[data-theme="dark"] .modal-content,
+html[data-theme="dark"] .dropdown-menu,
+html[data-theme="dark"] .offcanvas,
+html[data-theme="dark"] .popover,
+html[data-theme="dark"] .card {
+  background-color: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .dropdown-item {
+  color: var(--ink);
+}
+html[data-theme="dark"] .dropdown-item:hover,
+html[data-theme="dark"] .dropdown-item:focus {
+  background-color: var(--surface-3);
+  color: var(--ink-strong);
+}
+html[data-theme="dark"] .dropdown-divider {
+  border-color: var(--line);
+}
+html[data-theme="dark"] .modal-header,
+html[data-theme="dark"] .modal-footer {
+  border-color: var(--line);
+}
+html[data-theme="dark"] .tooltip-inner {
+  background-color: #0a2130;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+html[data-theme="dark"] .tooltip .tooltip-arrow::before {
+  border-top-color: #0a2130;
+}
+html[data-theme="dark"] .pagination {
+  --bs-pagination-bg: var(--surface-2);
+  --bs-pagination-color: var(--ink);
+  --bs-pagination-border-color: var(--line);
+  --bs-pagination-hover-bg: var(--surface-3);
+  --bs-pagination-hover-color: var(--gold-ink);
+  --bs-pagination-hover-border-color: var(--line);
+  --bs-pagination-active-bg: var(--gold);
+  --bs-pagination-active-border-color: var(--gold);
+  --bs-pagination-active-color: #10202a;
+  --bs-pagination-disabled-bg: var(--surface-2);
+  --bs-pagination-disabled-color: var(--ink-faint);
+  --bs-pagination-disabled-border-color: var(--line);
+}
+html[data-theme="dark"] .btn-close {
+  filter: var(--bs-btn-close-white-filter);
+}
+html[data-theme="dark"] .btn-light {
+  --bs-btn-bg: var(--surface-3);
+  --bs-btn-color: var(--ink);
+  --bs-btn-border-color: var(--line);
+  --bs-btn-hover-bg: var(--line-soft);
+  --bs-btn-hover-color: var(--ink-strong);
+  --bs-btn-hover-border-color: var(--line-strong);
+}
+html[data-theme="dark"] .btn-outline-dark {
+  --bs-btn-color: var(--ink);
+  --bs-btn-border-color: var(--line-strong);
+  --bs-btn-hover-bg: var(--surface-3);
+  --bs-btn-hover-color: var(--ink-strong);
+  --bs-btn-hover-border-color: var(--line-strong);
+}
+html[data-theme="dark"] .btn-white {
+  --bs-btn-bg: var(--surface-2);
+  --bs-btn-color: var(--ink);
+  --bs-btn-border-color: var(--line);
+}
+html[data-theme="dark"] .alert-light {
+  background-color: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-theme="dark"] .list-group-item {
+  background-color: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-theme="dark"] .accordion-item,
+html[data-theme="dark"] .accordion-button {
+  background-color: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-theme="dark"] .accordion-button:not(.collapsed) {
+  background-color: var(--surface-3);
+  color: var(--ink-strong);
+}
+html[data-theme="dark"] .accordion-button::after {
+  filter: invert(1) brightness(1.6);
+}
+html[data-theme="dark"] hr {
+  border-color: var(--line);
+  opacity: 1;
+}
+html[data-theme="dark"] ::selection {
+  background-color: rgba(203, 149, 91, 0.35);
+  color: var(--ink-strong);
+}
+
+/* ==========================================================================
+   The header's own shadow and the page's scrollbar, which are painted by the
+   browser rather than by a component.
+   ========================================================================== */
+
+html[data-theme="dark"] header {
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: var(--surface);
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #21475a;
+  border-radius: 6px;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #2c5a70;
+}
+
+/* ==========================================================================
+   Form controls, everywhere.
+
+   Every control that has no background of its own used to be painted by the
+   browser in its own neutral grey (#3b3b3b in Chrome), which is a colour that
+   is not in this site's palette and looks like a hole in a dark page. These
+   rules give each control the palette surface instead, and cover the states
+   that are easy to forget: placeholder, focus, disabled, error, and the parts
+   the browser draws for us (the file button, the select arrow, the date
+   picker).
+
+   They are written for dark only: daylight keeps the controls it had.
+   ========================================================================== */
+
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="image"]),
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  background-color: var(--surface-3) !important;
+  border: 1px solid var(--line);
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: var(--ink-muted) !important;
+  opacity: 1;
+}
+
+html[data-theme="dark"] input:focus,
+html[data-theme="dark"] textarea:focus,
+html[data-theme="dark"] select:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 0.2rem rgba(203, 149, 91, 0.22) !important;
+  outline: none;
+}
+
+/* A field the page has already told the person about: readable, and still
+   obviously the one to fix. */
+html[data-theme="dark"] .invalid,
+html[data-theme="dark"] input.invalid,
+html[data-theme="dark"] textarea.invalid {
+  background-color: var(--danger-bg) !important;
+  border-color: var(--danger-line) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] input:disabled,
+html[data-theme="dark"] textarea:disabled,
+html[data-theme="dark"] select:disabled,
+html[data-theme="dark"] .form-control:disabled,
+html[data-theme="dark"] .form-select:disabled {
+  background-color: var(--surface-2) !important;
+  color: var(--ink-faint) !important;
+  border-color: var(--line-soft);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* Checkboxes, radios and ranges take the gold instead of the platform blue. */
+html[data-theme="dark"] input[type="checkbox"],
+html[data-theme="dark"] input[type="radio"],
+html[data-theme="dark"] input[type="range"] {
+  accent-color: var(--gold);
+}
+html[data-theme="dark"] input[type="checkbox"],
+html[data-theme="dark"] input[type="radio"] {
+  background-color: var(--surface-3);
+  border-color: var(--line-strong);
+}
+
+/* The button the browser draws inside a file input. */
+html[data-theme="dark"] input[type="file"] {
+  color: var(--ink-muted);
+}
+html[data-theme="dark"] input[type="file"]::file-selector-button {
+  background-color: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.35rem 0.7rem;
+  margin-inline-end: 0.6rem;
+  cursor: pointer;
+}
+
+/* The arrow Bootstrap paints into a select, and the calendar icon a date
+   input draws: both are dark artwork by default. */
+html[data-theme="dark"] .form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23a8bcc6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+html[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+html[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator,
+html[data-theme="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+html[data-theme="dark"] input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) opacity(0.7);
+  cursor: pointer;
+}
+
+html[data-theme="dark"] option {
+  background-color: var(--surface-2);
+  color: var(--ink);
+}
+
+/* The upload box on the listing form: the two little pictures in it are dark
+   line art drawn for a white card, so they are flipped to read on the dark
+   one, and the box gets an edge so it still reads as a place to drop a file. */
+html[data-theme="dark"] .cb-dropzone {
+  background-color: var(--surface-2) !important;
+  border: 2px dashed var(--line) !important;
+}
+html[data-theme="dark"] .cb-dropzone:hover,
+html[data-theme="dark"] .cb-dropzone:focus-within {
+  border-color: var(--gold) !important;
+}
+html[data-theme="dark"] .cb-drop-icon {
+  filter: invert(1) brightness(1.7) saturate(0);
+}

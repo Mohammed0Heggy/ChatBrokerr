@@ -3,6 +3,8 @@ import "bootstrap/dist/js/bootstrap.min.js";
 import "./App.css";
 import "./motion.css";
 import "./mobile-fix.css";
+// Last, so its tokens and its Bootstrap overrides win over Bootstrap's own.
+import "./theme.css";
 import {
   Link,
   Route,
@@ -287,12 +289,12 @@ function App() {
           alignItems: "center",
           justifyContent: "center",
           padding: "1.5rem",
-          background: "linear-gradient(135deg, #08324b 0%, #0d4a6e 100%)",
+          background: "linear-gradient(135deg, #08324b 0%, var(--navy-mid) 100%)",
         }}
       >
         <div
           style={{
-            background: "#fff",
+            background: "var(--surface-2)",
             borderRadius: 20,
             padding: "1.6rem 1.3rem",
             maxWidth: 440,
@@ -301,10 +303,10 @@ function App() {
           }}
         >
           <div style={{ fontSize: "2rem" }}>🚫</div>
-          <h3 style={{ color: "var(--main-color)", fontWeight: 800, marginTop: "0.4rem" }}>
+          <h3 style={{ color: "var(--brand-ink)", fontWeight: 800, marginTop: "0.4rem" }}>
             {t("الحساب ده محظور")}
           </h3>
-          <p style={{ color: "#7a6a55", fontWeight: 600, lineHeight: 1.8 }}>
+          <p style={{ color: "var(--ink-muted)", fontWeight: 600, lineHeight: 1.8 }}>
             {t(
               "مش هتقدر تستخدم الموقع دلوقتي. لو فيه حاجة محتاج توضّحها، كلّم الإدارة من صفحة الشكاوى."
             )}
@@ -315,7 +317,7 @@ function App() {
               display: "inline-block",
               marginTop: "0.4rem",
               background: "var(--secondary-color)",
-              color: "#fff",
+              color: "var(--ink-on-inverse)",
               borderRadius: 12,
               padding: "0.6rem 1rem",
               fontWeight: 700,
@@ -335,9 +337,9 @@ function App() {
               display: "block",
               width: "100%",
               marginTop: "0.6rem",
-              border: "1px solid #EADFD2",
-              background: "#fff",
-              color: "var(--main-color)",
+              border: "1px solid var(--line-soft)",
+              background: "var(--surface-2)",
+              color: "var(--brand-ink)",
               borderRadius: 12,
               padding: "0.55rem",
               fontWeight: 700,
@@ -364,7 +366,7 @@ function App() {
             zIndex: 1600,
             maxWidth: "92vw",
             background: "var(--main-color)",
-            color: "#fff",
+            color: "var(--ink-on-inverse)",
             padding: "0.5rem 1rem",
             borderRadius: 999,
             fontWeight: 700,
@@ -387,7 +389,7 @@ function App() {
             zIndex: 1500,
             maxWidth: "92vw",
             background: "var(--main-color)",
-            color: "#fff",
+            color: "var(--ink-on-inverse)",
             padding: "0.6rem 1rem",
             borderRadius: 12,
             fontWeight: 700,
@@ -424,9 +426,9 @@ function App() {
               maxWidth: 400,
               borderRadius: 24,
               padding: "2rem 1.5rem 1.5rem",
-              color: "#fff",
+              color: "var(--ink-on-inverse)",
               textAlign: "center",
-              background: "linear-gradient(135deg, var(--main-color) 0%, #0d4a6e 100%)",
+              background: "linear-gradient(135deg, var(--main-color) 0%, var(--navy-mid) 100%)",
               boxShadow: "0 25px 60px rgba(8, 50, 75, 0.55)",
               animation: "demoPop 0.45s cubic-bezier(.2,.9,.3,1.2)",
             }}
@@ -480,7 +482,7 @@ function App() {
                 borderRadius: 14,
                 padding: "0.8rem",
                 fontWeight: 800,
-                color: "#fff",
+                color: "var(--ink-on-inverse)",
                 background: "var(--secondary-color)",
               }}
             >

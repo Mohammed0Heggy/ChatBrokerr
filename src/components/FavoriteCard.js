@@ -81,9 +81,9 @@ const FavoriteCard = ({ product }) => {
         flexWrap: "wrap",
         gap: "12px",
         padding: "12px",
-        border: "1px solid #EADFD2",
+        border: "1px solid var(--line-soft)",
         borderRadius: "16px",
-        backgroundColor: "#fff",
+        backgroundColor: "var(--surface-2)",
         cursor: "pointer",
         boxSizing: "border-box",
         width: "100%",
@@ -125,9 +125,10 @@ const FavoriteCard = ({ product }) => {
               margin: 0,
               fontSize: "1rem",
               fontWeight: 600,
-              color: "var(--main-color)",
+              color: "var(--brand-ink)",
               minWidth: 0,
             }}
+            dir="auto"
           >
             {product.title}
           </h6>
@@ -141,7 +142,7 @@ const FavoriteCard = ({ product }) => {
               minWidth: "32px",
               border: 0,
               borderRadius: "50%",
-              backgroundColor: "#FFF1E1",
+              backgroundColor: "var(--gold-wash)",
               color: "#E0245E",
               display: "flex",
               alignItems: "center",
@@ -161,6 +162,7 @@ const FavoriteCard = ({ product }) => {
               fontWeight: 600,
               color: "var(--address-color)",
             }}
+            dir="auto"
           >
             {product.desc}
           </p>
@@ -176,7 +178,7 @@ const FavoriteCard = ({ product }) => {
             }}
           >
             <FontAwesomeIcon style={{ marginLeft: "4px" }} icon={faLocationDot} />
-            {product.city}
+            <span dir="auto">{product.city}</span>
           </p>
         )}
 
@@ -202,7 +204,7 @@ const FavoriteCard = ({ product }) => {
               style={{
                 fontSize: "1rem",
                 fontWeight: 700,
-                color: "var(--main-color)",
+                color: "var(--brand-ink)",
               }}
             >
               {price.toLocaleString("en-US")} {t("جنيه")}
@@ -243,8 +245,8 @@ const FavoriteCard = ({ product }) => {
                   lineHeight: 1.6,
                   whiteSpace: "nowrap",
                   backgroundColor:
-                    deal === "buy" ? "var(--main-color)" : "#FFF1E1",
-                  color: deal === "buy" ? "#fff" : "var(--main-color)",
+                    deal === "buy" ? "var(--main-color)" : "var(--gold-wash)",
+                  color: deal === "buy" ? "var(--ink-on-inverse)" : "var(--brand-ink)",
                 }}
               >
                 {t(DEAL_LABELS[deal])}
@@ -259,7 +261,7 @@ const FavoriteCard = ({ product }) => {
               margin: "6px 0 0",
               fontSize: "0.75rem",
               fontWeight: 600,
-              color: "#d00",
+              color: "var(--danger)",
             }}
           >
             {error}

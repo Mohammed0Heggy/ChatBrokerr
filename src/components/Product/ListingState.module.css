@@ -18,21 +18,21 @@
 }
 
 .badgeSold {
-  background-color: #08324b;
-  color: #fff;
-  border-color: #08324b;
+  background-color: var(--surface-inverse);
+  color: var(--ink-on-inverse);
+  border-color: var(--ink-strong);
 }
 
 .badgeSwapped {
-  background-color: #fff1e1;
-  color: #08324b;
-  border-color: #cb955b;
+  background-color: var(--gold-wash);
+  color: var(--ink-strong);
+  border-color: var(--gold);
 }
 
 .badgeRented {
-  background-color: #cb955b;
-  color: #08324b;
-  border-color: #cb955b;
+  background-color: var(--gold);
+  color: var(--ink-strong);
+  border-color: var(--gold);
 }
 
 .back {
@@ -70,39 +70,39 @@
 }
 
 .btnSold {
-  color: #08324b;
+  color: var(--ink-strong);
 }
 
 .btnSold:hover {
-  background-color: #08324b;
-  color: #fff;
+  background-color: var(--surface-inverse);
+  color: var(--ink-on-inverse);
 }
 
 .btnSwapped {
-  color: #a9743d;
+  color: var(--gold-ink);
 }
 
 .btnSwapped:hover {
-  background-color: #cb955b;
-  color: #fff;
+  background-color: var(--gold);
+  color: var(--ink-on-inverse);
 }
 
 .btnRented {
-  color: #0f6b4f;
+  color: var(--success);
 }
 
 .btnRented:hover {
-  background-color: #0f6b4f;
-  color: #fff;
+  background-color: var(--success);
+  color: var(--ink-on-inverse);
 }
 
 .btnNeutral {
-  color: #555;
+  color: var(--ink-muted);
 }
 
 .btnNeutral:hover {
-  background-color: #555;
-  color: #fff;
+  background-color: var(--ink-muted);
+  color: var(--ink-on-inverse);
 }
 
 .rentBox {

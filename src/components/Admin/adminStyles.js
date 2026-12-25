@@ -1,31 +1,31 @@
 // The look of the admin area and the contact form, in one place.
 //
 // Same palette as the rest of the site (src/App.css :root): navy for anything
-// that acts, gold for accents, #FFF1E1 for the warm panel, #EADFD2 for the
+// that acts, gold for accents, var(--gold-wash) for the warm panel, var(--line) for the
 // hairline. Nothing here invents a new colour.
 
 export const C = {
-  navy: "var(--main-color)",
+  navy: "var(--brand-ink)",
   gold: "var(--secondary-color)",
-  cream: "#FFF1E1",
-  line: "#EADFD2",
-  ink: "#424750",
-  soft: "#7a6a55",
-  red: "#c62828",
-  green: "#1b7f4b",
+  cream: "var(--gold-wash)",
+  line: "var(--line)",
+  ink: "var(--ink)",
+  soft: "var(--ink-muted)",
+  red: "var(--danger)",
+  green: "var(--success)",
 };
 
 export const card = {
   border: `1px solid ${C.line}`,
   borderRadius: 16,
-  background: "#fff",
+  background: "var(--surface-2)",
   padding: "1rem",
 };
 
 export const panel = {
   border: `1px solid ${C.line}`,
   borderRadius: 18,
-  background: "#fff",
+  background: "var(--surface-2)",
   overflow: "hidden",
 };
 
@@ -37,7 +37,7 @@ export const head = {
   flexWrap: "wrap",
   padding: "0.9rem 1rem",
   borderBottom: `1px solid ${C.line}`,
-  background: "#fffdfa",
+  background: "var(--surface-2)",
 };
 
 export const title = {
@@ -76,27 +76,27 @@ export const btn = (kind = "primary", disabled = false) => {
     transition: "transform .12s ease, box-shadow .12s ease",
   };
   if (kind === "primary") {
-    return { ...base, background: C.navy, color: "#fff" };
+    return { ...base, background: "var(--surface-inverse)", color: "var(--ink-on-inverse)" };
   }
   if (kind === "gold") {
-    return { ...base, background: C.gold, color: "#fff" };
+    return { ...base, background: C.gold, color: "var(--ink-on-inverse)" };
   }
   if (kind === "danger") {
-    return { ...base, background: "#fff", color: C.red, border: "1px solid #f3c9c9" };
+    return { ...base, background: "var(--surface-2)", color: C.red, border: "1px solid var(--danger-line)" };
   }
   if (kind === "ghost") {
-    return { ...base, background: "#fff", color: C.navy, border: `1px solid ${C.line}` };
+    return { ...base, background: "var(--surface-2)", color: C.navy, border: `1px solid ${C.line}` };
   }
   return { ...base, background: C.cream, color: C.navy };
 };
 
 export const chip = (tone = "soft") => {
   const tones = {
-    soft: { background: "#f5f0ea", color: C.soft },
-    navy: { background: "#e7eef3", color: C.navy },
-    gold: { background: C.cream, color: "#8a5b16" },
-    green: { background: "#e6f4ec", color: C.green },
-    red: { background: "#fdeaea", color: C.red },
+    soft: { background: "var(--surface-2)", color: C.soft },
+    navy: { background: "var(--surface-3)", color: C.navy },
+    gold: { background: C.cream, color: "var(--gold-ink)" },
+    green: { background: "var(--success-bg)", color: C.green },
+    red: { background: "var(--danger-bg)", color: C.red },
   };
   return {
     ...(tones[tone] || tones.soft),
@@ -118,7 +118,7 @@ export const field = {
   padding: "0.65rem 0.8rem",
   fontSize: "0.9rem",
   color: C.ink,
-  background: "#fff",
+  background: "var(--surface-2)",
   outline: "none",
 };
 

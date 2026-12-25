@@ -91,13 +91,13 @@ header {
   transition: 0.2s;
 }
 .search:has(input:focus) {
-  border-color: var(--secondary-color) !important;
+  border-color: var(--gold-ink) !important;
 }
 .search input {
   outline: none;
 }
 .button {
-  color: var(--main-color);
+  color: var(--brand-ink);
   border: none;
 }
 button.button {
@@ -111,15 +111,52 @@ button.button {
 .bullet {
   width: 8px;
   height: 8px;
-  border: 2px solid white;
+  border: 2px solid var(--surface);
+  background-color: var(--gold);
+  transform: translate(10%, 25%);
+}
+.notifCount {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background-color: var(--gold);
+  color: var(--badge-ink);
+  font-weight: 700;
+  font-size: 0.6rem;
   transform: translate(10%, 25%);
 }
 .amount {
   min-width: 15px;
   min-height: 15px;
-  background-color: var(--secondary-color);
+  padding: 0 2px;
+  background-color: var(--gold);
+  color: var(--badge-ink);
+  font-weight: 700;
   font-size: 0.6rem;
   transform: translate(50%, -50%);
+}
+/* The search is a surface of its own inside the bar, not the browser's
+   default field: at night that default is the muddy grey slab that sat in
+   the middle of the navy header. */
+:global(html[data-theme="dark"]) .search {
+  background-color: var(--surface-3);
+  border-color: var(--line) !important;
+}
+:global(html[data-theme="dark"]) .search input {
+  background-color: transparent;
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .search input::placeholder {
+  color: var(--ink-muted);
+}
+/* Bootstrap's text-black-50 on the magnifier is !important, so this one has
+   to be as well, or the icon stays black on the navy field. */
+:global(html[data-theme="dark"]) .search > button {
+  color: var(--ink-muted) !important;
+}
+:global(html[data-theme="dark"]) .search:has(input:focus) {
+  border-color: var(--gold) !important;
 }
 .aside {
   width: 300px;

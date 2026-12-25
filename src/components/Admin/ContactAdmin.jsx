@@ -82,7 +82,7 @@ const ContactAdmin = ({ open, token, kind = "complaint", productId = null, onClo
         style={{
           width: "100%",
           maxWidth: 480,
-          background: "#fff",
+          background: "var(--surface-2)",
           borderRadius: 20,
           padding: "1.1rem 1.1rem 1.2rem",
           boxShadow: "0 25px 60px rgba(8,50,75,0.35)",

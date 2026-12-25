@@ -1,6 +1,6 @@
 .info {
   transition: 0.2s;
-  border: 1px solid #eee;
+  border: 1px solid var(--surface-3);
 }
 .info input {
   background-color: transparent;
@@ -10,14 +10,14 @@
   color: var(--address-color);
 }
 .info:has(input:focus) {
-  border-color: var(--secondary-color);
+  border-color: var(--gold-ink);
 }
 .info:has(input:focus) svg {
-  color: var(--secondary-color);
+  color: var(--gold-ink);
 }
 .invalid {
   border-color: red !important;
-  background-color: rgb(255, 230, 230);
+  background-color: var(--danger-bg);
 }
 .invalid svg {
   color: red !important;

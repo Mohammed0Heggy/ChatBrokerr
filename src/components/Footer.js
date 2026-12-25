@@ -18,7 +18,7 @@ import { useI18n } from "../i18n";
 import ContactAdmin from "./Admin/ContactAdmin";
 
 const Footer = () => {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   // A complaint, a suggestion or a question lands in the admin's inbox, not in
   // a mailbox nobody reads. Signed-out visitors are sent to sign in first.
   const [contact, setContact] = useState(false);
@@ -52,7 +52,7 @@ const Footer = () => {
                     to={`category/${cat.id}`}
                     className="text-decoration-none text-white"
                   >
-                    {cat.title}
+                    {tc(cat.title)}
                   </Link>
                 ))
               ) : (
@@ -126,22 +126,22 @@ const Footer = () => {
               className={`d-flex justify-content-center gap-3 justify-content-sm-between gap-1 mb-3 pt-2 ${classes.social}`}
             >
               <FontAwesomeIcon
-                style={{ color: "var(--main-color)" }}
+                style={{ color: "var(--brand-ink)" }}
                 className="bg-white rounded-circle p-2"
                 icon={faInstagram}
               />
               <FontAwesomeIcon
-                style={{ color: "var(--main-color)" }}
+                style={{ color: "var(--brand-ink)" }}
                 className="bg-white rounded-circle p-2"
                 icon={faWhatsapp}
               />
               <FontAwesomeIcon
-                style={{ color: "var(--main-color)" }}
+                style={{ color: "var(--brand-ink)" }}
                 className="bg-white rounded-circle p-2"
                 icon={faTwitter}
               />
               <FontAwesomeIcon
-                style={{ color: "var(--main-color)" }}
+                style={{ color: "var(--brand-ink)" }}
                 className="bg-white rounded-circle p-2"
                 icon={faFacebookF}
               />
@@ -153,7 +153,7 @@ const Footer = () => {
                   type="button"
                   onClick={() => setContact(true)}
                   className="border-0 rounded-2 py-2 px-3 mt-2 fw-bold"
-                  style={{ backgroundColor: "var(--secondary-color)", color: "#fff" }}
+                  style={{ backgroundColor: "var(--secondary-color)", color: "var(--ink-on-inverse)" }}
                 >
                   {t("تواصل مع الإدارة")}
                 </button>
@@ -161,7 +161,7 @@ const Footer = () => {
                 <Link
                   to="/?auth=login"
                   className="d-inline-block rounded-2 py-2 px-3 mt-2 fw-bold text-decoration-none"
-                  style={{ backgroundColor: "var(--secondary-color)", color: "#fff" }}
+                  style={{ backgroundColor: "var(--secondary-color)", color: "var(--ink-on-inverse)" }}
                 >
                   {t("سجّل الدخول وكلّم الإدارة")}
                 </Link>

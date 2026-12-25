@@ -215,7 +215,7 @@ const Aside = ({ onClick, closing }) => {
           </button>
           <div>
             <h4
-              style={{ color: "var(--secondary-color)" }}
+              style={{ color: "var(--gold-ink)" }}
               className="mx-3 mt-4 mb-0"
             >
               {t("الفئات")}

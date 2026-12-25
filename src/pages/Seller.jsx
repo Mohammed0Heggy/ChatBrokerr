@@ -63,7 +63,7 @@ const Seller = () => {
             in that shape instead of a spinner on an empty screen. */}
         <div
           className="rounded-4 mb-3"
-          style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2", padding: "1rem" }}
+          style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)", padding: "1rem" }}
         >
           <Skeleton className="mb-2" style={{ height: "1.2rem", width: "45%" }} />
           <Skeleton className="mb-2" style={{ width: "30%" }} />
@@ -83,10 +83,10 @@ const Seller = () => {
   if (error) {
     return (
       <main className="container my-4" dir="rtl">
-        <p className="fw-bold" style={{ color: "var(--main-color)" }}>
+        <p className="fw-bold" style={{ color: "var(--brand-ink)" }}>
           {error}
         </p>
-        <Link to="/" className="fw-semibold" style={{ color: "var(--secondary-color)" }}>
+        <Link to="/" className="fw-semibold" style={{ color: "var(--gold-ink)" }}>
           {t("ارجع للرئيسية")}
         </Link>
       </main>
@@ -109,7 +109,7 @@ const Seller = () => {
     <main className="container my-4" dir="rtl">
       <div
         className="rounded-4 p-3 p-md-4 mb-4"
-        style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+        style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
       >
         <div className="d-flex align-items-center gap-3 flex-wrap">
           <div
@@ -125,7 +125,7 @@ const Seller = () => {
             ) : (
               <div
                 className="w-100 h-100 d-flex align-items-center justify-content-center fw-bold fs-3"
-                style={{ color: "var(--secondary-color)" }}
+                style={{ color: "var(--gold-ink)" }}
               >
                 {(seller.name || "?").trim().charAt(0)}
               </div>
@@ -133,14 +133,14 @@ const Seller = () => {
           </div>
           <div className="flex-grow-1">
             <div className="d-flex align-items-center gap-2 flex-wrap">
-              <h1 className="fs-5 fw-bold mb-0" style={{ color: "var(--main-color)" }}>
+              <h1 className="fs-5 fw-bold mb-0" style={{ color: "var(--brand-ink)" }}>
                 {seller.name}
               </h1>
               {seller.verified && <VerifiedBadge iconOnly />}
               {seller.blocked && (
                 <span
                   className="rounded-pill px-2 py-1"
-                  style={{ fontSize: "0.72rem", backgroundColor: "#f3c9c9", color: "#8a1f1f" }}
+                  style={{ fontSize: "0.72rem", backgroundColor: "var(--danger-line)", color: "var(--danger)" }}
                 >
                   {t("الحساب موقوف")}
                 </span>
@@ -148,13 +148,13 @@ const Seller = () => {
             </div>
             <div
               className="d-flex align-items-center gap-3 flex-wrap mt-2"
-              style={{ fontSize: "0.85rem", color: "#6b5b4a" }}
+              style={{ fontSize: "0.85rem", color: "var(--ink-muted)" }}
             >
               {seller.rating > 0 ? (
-                <span className="fw-semibold" style={{ color: "#b8860b" }}>
+                <span className="fw-semibold" style={{ color: "var(--gold-ink)" }}>
                   <FontAwesomeIcon icon={faStar} className="ms-1" />
                   {seller.rating}
-                  <span className="fw-normal me-1" style={{ color: "#6b5b4a" }}>
+                  <span className="fw-normal me-1" style={{ color: "var(--ink-muted)" }}>
                     ({t("تقييمات: {n}", { n: seller.reviewsCount })})
                   </span>
                 </span>
@@ -194,12 +194,12 @@ const Seller = () => {
         </div>
       </div>
 
-      <p className="fw-bold mb-3" style={{ color: "var(--main-color)" }}>
+      <p className="fw-bold mb-3" style={{ color: "var(--brand-ink)" }}>
         {t("إعلانات {name}", { name: seller.name })}
       </p>
 
       {listings.length === 0 ? (
-        <p style={{ color: "#6b5b4a" }}>
+        <p style={{ color: "var(--ink-muted)" }}>
           {seller.blocked
             ? t("الحساب ده موقوف، فإعلاناته مش معروضة.")
             : t("مفيش إعلانات معروضة للبايع ده دلوقتي.")}

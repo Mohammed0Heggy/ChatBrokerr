@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Spinner from "../../UI/Spinner";
 import { backend } from "../../App";
 import { useI18n } from "../../i18n";
+import searchStyles from "./SearchBox.module.css";
 
 // The header search: as you type, products that match come down under the box.
 // Enter still goes to the full results page.
@@ -129,7 +130,7 @@ const SearchBox = ({ className }) => {
 
       {showDropdown && (
         <div
-          className="position-absolute start-0 end-0 bg-white shadow rounded-2 mt-1 overflow-hidden"
+          className={`position-absolute start-0 end-0 bg-white shadow rounded-2 mt-1 overflow-hidden ${searchStyles.dropdown}`}
           style={{ top: "100%", zIndex: 1050 }}
         >
           {loading && items.length === 0 ? (

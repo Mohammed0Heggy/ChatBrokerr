@@ -110,12 +110,12 @@ const Auth = (props) => {
         <span className="text-sec">Chat</span> Broker
       </h5>
       {isLogin && !sentTo && !resetStep && !existsFor && (
-        <h6 style={{ color: "#424750" }} className={`${classes.hello} mb-0`}>
+        <h6 style={{ color: "var(--ink)" }} className={`${classes.hello} mb-0`}>
           {t("مرحبًا بك")}
         </h6>
       )}
       {heading && (
-        <p style={{ color: "var(--main-color)" }} className="fw-semibold mb-2">
+        <p style={{ color: "var(--brand-ink)" }} className="fw-semibold mb-2">
           {heading}
         </p>
       )}

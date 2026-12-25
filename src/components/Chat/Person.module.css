@@ -1,7 +1,7 @@
 .person:hover {
-  background-color: #fcf8f3;
+  background-color: var(--gold-wash);
 }
 
 .person.active {
-  background-color: #fff2e2;
+  background-color: var(--gold-wash);
 }

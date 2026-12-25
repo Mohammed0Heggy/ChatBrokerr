@@ -77,9 +77,14 @@ export const loadCatalog = () => {
       for (let page = start; page < start + BATCH && page <= lastPage; page += 1) {
         pages.push(page);
       }
+      // Every page asks for the same size as the first one. Without the limit
+      // here the endpoint answers with its default five per page while
+      // `last_page` was counted at fifty, so pages 2..n came back as rows
+      // already on page 1 and the assistant answered from the first fifty
+      // listings of a catalogue of 153.
       const batch = await Promise.all(
         pages.map((page) =>
-          fetchJson(`${backend}/products?page=${page}`)
+          fetchJson(`${backend}/products?page=${page}&limit=${PAGE_SIZE}`)
             .then(listFrom)
             .catch(() => [])
         )

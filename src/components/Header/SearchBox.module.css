@@ -1,0 +1,8 @@
+/* The results panel under the search box. In daylight it is the white card it
+   has always been; at night it lifts one step off the page and takes the same
+   hairline as the rest of the cards, so it does not melt into the page. */
+:global(html[data-theme="dark"]) .dropdown {
+  background-color: var(--surface-2) !important;
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 34px var(--shadow-strong) !important;
+}

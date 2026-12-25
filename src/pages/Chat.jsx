@@ -280,7 +280,7 @@ const Chat = () => {
         <div className="w-100 text-center my-5 py-5">
           <FontAwesomeIcon
             icon={faComments}
-            style={{ fontSize: "2.5rem", color: "var(--secondary-color)" }}
+            style={{ fontSize: "2.5rem", color: "var(--gold-ink)" }}
           />
           <p className="fw-semibold mt-3">سجّل الدخول الأول علشان تكلّم البائع.</p>
           <a

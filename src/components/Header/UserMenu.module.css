@@ -1,0 +1,152 @@
+/* The account trigger and the panel under it. The panel is a small card that
+   sits on top of the page, in the same palette as the rest of the site. */
+.wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+.trigger {
+  border: none;
+  color: var(--brand-ink);
+  border-radius: 10px;
+  transition: background-color 0.15s, color 0.15s;
+}
+.trigger:hover,
+.triggerOpen {
+  background-color: var(--surface-3);
+  color: var(--brand-ink);
+}
+.label {
+  white-space: nowrap;
+}
+.name {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The photo is the person's own picture, cropped to a circle. No photo means
+   the user glyph is used instead, never a stand-in portrait. */
+.avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--gold);
+  flex: 0 0 auto;
+}
+.chevron {
+  font-size: 0.65rem;
+  opacity: 0.75;
+  transition: transform 0.15s;
+}
+.chevronUp {
+  transform: rotate(180deg);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  min-width: 240px;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px var(--shadow-strong);
+  padding: 0.4rem;
+  z-index: 1001;
+  animation: menu-in 0.14s ease-out;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem 0.7rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+.headPhoto {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--gold);
+  flex: 0 0 auto;
+}
+.headGlyph {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--surface-3);
+  color: var(--brand-ink);
+  flex: 0 0 auto;
+}
+.headText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.headName {
+  font-weight: 700;
+  color: var(--ink-strong);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.headMail {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.6rem 0.65rem;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 0.85rem;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.item svg {
+  width: 1rem;
+  color: var(--gold-ink);
+  flex: 0 0 auto;
+}
+.item:hover,
+.item:focus-visible {
+  background-color: var(--surface-3);
+  color: var(--ink-strong);
+  outline: none;
+}
+.logout {
+  color: var(--danger);
+  border-top: 1px solid var(--line-soft);
+  border-radius: 0 0 10px 10px;
+  margin-top: 0.25rem;
+}
+.logout svg {
+  color: var(--danger);
+}
+.logout:hover {
+  background-color: var(--danger-bg);
+  color: var(--danger);
+}

@@ -22,7 +22,7 @@ const Slider = () => {
         {items.map((item, index) => (
           <Carousel.Item
             key={index}
-            style={{ background: "#CBBCA4" }}
+            style={{ background: "var(--surface-3)" }}
             interval={3000}
           >
             <div className="d-flex gap-3 justify-content-center align-items-center">

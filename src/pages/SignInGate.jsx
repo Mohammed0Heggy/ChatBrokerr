@@ -32,15 +32,15 @@ const SignInGate = ({ title }) => {
     <main className="container my-5" dir="rtl">
       <div
         className="mx-auto text-center rounded-4 p-4"
-        style={{ maxWidth: 460, backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+        style={{ maxWidth: 460, backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
       >
         <div className="fs-2 mb-2">
-          <FontAwesomeIcon icon={faLock} style={{ color: "var(--secondary-color)" }} />
+          <FontAwesomeIcon icon={faLock} style={{ color: "var(--gold-ink)" }} />
         </div>
-        <p className="fw-bold mb-2" style={{ color: "var(--main-color)" }}>
+        <p className="fw-bold mb-2" style={{ color: "var(--brand-ink)" }}>
           {title || t("الصفحة دي محتاجة حساب")}
         </p>
-        <p className="mb-3" style={{ color: "#6b5b4a", fontSize: "0.9rem" }}>
+        <p className="mb-3" style={{ color: "var(--ink-muted)", fontSize: "0.9rem" }}>
           {t("سجّل الدخول أو اعمل حساب جديد، وهترجع لنفس الصفحة اللي كنت فيها.")}
         </p>
         <div className="d-flex gap-2 justify-content-center flex-wrap">
@@ -56,7 +56,7 @@ const SignInGate = ({ title }) => {
             type="button"
             onClick={() => open("register")}
             className="btn rounded-pill px-4 py-2 fw-semibold"
-            style={{ backgroundColor: "#fff", color: "var(--main-color)", border: "1px solid #EADFD2" }}
+            style={{ backgroundColor: "var(--surface-2)", color: "var(--brand-ink)", border: "1px solid var(--line-soft)" }}
           >
             {t("حساب جديد")}
           </button>
@@ -64,7 +64,7 @@ const SignInGate = ({ title }) => {
         <Link
           to="/"
           className="d-inline-flex align-items-center gap-1 mt-3 text-decoration-none"
-          style={{ color: "#6b5b4a", fontSize: "0.85rem" }}
+          style={{ color: "var(--ink-muted)", fontSize: "0.85rem" }}
         >
           <FontAwesomeIcon icon={faArrowRight} />
           {t("أو كمّل تصفح الموقع")}

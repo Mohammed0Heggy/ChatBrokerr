@@ -20,7 +20,7 @@ const govs = GOVS;
 //   "She works the night by the water she is gonna astry so far away from my father's daughter. She just wants a life for her baby all on her own no one will come she's gonna save him. She tells him ooh love no one's ever gonna hurt you love I'm gonna give you all of my love nobody matters like you. She tell him your life ain't going be nothing like my life you're gonna grow and have a good life I'm gonna do what I've got to do. so rockabye baby rockabye I'm gonna rock you rockabye baby don't you cry somebody's got you. Now she gotta six-year old trying to keep him warm trying to keep out the cold. When he looks in her eyes he don't know he's safe when she says: she tells him ooh love. nobody's gonna hurt you love I'm gonna give you all of my love nobody matters like you. She tells him your life ain't going be nothing like my life you're gonna grow and have a good life I'm gonna do what I've got to do. so rockabye baby rockabye I'm gonna rock you.";
 
 const NewProduct = () => {
-  const { t, lang } = useI18n();
+  const { t, tc, lang } = useI18n();
   const {
     categories,
     loading: catsLoading,
@@ -445,7 +445,7 @@ const NewProduct = () => {
           {/* Where you are in the form, and a way to jump. */}
           <div
             className="d-flex gap-2 my-3 p-2 rounded-3 flex-wrap"
-            style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+            style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
           >
             {STEPS.map((item, index) => (
               <button
@@ -455,8 +455,8 @@ const NewProduct = () => {
                 className="btn btn-sm border-0 rounded-pill px-3 fw-semibold"
                 style={
                   step === item.key
-                    ? { backgroundColor: "var(--secondary-color)", color: "#fff" }
-                    : { backgroundColor: "#fff", color: "var(--main-color)" }
+                    ? { backgroundColor: "var(--secondary-color)", color: "var(--ink-on-inverse)" }
+                    : { backgroundColor: "var(--surface-2)", color: "var(--brand-ink)" }
                 }
               >
                 {index + 1}. {t(item.label)}
@@ -466,9 +466,9 @@ const NewProduct = () => {
           {draftRestored && (
             <div
               className="d-flex align-items-center gap-2 rounded-3 p-2 mb-2"
-              style={{ backgroundColor: "#F4F8F5", border: "1px solid #D8E9DE" }}
+              style={{ backgroundColor: "var(--success-bg)", border: "1px solid var(--line)" }}
             >
-              <span style={{ fontSize: "0.82rem", color: "#2f5d45" }}>
+              <span style={{ fontSize: "0.82rem", color: "var(--success)" }}>
                 {t("رجّعنا اللي كتبته آخر مرة. الصور مش بتتحفظ، اختارها تاني.")}
               </span>
               <button
@@ -482,7 +482,7 @@ const NewProduct = () => {
                   setDraftRestored(false);
                 }}
                 className="btn btn-sm border-0 bg-transparent fw-semibold me-auto"
-                style={{ color: "#b23b3b", fontSize: "0.8rem" }}
+                style={{ color: "var(--danger)", fontSize: "0.8rem" }}
               >
                 {t("امسح المسودة")}
               </button>
@@ -491,7 +491,7 @@ const NewProduct = () => {
           {isEdit && !!currentImages.length && (
             <div
               className="my-4 p-2 rounded-2"
-              style={{ backgroundColor: "#FFF1E1" }}
+              style={{ backgroundColor: "var(--gold-wash)" }}
             >
               <p className="fw-semibold mb-2" style={{ fontSize: "0.9rem" }}>
                 {t("الصور الحالية")}
@@ -548,7 +548,7 @@ const NewProduct = () => {
                 >
                   {categories.map((cat) => (
                     <option key={cat.id} value={JSON.stringify(cat)}>
-                      {cat.title}
+                      {tc(cat.title)}
                     </option>
                   ))}
                 </select>
@@ -602,8 +602,8 @@ const NewProduct = () => {
                     onClick={() => toggleDeal(option.value)}
                     className="flex-grow-1 p-2 rounded-2 border transition-main fw-semibold d-flex align-items-center justify-content-center gap-1"
                     style={{
-                      backgroundColor: active ? "var(--main-color)" : "#FFF1E1",
-                      color: active ? "white" : "var(--main-color)",
+                      backgroundColor: active ? "var(--main-color)" : "var(--gold-wash)",
+                      color: active ? "var(--ink-on-inverse)" : "var(--brand-ink)",
                       borderColor: active ? "var(--main-color)" : "#F0D8BE",
                     }}
                   >
@@ -639,13 +639,13 @@ const NewProduct = () => {
                     condition === option.value
                       ? {
                           backgroundColor: "var(--secondary-color)",
-                          color: "#fff",
+                          color: "var(--ink-on-inverse)",
                           borderColor: "var(--secondary-color)",
                         }
                       : {
-                          backgroundColor: "#fff",
-                          color: "var(--main-color)",
-                          borderColor: "#EADFD2",
+                          backgroundColor: "var(--surface-2)",
+                          color: "var(--brand-ink)",
+                          borderColor: "var(--line-soft)",
                         }
                   }
                 >
@@ -830,9 +830,9 @@ const NewProduct = () => {
           {verifyNeeded && (
             <div
               className="mt-3 p-3 rounded-3 text-center"
-              style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+              style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
             >
-              <p className="mb-2 fw-semibold" style={{ color: "var(--main-color)" }}>
+              <p className="mb-2 fw-semibold" style={{ color: "var(--brand-ink)" }}>
                 {t("الحساب الموثّق بينشر من غير حد، وبياخد علامة «موثّق» جنب اسمه.")}
               </p>
               <Link
@@ -847,13 +847,13 @@ const NewProduct = () => {
           {saved && (
             <div
               className="mt-4 p-3 rounded-3"
-              style={{ backgroundColor: "#FFF1E1", fontSize: "0.9rem" }}
+              style={{ backgroundColor: "var(--gold-wash)", fontSize: "0.9rem" }}
             >
               <p className="fw-semibold text-main mb-2">
                 {t("تم إضافة المنتج رقم {id}", { id: saved.id })}
               </p>
               <p className="mb-1">
-                {t("التصنيف: {category}", { category: saved.category })}
+                {t("التصنيف: {category}", { category: tc(saved.category) })}
               </p>
               <p className="mb-1">{t("المكان: {city}", { city: saved.city })}</p>
               <p className="mb-0">{t("نوع العرض: {deal}", { deal: saved.deal })}</p>

@@ -30,7 +30,7 @@ const VerifiedBadge = ({ size = "sm", iconOnly = false, className = "" }) => {
         fontSize: scale.fontSize,
         padding: scale.padding,
         borderRadius: 999,
-        background: "#e6f4ec",
+        background: "var(--success-bg)",
         color: C.green,
         fontWeight: 800,
         whiteSpace: "nowrap",

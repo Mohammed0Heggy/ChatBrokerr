@@ -116,7 +116,7 @@ const Profile = () => {
           type="button"
           onClick={() => openContact("complaint")}
           className="py-2 px-3 border-0 rounded-2 fw-semibold d-flex align-items-center gap-2"
-          style={{ backgroundColor: "#FFF1E1", color: "var(--main-color)" }}
+          style={{ backgroundColor: "var(--gold-wash)", color: "var(--brand-ink)" }}
         >
           <FontAwesomeIcon icon={faHeadset} />
           {t("تواصل مع الإدارة")}
@@ -125,7 +125,7 @@ const Profile = () => {
           type="button"
           onClick={handleLogout}
           className="ms-auto py-2 px-3 border-0 rounded-2 fw-semibold d-flex align-items-center gap-2"
-          style={{ backgroundColor: "#FFF1E1", color: "#d00" }}
+          style={{ backgroundColor: "var(--gold-wash)", color: "var(--danger)" }}
         >
           <FontAwesomeIcon icon={faRightFromBracket} />
           {t("تسجيل الخروج")}
@@ -136,8 +136,8 @@ const Profile = () => {
           className="py-2 px-3 rounded-2 fw-semibold d-flex align-items-center gap-2"
           style={{
             backgroundColor: "transparent",
-            color: "#d00",
-            border: "1px solid #f3c9c9",
+            color: "var(--danger)",
+            border: "1px solid var(--danger-line)",
           }}
         >
           <FontAwesomeIcon icon={faUserSlash} />

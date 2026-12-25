@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 20,
   },
-  rateText: { color: "#ffffff", fontSize: 11, fontWeight: "700" },
+  rateText: { color: "var(--ink-on-inverse)", fontSize: 11, fontWeight: "700" },
   body: { padding: 10, gap: 4 },
   title: { color: colors.text, fontSize: 13, fontWeight: "700", lineHeight: 19, textAlign: "right", writingDirection: "rtl" },
   priceRow: { flexDirection: "row-reverse", alignItems: "baseline", gap: 4 },

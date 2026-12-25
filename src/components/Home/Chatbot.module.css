@@ -3,7 +3,10 @@
   z-index: 999;
 }
 .chatbot > button {
-  background-color: var(--main-color);
+  background-color: var(--surface-inverse);
+  /* The robot is drawn in the current colour, so the button decides it:
+     white on the navy disc by day. */
+  color: #fff;
   transform: rotate(30deg);
   box-shadow: 1px 2px 10px #08324b64;
   bottom: 30px;
@@ -11,7 +14,42 @@
 }
 .active {
   transform: rotate(0deg) !important;
-  background-color: var(--secondary-color) !important;
+  background-color: var(--gold-ink) !important;
+}
+
+/* At night the disc was the same near-black as the page behind it, so the
+   launcher disappeared into the navy. It is the gold accent now, with the
+   robot cut out of it in the dark navy, and it keeps its own shadow so it
+   still reads over a dark card or a photo. */
+:global(html[data-theme="dark"]) .chatbot > button {
+  background-color: var(--gold);
+  color: var(--badge-ink);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(203, 149, 91, 0.6),
+    0 0 22px rgba(203, 149, 91, 0.25);
+}
+:global(html[data-theme="dark"]) .chatbot > button:hover {
+  background-color: #d9a76f;
+  transform: rotate(30deg) translateY(-2px);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(203, 149, 91, 0.8),
+    0 0 26px rgba(203, 149, 91, 0.35);
+}
+/* Open: the disc steps back to the raised surface and keeps a gold ring, so
+   the button says "press to close" instead of looking the same as before. */
+:global(html[data-theme="dark"]) .active {
+  background-color: var(--surface-2) !important;
+  color: var(--gold) !important;
+  box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgba(0, 0, 0, 0.55);
+}
+/* The panel itself: on the dark page a white card is a hole, so it takes the
+   same raised surface and hairline as the rest of the cards. */
+:global(html[data-theme="dark"]) .box {
+  background-color: var(--surface-2) !important;
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+:global(html[data-theme="dark"]) .box > button {
+  background-color: var(--surface-3) !important;
+  color: var(--ink) !important;
 }
 .box {
   box-shadow: 1px 2px 10px rgba(0, 0, 0, 0.171);
@@ -20,7 +58,7 @@
   bottom: calc(100% + 90px);
   display: flex;
   flex-direction: column;
-  height: min(520px, calc(100vh - 170px));
+  height: min(660px, calc(100vh - 120px));
 }
 .box > div {
   height: 100%;
@@ -53,7 +91,7 @@
   width: 30px;
   height: 30px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.171);
-  color: var(--main-color);
+  color: var(--brand-ink);
 }
 .box > div {
   min-width: 450px;
@@ -66,10 +104,28 @@
 }
 @media (max-width: 575.9px) {
   .box img {
-    width: 150px;
+    width: 96px;
   }
   .box > div {
     min-width: calc(100vw - 100px);
+  }
+}
+/* The welcome picture was drawn at its natural size, which is most of the
+   panel. It is capped here and keeps its proportions, so the greeting, the
+   chips and the field fit without turning the panel into a long scroll. */
+.mascot {
+  display: block;
+  height: 180px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  margin: 0 auto;
+}
+@media (max-width: 575.9px) {
+  /* Below this width the panel already scales its pictures down. */
+  .box img.mascot {
+    width: auto;
+    height: 96px;
   }
 }
 .bullet {
@@ -90,13 +146,13 @@
 }
 .send {
   transform: rotateY(180deg);
-  color: var(--main-color);
+  color: var(--brand-ink);
 }
 .form {
   transition: 0.2s;
 }
 .form:has(input:focus) {
-  border-color: var(--secondary-color) !important;
+  border-color: var(--gold-ink) !important;
 }
 
 /* ------------------------- product finder conversation ------------------- */
@@ -135,12 +191,12 @@
 }
 .botBubble {
   background-color: var(--pink-color);
-  color: var(--main-color);
+  color: var(--brand-ink);
   border-top-left-radius: 0;
 }
 .userBubble {
-  background-color: var(--main-color);
-  color: #fff;
+  background-color: var(--surface-inverse);
+  color: var(--ink-on-inverse);
   border-top-right-radius: 0;
 }
 .chips {
@@ -151,15 +207,15 @@
 .chip {
   font-size: 0.78rem;
   border: 1px solid var(--secondary-color);
-  background-color: #fff;
-  color: var(--main-color);
+  background-color: var(--surface-2);
+  color: var(--brand-ink);
   border-radius: 999px;
   padding: 0.2rem 0.65rem;
   transition: 0.15s;
 }
 .chip:hover {
-  background-color: var(--secondary-color);
-  color: #fff;
+  background-color: var(--gold-ink);
+  color: var(--ink-on-inverse);
 }
 .results {
   display: grid;
@@ -206,5 +262,47 @@
 .thinking {
   font-size: 0.8rem;
   font-style: italic;
-  color: var(--secondary-color);
+  color: var(--gold-ink);
+}
+
+/* The field inside the panel: without a background of its own the browser
+   paints its default field grey, which is the slab that showed in the middle
+   of the dark panel. */
+:global(html[data-theme="dark"]) .form {
+  background-color: var(--surface-3);
+  border-color: var(--line) !important;
+}
+:global(html[data-theme="dark"]) .form input {
+  background-color: transparent;
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .form input::placeholder {
+  color: var(--ink-muted);
+}
+
+/* The conversation area used to show the platform's own scrollbar: a brown
+   track with arrows inside a dark card. Thin, transparent track, a thumb in
+   the line colour that turns gold under the pointer, and no arrow buttons. */
+:global(html[data-theme="dark"]) .messages {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-faint) transparent;
+}
+:global(html[data-theme="dark"]) .messages::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+:global(html[data-theme="dark"]) .messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+:global(html[data-theme="dark"]) .messages::-webkit-scrollbar-thumb {
+  background-color: var(--ink-faint);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+:global(html[data-theme="dark"]) .messages::-webkit-scrollbar-thumb:hover {
+  background-color: var(--gold-ink);
+}
+:global(html[data-theme="dark"]) .messages::-webkit-scrollbar-button {
+  display: none;
 }

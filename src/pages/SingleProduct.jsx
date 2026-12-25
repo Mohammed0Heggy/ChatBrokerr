@@ -130,7 +130,7 @@ const SingleProduct = () => {
       {!loading && !error && product ? (
         <div
           className="d-flex align-items-center gap-3 flex-wrap mb-3"
-          style={{ fontSize: "0.82rem", color: "#6b5b4a" }}
+          style={{ fontSize: "0.82rem", color: "var(--ink-muted)" }}
         >
           {postedAgo ? <span>{postedAgo}</span> : null}
           {views != null ? (
@@ -143,7 +143,7 @@ const SingleProduct = () => {
             type="button"
             onClick={share}
             className="btn btn-sm border-0 bg-transparent p-0 d-flex align-items-center gap-1"
-            style={{ color: "var(--main-color)", fontWeight: 600 }}
+            style={{ color: "var(--brand-ink)", fontWeight: 600 }}
           >
             <FontAwesomeIcon icon={faShareNodes} />
             {t("شارك الإعلان")}
@@ -202,7 +202,7 @@ const SingleProduct = () => {
           {loading ? (
             <div
               className="rounded-3 p-3"
-              style={{ border: "1px solid #EADFD2", backgroundColor: "#fff" }}
+              style={{ border: "1px solid var(--line-soft)", backgroundColor: "var(--surface-2)" }}
             >
               <div className="d-flex align-items-center gap-2 mb-3">
                 <Skeleton
@@ -219,12 +219,12 @@ const SingleProduct = () => {
           ) : (
             <div
               className="rounded-3 p-3"
-              style={{ border: "1px solid #EADFD2", backgroundColor: "#fff" }}
+              style={{ border: "1px solid var(--line-soft)", backgroundColor: "var(--surface-2)" }}
             >
               <div className="d-flex align-items-center gap-2">
                 <div
                   className="rounded-circle overflow-hidden flex-shrink-0"
-                  style={{ width: 46, height: 46, backgroundColor: "#FFF1E1" }}
+                  style={{ width: 46, height: 46, backgroundColor: "var(--gold-wash)" }}
                 >
                   {product?.user?.image ? (
                     <img
@@ -235,7 +235,7 @@ const SingleProduct = () => {
                   ) : (
                     <div
                       className="w-100 h-100 d-flex align-items-center justify-content-center fw-bold"
-                      style={{ color: "var(--secondary-color)" }}
+                      style={{ color: "var(--gold-ink)" }}
                     >
                       {(product?.user?.name || "?").trim().charAt(0)}
                     </div>
@@ -245,17 +245,17 @@ const SingleProduct = () => {
                   <Link
                     to={`/seller/${product?.user?.id}`}
                     className="fw-bold text-decoration-none d-flex align-items-center gap-1"
-                    style={{ color: "var(--main-color)", fontSize: "0.95rem" }}
+                    style={{ color: "var(--brand-ink)", fontSize: "0.95rem" }}
                   >
                     {product?.user.name}
                     {product?.user?.verified && <VerifiedBadge iconOnly />}
                   </Link>
-                  <div style={{ fontSize: "0.75rem", color: "#6b5b4a" }}>
+                  <div style={{ fontSize: "0.75rem", color: "var(--ink-muted)" }}>
                     {seller && seller.rating > 0 ? (
-                      <span className="fw-semibold" style={{ color: "#b8860b" }}>
+                      <span className="fw-semibold" style={{ color: "var(--gold-ink)" }}>
                         <FontAwesomeIcon icon={faStar} className="ms-1" />
                         {seller.rating}
-                        <span className="fw-normal me-1" style={{ color: "#6b5b4a" }}>
+                        <span className="fw-normal me-1" style={{ color: "var(--ink-muted)" }}>
                           ({seller.reviewsCount})
                         </span>
                       </span>
@@ -268,7 +268,7 @@ const SingleProduct = () => {
               </div>
 
               {seller ? (
-                <p className="mb-2 mt-2" style={{ fontSize: "0.78rem", color: "#6b5b4a" }}>
+                <p className="mb-2 mt-2" style={{ fontSize: "0.78rem", color: "var(--ink-muted)" }}>
                   {t("إعلانات: {n}", { n: seller.listingsCount })}
                 </p>
               ) : null}
@@ -276,7 +276,7 @@ const SingleProduct = () => {
               <Link
                 to={`/seller/${product?.user?.id}`}
                 className="d-block text-center rounded-2 py-2 fw-semibold text-decoration-none"
-                style={{ backgroundColor: "#FFF1E1", color: "var(--main-color)", fontSize: "0.85rem" }}
+                style={{ backgroundColor: "var(--gold-wash)", color: "var(--brand-ink)", fontSize: "0.85rem" }}
               >
                 {t("شوف كل إعلاناته")}
               </Link>
@@ -284,7 +284,7 @@ const SingleProduct = () => {
               {rented ? (
                 <span
                   className="d-block text-center rounded-2 py-2 mt-2 fw-semibold"
-                  style={{ backgroundColor: "#f4efe8", color: "#7a6a55", fontSize: "0.85rem" }}
+                  style={{ backgroundColor: "var(--surface-2)", color: "var(--ink-muted)", fontSize: "0.85rem" }}
                 >
                   {rentUntil
                     ? t("التواصل بيتفتح بعد {date}.", { date: rentUntil })
@@ -315,10 +315,10 @@ const SingleProduct = () => {
             style={{ zIndex: 1200 }}
           >
             <div className="flex-grow-1">
-              <p className="mb-0 fw-bold" style={{ color: "var(--main-color)" }}>
+              <p className="mb-0 fw-bold" style={{ color: "var(--brand-ink)" }}>
                 {money(product.price ?? product.amount)} {t("جنيه")}
               </p>
-              <span style={{ fontSize: "0.72rem", color: "#6b5b4a" }}>
+              <span style={{ fontSize: "0.72rem", color: "var(--ink-muted)" }}>
                 {product.city}
               </span>
             </div>

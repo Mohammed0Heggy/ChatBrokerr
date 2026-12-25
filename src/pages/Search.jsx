@@ -146,8 +146,8 @@ const Search = () => {
   const selectClass =
     "form-select form-select-sm w-auto rounded-3 border-0 shadow-none";
   const selectStyle = {
-    backgroundColor: "#FFF1E1",
-    color: "var(--main-color)",
+    backgroundColor: "var(--gold-wash)",
+    color: "var(--brand-ink)",
     fontWeight: 600,
     minWidth: 118,
   };
@@ -213,7 +213,7 @@ const Search = () => {
 
       <div
         className="d-flex align-items-center gap-1 rounded-3 px-2"
-        style={{ backgroundColor: "#FFF1E1", height: 32 }}
+        style={{ backgroundColor: "var(--gold-wash)", height: 32 }}
       >
         <input
           type="number"
@@ -228,9 +228,9 @@ const Search = () => {
             if (event.key === "Enter") setFilter("min", min);
           }}
           className="border-0 bg-transparent shadow-none"
-          style={{ width: 58, color: "var(--main-color)", fontWeight: 600 }}
+          style={{ width: 58, color: "var(--brand-ink)", fontWeight: 600 }}
         />
-        <span style={{ color: "#b9a894" }}>—</span>
+        <span style={{ color: "var(--ink-faint)" }}>—</span>
         <input
           type="number"
           inputMode="numeric"
@@ -244,9 +244,9 @@ const Search = () => {
             if (event.key === "Enter") setFilter("max", max);
           }}
           className="border-0 bg-transparent shadow-none"
-          style={{ width: 58, color: "var(--main-color)", fontWeight: 600 }}
+          style={{ width: 58, color: "var(--brand-ink)", fontWeight: 600 }}
         />
-        <span style={{ fontSize: "0.75rem", color: "#8a7a68" }}>{t("جنيه")}</span>
+        <span style={{ fontSize: "0.75rem", color: "var(--ink-muted)" }}>{t("جنيه")}</span>
       </div>
 
       {activeCount > 0 && (
@@ -254,7 +254,7 @@ const Search = () => {
           type="button"
           onClick={clearFilters}
           className="btn btn-sm border-0 d-flex align-items-center gap-1 rounded-pill"
-          style={{ backgroundColor: "transparent", color: "#b23b3b", fontWeight: 600 }}
+          style={{ backgroundColor: "transparent", color: "var(--danger)", fontWeight: 600 }}
         >
           <FontAwesomeIcon icon={faXmark} />
           {t("امسح الفلاتر")}
@@ -295,19 +295,19 @@ const Search = () => {
               style={{
                 width: 58,
                 height: 58,
-                backgroundColor: "#FFF1E1",
-                color: "var(--secondary-color)",
+                backgroundColor: "var(--gold-wash)",
+                color: "var(--gold-ink)",
                 fontSize: "1.3rem",
               }}
             >
               <FontAwesomeIcon icon={faMagnifyingGlass} />
             </div>
-            <p className="fw-bold mb-2" style={{ color: "var(--main-color)" }}>
+            <p className="fw-bold mb-2" style={{ color: "var(--brand-ink)" }}>
               {term
                 ? t("مفيش حاجة اسمها «{term}» دلوقتي", { term })
                 : t("مفيش نتايج بالفلاتر دي")}
             </p>
-            <p className="mb-3" style={{ color: "#6b5b4a", fontSize: "0.9rem" }}>
+            <p className="mb-3" style={{ color: "var(--ink-muted)", fontSize: "0.9rem" }}>
               {t(
                 "جرّب كلمة أوسع أو اكتب اسم الحاجة بطريقة تانية. ولو كنت حاطط فلاتر، شيل واحد أو اتنين، أو ابدأ من الأقسام."
               )}
@@ -327,9 +327,9 @@ const Search = () => {
                 to="/"
                 className="btn rounded-pill px-4 py-2 fw-semibold text-decoration-none"
                 style={{
-                  backgroundColor: "#FFF1E1",
-                  color: "var(--main-color)",
-                  border: "1px solid #EADFD2",
+                  backgroundColor: "var(--gold-wash)",
+                  color: "var(--brand-ink)",
+                  border: "1px solid var(--line-soft)",
                 }}
               >
                 {t("تصفح الأقسام")}
@@ -348,7 +348,7 @@ const Search = () => {
         <button
           onClick={() => setPage((prev) => prev + 1)}
           className="d-block mx-auto border bg-transparent rounded-2 px-3 py-2 fw-semibold"
-          style={{ color: "var(--main-color)" }}
+          style={{ color: "var(--brand-ink)" }}
         >
           {t("عرض المزيد")}
         </button>
@@ -360,7 +360,7 @@ const Search = () => {
     <main className="container my-3">
       <h1
         className="fw-bold mb-3"
-        style={{ fontSize: "1.2rem", color: "var(--main-color)" }}
+        style={{ fontSize: "1.2rem", color: "var(--brand-ink)" }}
       >
         {heading}
       </h1>
@@ -372,7 +372,7 @@ const Search = () => {
           type="button"
           onClick={() => setShowFilters((prev) => !prev)}
           className="btn w-100 d-flex align-items-center justify-content-center gap-2 rounded-3 fw-semibold"
-          style={{ backgroundColor: "#FFF1E1", color: "var(--main-color)" }}
+          style={{ backgroundColor: "var(--gold-wash)", color: "var(--brand-ink)" }}
         >
           <FontAwesomeIcon icon={faFilter} />
           {t("الفلاتر")}

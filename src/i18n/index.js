@@ -22,6 +22,36 @@ export const DEFAULT_LANGUAGE = "ar";
 // The choice outlives a refresh; the page never reloads when it changes.
 const STORAGE_KEY = "chatBrokerLang";
 
+// The categories are stored with their Arabic names, so English needs a map
+// rather than a database change. A name that is not here is shown exactly as
+// it was stored, so a category added tomorrow still reads as something rather
+// than a blank.
+export const CATEGORY_EN = {
+  "عقارات": "Real estate",
+  "سيارات": "Cars",
+  "أجهزة إلكترونية": "Electronics",
+  "أدوات منزلية": "Home appliances",
+  "أثاث": "Furniture",
+  "ملابس وأزياء": "Fashion",
+  "عناية شخصية": "Personal care",
+  "رياضة": "Sports",
+  "موبايلات": "Phones",
+  "حيوانات أليفة": "Pets",
+  "كتب": "Books",
+  "ألعاب": "Toys",
+  "دراجات": "Bicycles",
+  "أدوات رياضية": "Sports gear",
+  "مطبخ": "Kitchen",
+  "حدائق": "Garden",
+  "خدمات": "Services",
+  "وظائف": "Jobs",
+  "أدوات صناعية": "Industrial tools",
+  "أجهزة كهربائية": "Electrical goods",
+  "صحة": "Health",
+  "تعليم": "Education",
+  "سفر": "Travel",
+};
+
 export const EN = {
   "بيع واشتري مستعمل في مصر، من غير وسيط.": "Buy and sell second-hand in Egypt, with no middleman.",
   "إعلانات في كل المحافظات، كلّم البايع واتفق معاه على طول.": "Listings across every governorate - message the seller and agree directly.",
@@ -128,6 +158,8 @@ export const EN = {
   "حسابي": "My account",
   "الإدارة": "Admin",
   "تسجيل الخروج": "Sign out",
+  "الوضع الليلي": "Dark mode",
+  "الوضع النهاري": "Light mode",
   "تسجيل الخروج؟": "Sign out?",
   "هتخرج من حسابك وهتحتاج تدخل تاني.": "You'll be signed out and will need to sign in again.",
   "اخرج": "Sign out",
@@ -957,6 +989,7 @@ const I18nContext = createContext({
   t: (key, params) => translate(DEFAULT_LANGUAGE, key, params),
   setLang: () => {},
   toggleLang: () => {},
+  tc: (name) => name,
 });
 
 const readStored = () => {
@@ -997,10 +1030,16 @@ export const LanguageProvider = ({ children }) => {
   }, []);
 
   const t = useCallback((key, params) => translate(lang, key, params), [lang]);
+  // A category name in the reader's language, or the stored name when
+  // there is no entry for it.
+  const tc = useCallback(
+    (name) => (lang === "en" ? CATEGORY_EN[name] || name : name),
+    [lang]
+  );
 
   const value = useMemo(
-    () => ({ lang, dir, locale, t, setLang, toggleLang }),
-    [lang, dir, locale, t, setLang, toggleLang]
+    () => ({ lang, dir, locale, t, tc, setLang, toggleLang }),
+    [lang, dir, locale, t, tc, setLang, toggleLang]
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

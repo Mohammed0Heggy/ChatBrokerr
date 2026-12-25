@@ -7,5 +7,5 @@
   transition: 0.2s;
 }
 .categories a:hover {
-  color: var(--secondary-color);
+  color: var(--gold-ink);
 }

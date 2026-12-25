@@ -738,8 +738,12 @@ export const normalizeCatalog = (raw) => {
 
 // ============================== the session ================================
 
-export const createSession = () => ({
-  lang: "ar",
+// The language the site is in is the language the assistant starts in. A
+// number or a chip carries no language of its own, so without this seed an
+// English visitor who taps "10000" was answered in Arabic: the turn fell back
+// to the session's language, which used to be Arabic no matter what.
+export const createSession = (lang = "ar") => ({
+  lang: lang === "en" ? "en" : "ar",
   criteria: {
     categoryKey: null,
     typeWord: "",
@@ -1142,12 +1146,12 @@ const TEXT = {
     en: "These are our sections. Which one should I look in?",
   },
   kindHere: {
-    ar: "دي {n} من {kind} اللي عندنا في {section}:",
-    en: "Here are {n} of the {kind} we have in {section}:",
+    ar: "دي {hits} اللي عندنا في {section}:",
+    en: "Here {isare} {hits} we have in {section}:",
   },
   closestInSection: {
-    ar: "مفيش حاجة مطابقة بالظبط في {section}، بس عندنا {n} حاجة في نفس القسم. دي أقربهم للي طلبته:",
-    en: "Nothing matches that exactly in {section}, but we have {n} listings in the same section. These are the closest:",
+    ar: "مفيش حاجة مطابقة بالظبط في {section}، بس عندنا {things} في نفس القسم. دي أقربهم للي طلبته:",
+    en: "Nothing matches that exactly in {section}, but we have {things} in the same section. These are the closest:",
   },
   askDeal: {
     ar: "تحب {deals}؟",
@@ -1190,8 +1194,8 @@ const TEXT = {
     en: "Okay, I'll stay within {budget} EGP. Shall I search other areas?",
   },
   found: {
-    ar: "لقيت {n} منتجات مناسبة للي طلبته:",
-    en: "I found {n} products that fit what you asked for:",
+    ar: "لقيت {products} للي طلبته:",
+    en: "I found {products} what you asked for:",
   },
   foundOne: {
     ar: "لقيت منتج مناسب للي طلبته:",
@@ -1222,12 +1226,12 @@ const TEXT = {
     en: "I can't find anything suitable right now. Shall we change the type or the area?",
   },
   noMatch: {
-    ar: "مش لاقي حاجة مظبوطة على كل اللي طلبته. أقرب حاجة عندنا بتغطي {best} من {total} — تحب أوريك {n} اختيارات قريبة؟",
-    en: "I couldn't find anything that fits everything you asked. The closest covers {best} of {total} — want to see the {n} nearest?",
+    ar: "مش لاقي حاجة مظبوطة على كل اللي طلبته. أقرب حاجة عندنا بتغطي {best} من {total} — تحب أوريك {options}؟",
+    en: "I couldn't find anything that fits everything you asked. The closest covers {best} of {total} — want to see {options}?",
   },
   nearbyGov: {
-    ar: "مفيش في {place} نفسها، بس في {gov} عندنا {n} اختيارات قريبة. تحب أوريك؟",
-    en: "Nothing in {place} itself, but there are {n} close options in {gov}. Want to see them?",
+    ar: "مفيش في {place} نفسها، بس في {gov} عندنا {options}. تحب أوريك؟",
+    en: "Nothing in {place} itself, but there {isare} {options} in {gov}. Want to see them?",
   },
   nearbyChip: {
     ar: "وريني القريب",
@@ -1246,8 +1250,12 @@ const TEXT = {
     en: "Show the closest ones",
   },
   alternatives: {
-    ar: "دي {n} اختيارات قريبة من طلبك:",
-    en: "Here are {n} options close to what you asked:",
+    ar: "في {options} من طلبك:",
+    en: "Here {isare} {options} close to what you asked:",
+  },
+  alternativesSeen: {
+    ar: "أقرب الحاجات اللي عندنا هي اللي معروضة عليك فوق. تحب نغيّر الميزانية، ولا المكان، ولا نبدأ من جديد؟",
+    en: "The closest things we have are the ones already above. Change the budget, the area, or start over?",
   },
   noType: {
     ar: "مفيش عندنا {type} دلوقتي. تحب نغيّر طريقة العرض ولا ندور في منطقة تانية؟",
@@ -1305,6 +1313,62 @@ const say = (key, lang, values = {}) =>
   fill(TEXT[key][lang] || TEXT[key].ar, values);
 
 const formatNumber = (value) => Number(value).toLocaleString("en-US");
+
+// ============================ counting words ==============================
+// Arabic counts a thing in four ways: one, two, a handful, and a crowd. A bare
+// number dropped into one fixed plural is how "1 اختيارات" reached the shopper,
+// so every count that a shopper reads is built here instead of in the template.
+const plural = (n, lang, forms) => {
+  const count = Math.abs(Number(n) || 0);
+  if (lang !== "ar") {
+    return (count === 1 ? forms.en.one : forms.en.other).replace("{n}", count);
+  }
+  if (count === 1) return forms.ar.one;
+  if (count === 2) return forms.ar.two;
+  if (count >= 3 && count <= 10) return forms.ar.few.replace("{n}", count);
+  return forms.ar.many.replace("{n}", count);
+};
+
+// "اختيار واحد قريب" / "اختيارين قريبين" / "3 اختيارات قريبة" / "12 اختيار قريب"
+const CLOSE_OPTIONS = {
+  ar: {
+    one: "اختيار واحد قريب",
+    two: "اختيارين قريبين",
+    few: "{n} اختيارات قريبة",
+    many: "{n} اختيار قريب",
+  },
+  en: { one: "1 close option", other: "{n} close options" },
+};
+
+// "منتج واحد مناسب" / "منتجين مناسبين" / "6 منتجات مناسبة" / "22 منتج مناسب"
+const PRODUCTS_FOUND = {
+  ar: {
+    one: "منتج واحد مناسب",
+    two: "منتجين مناسبين",
+    few: "{n} منتجات مناسبة",
+    many: "{n} منتج مناسب",
+  },
+  en: { one: "1 product that fits", other: "{n} products that fit" },
+};
+
+const isAre = (n) => (Number(n) === 1 ? "is" : "are");
+
+// "حاجة واحدة من شقة" / "حاجتين من شقة" / "3 حاجات من شقة" / "12 حاجة من شقة"
+const KIND_HITS = {
+  ar: {
+    one: "حاجة واحدة من {kind}",
+    two: "حاجتين من {kind}",
+    few: "{n} حاجات من {kind}",
+    many: "{n} حاجة من {kind}",
+  },
+  en: { one: "1 {kind}", other: "{n} {kind} listings" },
+};
+
+// "حاجة واحدة" / "حاجتين" / "4 حاجات" / "14 حاجة"
+const THINGS_IN_SECTION = {
+  ar: { one: "حاجة واحدة", two: "حاجتين", few: "{n} حاجات", many: "{n} حاجة" },
+  en: { one: "1 listing", other: "{n} listings" },
+};
 
 const criteriaSummary = (criteria, lang) => {
   const parts = [];
@@ -1556,7 +1620,10 @@ const resultReplies = (session, lang) => {
   let intro;
   if (alreadyShown > 0) intro = say("more", lang);
   else if (session.mode === "alternatives")
-    intro = say("alternatives", lang, { n: batch.length });
+    intro = say("alternatives", lang, {
+      options: plural(batch.length, lang, CLOSE_OPTIONS),
+      isare: isAre(batch.length),
+    });
   else if (session.mode === "other")
     intro = say("otherCategories", lang, {
       n: batch.length,
@@ -1566,7 +1633,10 @@ const resultReplies = (session, lang) => {
   // three on screen: "لقيت 1" over a section full of matches is a lie he
   // caught, and the rest are one «نتائج أكتر» away.
   else if (ranked.length === 1) intro = say("foundOne", lang);
-  else intro = say("found", lang, { n: ranked.length });
+  else
+    intro = say("found", lang, {
+      products: plural(ranked.length, lang, PRODUCTS_FOUND),
+    });
 
   // The summary only belongs on a real result list: an alternative list is not
   // "what you asked for".
@@ -1624,7 +1694,8 @@ const finishSearch = (session, catalog, lang) => {
         text: say("noMatch", lang, {
           best: best.metCount,
           total: best.total,
-          n: Math.min(3, sameArea.length),
+          options: plural(Math.min(3, sameArea.length), lang, CLOSE_OPTIONS),
+          isare: isAre(Math.min(3, sameArea.length)),
         }),
         chips: [say("noMatchChip", lang), say("restartChip", lang)],
       },
@@ -1649,7 +1720,8 @@ const finishSearch = (session, catalog, lang) => {
         text: say("nearbyGov", lang, {
           place: session.criteria.locationLabel || session.criteria.location,
           gov: session.criteria.locationGov,
-          n: Math.min(3, sameGov.length),
+          options: plural(Math.min(3, sameGov.length), lang, CLOSE_OPTIONS),
+          isare: isAre(Math.min(3, sameGov.length)),
         }),
         chips: [say("nearbyChip", lang), say("restartChip", lang)],
       },
@@ -1775,9 +1847,26 @@ const sectionListReply = (lang, catalog) => [
 const showAlternatives = (session, lang) => {
   const list = session.alternatives || [];
   if (!list.length) return [{ text: say("nothing", lang) }];
+  const seen = new Set((session.seenIds || []).map(String));
+  const fresh = list.filter((entry) => !seen.has(String(idOf(entry.product))));
   session.mode = "alternatives";
   session.pending = null;
-  session.matched = list;
+  // He said yes to the closest options and every one of them is already on his
+  // screen: drawing them again is the card he complained about, and re-offering
+  // the same offer is a loop (the repeat guard widened the search and the offer
+  // came back). Say where they are, once, and hand him the next move.
+  if (!fresh.length) {
+    session.alternatives = [];
+    session.matched = [];
+    session.shown = 0;
+    return [
+      {
+        text: say("alternativesSeen", lang),
+        chips: [say("restartChip", lang)],
+      },
+    ];
+  }
+  session.matched = fresh;
   session.shown = 0;
   return resultReplies(session, lang);
 };
@@ -3005,13 +3094,20 @@ const modelResult = (session, catalog, shown, answer, lang, statedAmounts = []) 
           text: sectionLabel
             ? allHisKind
               ? say("kindHere", lang, {
-                  n: cards.length,
-                  kind: session.criteria.kindLabel || "",
+                  hits: plural(cards.length, lang, KIND_HITS).replace(
+                    "{kind}",
+                    session.criteria.kindLabel || ""
+                  ),
+                  isare: isAre(cards.length),
                   section: sectionLabel,
                 })
               : say("closestInSection", lang, {
                   section: sectionLabel,
-                  n: sectionMatches || shown.length,
+                  things: plural(
+                    sectionMatches || shown.length,
+                    lang,
+                    THINGS_IN_SECTION
+                  ),
                 })
             : say("noIdea", lang),
           chips: rest.length

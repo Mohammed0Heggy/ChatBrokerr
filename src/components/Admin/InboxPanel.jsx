@@ -147,7 +147,7 @@ const InboxPanel = ({ token, onChanged }) => {
                   border: `1px solid ${ticket.awaiting === "admin" ? C.gold : C.line}`,
                   borderRadius: 14,
                   padding: "0.8rem 0.9rem",
-                  background: ticket.awaiting === "admin" ? "#fffdf8" : "#fff",
+                  background: ticket.awaiting === "admin" ? "var(--surface-2)" : "var(--surface)",
                 }}
               >
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
@@ -170,8 +170,8 @@ const InboxPanel = ({ token, onChanged }) => {
                     <div
                       key={entry.id}
                       style={{
-                        background: entry.author === "admin" ? "#f3f8f5" : "#fbf8f4",
-                        border: `1px solid ${entry.author === "admin" ? "#d6eade" : C.line}`,
+                        background: entry.author === "admin" ? "var(--success-bg)" : "var(--surface-2)",
+                        border: `1px solid ${entry.author === "admin" ? "var(--line)" : C.line}`,
                         borderRadius: 12,
                         padding: "0.45rem 0.7rem",
                       }}

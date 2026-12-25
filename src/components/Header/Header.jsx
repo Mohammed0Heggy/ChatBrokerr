@@ -4,44 +4,28 @@ import {
   faHeart,
   faMessage,
   faSquarePlus,
-  faUser,
 } from "@fortawesome/free-regular-svg-icons";
-import {
-  faShoppingCart,
-  faRightFromBracket,
-  faGlobe,
-  faHandshake,
-  faChartSimple,
-} from "@fortawesome/free-solid-svg-icons";
+import { faShoppingCart, faGlobe } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { memo, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import Categories from "./Categories";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchFavorites } from "../../store/favoritesSlice";
-import { logout } from "../../store/auth-slice";
 import Notifications from "./Notifications";
 import SearchBox from "./SearchBox";
 import { backend } from "../../App";
-import ConfirmDialog from "../ConfirmDialog";
 import { subscribeToTable } from "../../supabase/realtime";
 import { useI18n } from "../../i18n";
+import UserMenu from "./UserMenu";
+import ThemeToggle from "./ThemeToggle";
 
 const Header = () => {
   const { t, lang, toggleLang } = useI18n();
   const [, setParams] = useSearchParams();
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const location = useLocation();
   const authedUser = useSelector((state) => state.auth.user);
-  const [confirmLogout, setConfirmLogout] = useState(false);
-
-  const handleLogout = async () => {
-    setConfirmLogout(false);
-    await fetch(`${backend}/users/logout`, { method: "POST" }).catch(() => {});
-    dispatch(logout());
-    navigate("/");
-  };
   const favoritesCount = useSelector((state) => state.favorites.list.length);
   const cartCount = useSelector((state) => state.cart.items.length);
   // The number gives one small pulse when it changes, so adding to the cart is
@@ -165,6 +149,7 @@ const Header = () => {
             {lang === "ar" ? "English" : "عربي"}
           </span>
         </button>
+        <ThemeToggle />
         <div onClick={(e) => e.stopPropagation()} className="position-relative">
           <button
             onClick={handleToggleNotifications}
@@ -173,10 +158,8 @@ const Header = () => {
             <div className="position-relative">
               {unread > 0 && (
                 <span
-                  style={{ minWidth: "16px", fontSize: "0.6rem" }}
-                  className={`position-absolute top-0 end-0 rounded-circle text-white d-flex justify-content-center align-items-center ${
-                    notificationsVisible ? "bg-sec" : "bg-main"
-                  } ${classes.bullet}`}
+                  style={{ minWidth: "16px", height: "16px", fontSize: "0.6rem" }}
+                  className={`position-absolute top-0 end-0 rounded-circle d-flex justify-content-center align-items-center  ${classes.notifCount}`}
                 >
                   {unread > 9 ? "9+" : unread}
                 </span>
@@ -209,57 +192,7 @@ const Header = () => {
           <span className={classes.label}>{t("إضافة منتج للحجز")}</span>
           <FontAwesomeIcon icon={faSquarePlus} className="fs-5" />
         </Link>
-        <Link
-          to={authedUser ? "/profile" : "?auth=login"}
-          className={`px-2 py-1 text-decoration-none bg-transparent d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
-        >
-          <span className={`${classes.label} ${classes["user-name"]}`}>
-            {authedUser ? authedUser.name : t("حسابي")}
-          </span>
-          <FontAwesomeIcon icon={faUser} className="fs-5" />
-        </Link>
-        {authedUser && (
-          <Link
-            to="/dashboard"
-            className={`px-2 py-1 text-decoration-none d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
-          >
-            <span className={`d-none d-xl-inline-block ${classes.label}`}>
-              {t("إحصائياتي")}
-            </span>
-            <FontAwesomeIcon icon={faChartSimple} className="fs-5" />
-          </Link>
-        )}
-        {authedUser && authedUser.isAdmin && (
-          <Link
-            to="/admin"
-            className={`px-2 py-1 text-decoration-none text-nowrap fw-semibold ${classes.button}`}
-          >
-            <span className={classes.label}>{t("الإدارة")}</span>
-          </Link>
-        )}
-        {authedUser && (
-          <button
-            type="button"
-            onClick={() => setConfirmLogout(true)}
-            title={t("تسجيل الخروج")}
-            className={`px-2 py-1 bg-transparent d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
-          >
-            <span
-              className={`d-none d-xl-inline-block ${classes.label} ${classes["label-wide"]}`}
-            >
-              {t("تسجيل الخروج")}
-            </span>
-            <FontAwesomeIcon icon={faRightFromBracket} className="fs-5" />
-          </button>
-        )}
-        <ConfirmDialog
-          open={confirmLogout}
-          title={t("تسجيل الخروج؟")}
-          message={t("هتخرج من حسابك وهتحتاج تدخل تاني.")}
-          confirmLabel={t("اخرج")}
-          onConfirm={handleLogout}
-          onCancel={() => setConfirmLogout(false)}
-        />
+        <UserMenu />
         <Link
           className={`px-xl-2 py-1 text-decoration-none d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
           to={authedUser ? "/chat" : "?auth=login"}
@@ -270,22 +203,13 @@ const Header = () => {
           <div className="position-relative">
             {unreadMessages > 0 && (
               <span
-                className={`position-absolute top-0 end-0 rounded-circle text-white d-flex justify-content-center align-items-center ${classes.amount}`}
+                className={`position-absolute top-0 end-0 rounded-circle d-flex justify-content-center align-items-center ${classes.amount}`}
               >
                 {unreadMessages}
               </span>
             )}
             <FontAwesomeIcon icon={faMessage} className="fs-5" />
           </div>
-        </Link>
-        <Link
-          className={`px-xl-2 py-1 text-decoration-none d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
-          to={authedUser ? "/orders" : "?auth=login"}
-        >
-          <span className={`d-none d-xl-inline-block ${classes.label}`}>
-            {t("الصفقات")}
-          </span>
-          <FontAwesomeIcon icon={faHandshake} className="fs-5" />
         </Link>
         <Link
           className={`px-xl-2 py-1 text-decoration-none d-flex align-items-center gap-2 text-nowrap ${classes.button}`}
@@ -296,7 +220,7 @@ const Header = () => {
           </span>
           <div className="position-relative">
             <span
-              className={`position-absolute top-0 end-0 rounded-circle text-white d-flex justify-content-center align-items-center ${classes.amount}${
+              className={`position-absolute top-0 end-0 rounded-circle d-flex justify-content-center align-items-center ${classes.amount}${
                 badgePulse ? " cb-badge-pulse" : ""
               }`}
             >
@@ -314,7 +238,7 @@ const Header = () => {
           </span>
           <div className="position-relative">
             <span
-              className={`position-absolute top-0 end-0 rounded-circle text-white d-flex justify-content-center align-items-center ${classes.amount}`}
+              className={`position-absolute top-0 end-0 rounded-circle d-flex justify-content-center align-items-center ${classes.amount}`}
             >
               {cartCount}
             </span>

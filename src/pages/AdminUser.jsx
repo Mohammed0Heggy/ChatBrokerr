@@ -244,8 +244,8 @@ const AdminUser = () => {
           ...head,
           border: "1px solid transparent",
           borderRadius: 18,
-          background: "linear-gradient(135deg, var(--main-color) 0%, #0d4a6e 100%)",
-          color: "#fff",
+          background: "linear-gradient(135deg, var(--main-color) 0%, var(--navy-mid) 100%)",
+          color: "var(--ink-on-inverse)",
           padding: "1rem",
         }}
       >
@@ -256,7 +256,7 @@ const AdminUser = () => {
             style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover" }}
           />
           <div style={{ flex: 1, minWidth: 180 }}>
-            <h1 style={{ ...title, color: "#fff", fontSize: "1.1rem", display: "flex", gap: "0.4rem", alignItems: "center" }}>
+            <h1 style={{ ...title, color: "var(--ink-on-inverse)", fontSize: "1.1rem", display: "flex", gap: "0.4rem", alignItems: "center" }}>
               {user.name || t("مستخدم")}
               {user.is_verified && <VerifiedBadge size="sm" />}
             </h1>
@@ -303,11 +303,11 @@ const AdminUser = () => {
             {user.is_blocked ? (
               <span style={chip("red")}>{t("محظور")}</span>
             ) : (
-              <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "#fff" }}>
+              <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "var(--ink-on-inverse)" }}>
                 {t("نشط")}
               </span>
             )}
-            <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "#fff" }}>
+            <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "var(--ink-on-inverse)" }}>
               {t("التوثيق")}: {user.verification_status === "approved" ? t("موثّق") : user.verification_status === "pending" ? t("تحت المراجعة") : t("مش موثّق")}
             </span>
           </div>
@@ -614,7 +614,7 @@ const AdminUser = () => {
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            style={{ background: "#fff", borderRadius: 18, padding: "1rem", width: "100%", maxWidth: 460 }}
+            style={{ background: "var(--surface-2)", borderRadius: 18, padding: "1rem", width: "100%", maxWidth: 460 }}
           >
             <h3 style={title}>{t("رسالة لصاحب الحساب")}</h3>
             <p style={{ ...sub, marginTop: "0.3rem" }}>

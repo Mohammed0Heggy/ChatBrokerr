@@ -26,7 +26,7 @@ const toMessage = (reply) => ({
 });
 
 const Chatbot = () => {
-  const { t, lang } = useI18n();
+  const { t, tc, lang } = useI18n();
   const [isChatting, setIsChatting] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -37,7 +37,7 @@ const Chatbot = () => {
   const chatRef = useRef();
   const chatButtonRef = useRef();
   const listRef = useRef();
-  const sessionRef = useRef(createSession());
+  const sessionRef = useRef(createSession(lang));
   const catalogRef = useRef(null);
   const startedRef = useRef(false);
   const sendingRef = useRef(false);
@@ -57,6 +57,13 @@ const Chatbot = () => {
       setIsChatting(true);
     }
   };
+
+  // The assistant starts in the language the site is in, and follows it when
+  // the visitor switches: a chip or a number carries no language of its own, so
+  // without this an English visitor tapping "10000" was answered in Arabic.
+  useEffect(() => {
+    sessionRef.current = { ...sessionRef.current, lang };
+  }, [lang]);
 
   // Load the app's own products the first time the box is opened.
   useEffect(() => {
@@ -146,7 +153,7 @@ const Chatbot = () => {
           </button>
           <div className="d-flex justify-content-center align-items-center flex-column">
             {messages.length <= 1 && !loading && (
-              <img src={chatbotMascot} alt="Robot" />
+              <img className={classes.mascot} src={chatbotMascot} alt="Robot" />
             )}
             <div className="d-flex gap-2 align-items-end my-2">
               <div className={`rounded-circle d-block ${classes.bullet}`}>
@@ -181,7 +188,7 @@ const Chatbot = () => {
                           className={classes.chip}
                           onClick={() => send(chip)}
                         >
-                          {chip}
+                          {tc(chip)}
                         </button>
                       ))}
                     </div>

@@ -36,7 +36,7 @@
 .menu {
   position: fixed;
   z-index: 1050;
-  background: #fff;
+  background: var(--surface-2);
   border: 1px solid #e6e1d8;
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(8, 50, 75, 0.18);
@@ -56,13 +56,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--main-color);
+  color: var(--brand-ink);
 }
 .menu button:hover {
-  background: #f6f2ec;
+  background: var(--surface-3);
 }
 .menu .danger {
-  color: #c0392b;
+  color: var(--danger);
 }
 
 /* الرسالة الصوتية: نفس لغة شريط التسجيل، بألوان الموقع */
@@ -74,7 +74,7 @@
   min-width: 210px;
   padding: 7px 10px;
   border-radius: 0.5rem 0 0.5rem 0.5rem;
-  color: #fff;
+  color: var(--ink-on-inverse);
 }
 .voiceMine {
   background: var(--secondary-color);
@@ -90,7 +90,7 @@
   height: 34px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.24);
-  color: #fff;
+  color: var(--ink-on-inverse);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -120,7 +120,7 @@
   bottom: 0;
   right: 0;
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface-2);
 }
 .voiceKnob {
   position: absolute;
@@ -128,7 +128,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface-2);
   transform: translate(50%, -50%);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }

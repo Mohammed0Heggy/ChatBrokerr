@@ -132,7 +132,7 @@ const MyMessages = ({ token, onOpenContact }) => {
                   border: `1px solid ${ticket.awaiting === "user" ? C.gold : C.line}`,
                   borderRadius: 14,
                   padding: "0.75rem 0.85rem",
-                  background: ticket.awaiting === "user" ? "#fffdf8" : "#fff",
+                  background: ticket.awaiting === "user" ? "var(--surface-2)" : "var(--surface)",
                 }}
               >
                 <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
@@ -152,8 +152,8 @@ const MyMessages = ({ token, onOpenContact }) => {
                       style={{
                         alignSelf: entry.author === "user" ? "flex-start" : "flex-end",
                         maxWidth: "92%",
-                        background: entry.author === "user" ? "#fbf8f4" : "#f3f8f5",
-                        border: `1px solid ${entry.author === "user" ? C.line : "#d6eade"}`,
+                        background: entry.author === "user" ? "var(--surface-2)" : "var(--success-bg)",
+                        border: `1px solid ${entry.author === "user" ? C.line : "var(--line)"}`,
                         borderRadius: 12,
                         padding: "0.45rem 0.7rem",
                       }}

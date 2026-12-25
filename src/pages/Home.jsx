@@ -17,13 +17,13 @@ const Home = () => {
       <section className="container mt-3">
         <div
           className="rounded-4 px-3 py-3 d-flex align-items-center gap-3 flex-wrap"
-          style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+          style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
         >
           <div className="flex-grow-1">
-            <p className="fw-bold mb-1" style={{ color: "var(--main-color)", fontSize: "1.05rem" }}>
+            <p className="fw-bold mb-1" style={{ color: "var(--brand-ink)", fontSize: "1.05rem" }}>
               {t("بيع واشتري مستعمل في مصر، من غير وسيط.")}
             </p>
-            <p className="mb-0" style={{ color: "#6b5b4a", fontSize: "0.86rem" }}>
+            <p className="mb-0" style={{ color: "var(--ink-muted)", fontSize: "0.86rem" }}>
               {t("إعلانات في كل المحافظات، كلّم البايع واتفق معاه على طول.")}
             </p>
           </div>
@@ -38,7 +38,7 @@ const Home = () => {
             <Link
               to="/new-product"
               className="text-decoration-none rounded-pill px-3 py-2 fw-semibold"
-              style={{ backgroundColor: "#fff", color: "var(--main-color)", border: "1px solid #EADFD2", fontSize: "0.85rem" }}
+              style={{ backgroundColor: "var(--surface-2)", color: "var(--brand-ink)", border: "1px solid var(--line-soft)", fontSize: "0.85rem" }}
             >
               {t("أضف إعلان")}
             </Link>

@@ -31,14 +31,14 @@ const timeAgo = (value, t, locale) => {
 // other person behind it, so the picture slot carries the kind instead of a
 // blank avatar.
 const KIND_ICON = {
-  order: { icon: faHandshake, color: "#1b7f4b", background: "#e6f4ec" },
-  verification: { icon: faShieldHalved, color: "#1b7f4b", background: "#e6f4ec" },
-  admin: { icon: faHeadset, color: "var(--main-color)", background: "#FFF1E1" },
-  report: { icon: faFlag, color: "#c62828", background: "#fdeaea" },
-  discount: { icon: faTag, color: "#8a5b16", background: "#FFF1E1" },
-  favorite: { icon: faHeart, color: "#c62828", background: "#fdeaea" },
-  message: { icon: faComment, color: "var(--main-color)", background: "#e7eef3" },
-  rental: { icon: faRotateRight, color: "var(--main-color)", background: "#e7eef3" },
+  order: { icon: faHandshake, color: "var(--success)", background: "var(--success-bg)" },
+  verification: { icon: faShieldHalved, color: "var(--success)", background: "var(--success-bg)" },
+  admin: { icon: faHeadset, color: "var(--brand-ink)", background: "var(--gold-wash)" },
+  report: { icon: faFlag, color: "var(--danger)", background: "var(--danger-bg)" },
+  discount: { icon: faTag, color: "var(--gold-ink)", background: "var(--gold-wash)" },
+  favorite: { icon: faHeart, color: "var(--danger)", background: "var(--danger-bg)" },
+  message: { icon: faComment, color: "var(--brand-ink)", background: "var(--surface-3)" },
+  rental: { icon: faRotateRight, color: "var(--brand-ink)", background: "var(--surface-3)" },
 };
 
 const NotificationItem = ({ notification, onOpen }) => {
@@ -76,7 +76,7 @@ const NotificationItem = ({ notification, onOpen }) => {
       </div>
       <div className="flex-grow-1">
         <div className="d-flex mb-2 gap-1 justify-content-between align-items-center">
-          <h6 style={{ color: "#424750" }} className="mb-0">
+          <h6 style={{ color: "var(--ink)" }} className="mb-0">
             {notification.title}
           </h6>
           <div

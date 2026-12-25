@@ -208,7 +208,7 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
         isTouched={password.isTouched}
       />
       <div className="my-3">
-        <label htmlFor="signup-city" className="fw-semibold d-block mb-2" style={{ color: "var(--main-color)" }}>
+        <label htmlFor="signup-city" className="fw-semibold d-block mb-2" style={{ color: "var(--brand-ink)" }}>
           {t("المحافظة")}
         </label>
         <select
@@ -233,10 +233,10 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
         <label
           htmlFor="signup-photo"
           className="fw-semibold d-block mb-2"
-          style={{ color: "var(--main-color)" }}
+          style={{ color: "var(--brand-ink)" }}
         >
           {t("صورة شخصية")}
-          <span className="d-inline-block me-2 fw-normal" style={{ color: "#8a7a68" }}>
+          <span className="d-inline-block me-2 fw-normal" style={{ color: "var(--ink-muted)" }}>
             {t("(اختياري)")}
           </span>
         </label>
@@ -248,9 +248,9 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
               width: 56,
               height: 56,
               cursor: "pointer",
-              backgroundColor: "#FFF1E1",
-              borderColor: "#EADFD2",
-              color: "var(--secondary-color)",
+              backgroundColor: "var(--gold-wash)",
+              borderColor: "var(--line-soft)",
+              color: "var(--gold-ink)",
             }}
           >
             {photoPreview ? (
@@ -263,7 +263,7 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
               <FontAwesomeIcon icon={faCamera} />
             )}
           </label>
-          <div className="flex-grow-1" style={{ fontSize: "0.8rem", color: "#8a7a68" }}>
+          <div className="flex-grow-1" style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
             {t("اختياري — تقدر تضيفها بعدين من حسابك.")}
           </div>
           {photo && (
@@ -274,7 +274,7 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
                 setPhotoPreview("");
               }}
               className="btn btn-sm border-0 bg-transparent d-flex align-items-center gap-1"
-              style={{ color: "#d00", fontSize: "0.8rem" }}
+              style={{ color: "var(--danger)", fontSize: "0.8rem" }}
             >
               <FontAwesomeIcon icon={faXmark} />
               {t("شيل الصورة")}

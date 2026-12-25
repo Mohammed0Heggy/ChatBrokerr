@@ -106,7 +106,7 @@ const itemsPerPage = 2;
 // ];
 
 const ProductDetails = ({ className, details, error, loading }) => {
-  const { t, locale } = useI18n();
+  const { t, tc, locale } = useI18n();
   const [page, setPage] = useState(1);
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -337,7 +337,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     type="button"
                     onClick={() => navigate(`/admin/product/${productId}`)}
                     className="border-0 rounded-pill py-1 px-3 fw-semibold"
-                    style={{ backgroundColor: "#4a2c2a", color: "#fff" }}
+                    style={{ backgroundColor: "#4a2c2a", color: "var(--ink-on-inverse)" }}
                   >
                     {t("محادثات وإحصائيات")}
                   </button>
@@ -393,7 +393,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
               <div className="my-2 d-flex gap-2 flex-wrap align-items-center">
                 <span
                   className="fw-semibold"
-                  style={{ fontSize: "0.8rem", color: "#424750" }}
+                  style={{ fontSize: "0.8rem", color: "var(--ink)" }}
                 >
                   {t("الحالة")}:
                 </span>
@@ -411,7 +411,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
             {reportOpen && (
               <div
                 className="p-3 my-3 rounded-3"
-                style={{ backgroundColor: "#FFF1E1" }}
+                style={{ backgroundColor: "var(--gold-wash)" }}
               >
                 <h6 className="text-main mb-2">
                   {t("إيه المشكلة في الإعلان ده؟")}
@@ -450,7 +450,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     type="button"
                     onClick={submitReport}
                     className="border-0 rounded-2 py-2 px-4 fw-semibold text-white"
-                    style={{ backgroundColor: "#d00" }}
+                    style={{ backgroundColor: "var(--danger)" }}
                   >
                     {t("ابعت البلاغ")}
                   </button>
@@ -482,7 +482,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
             </h6>
             <h5 className="text-main mb-4">{details.desc}</h5>
             <div className="d-flex gap-2 my-3 w-75 align-items-center justify-content-between">
-              <h6 style={{ color: "#424750" }} className="fw-semibold">
+              <h6 style={{ color: "var(--ink)" }} className="fw-semibold">
                 {t("المكان")}
               </h6>
               <div className="d-flex gap-2 align-items-center">
@@ -497,19 +497,19 @@ const ProductDetails = ({ className, details, error, loading }) => {
             </div>
             {details.category?.title && (
               <div className="d-flex gap-2 my-3 w-75 align-items-center justify-content-between">
-                <h6 style={{ color: "#424750" }} className="fw-semibold">
+                <h6 style={{ color: "var(--ink)" }} className="fw-semibold">
                   {t("التصنيف")}
                 </h6>
                 <span
                   className="d-block"
                   style={{ color: "var(--product-text-color)" }}
                 >
-                  {details.category.title}
+                  {tc(details.category.title)}
                 </span>
               </div>
             )}
             <div className="d-flex gap-2 my-3 w-75 align-items-center justify-content-between">
-              <h6 style={{ color: "#424750" }} className="fw-semibold">
+              <h6 style={{ color: "var(--ink)" }} className="fw-semibold">
                 {t("السعر")}
               </h6>
               <div className="d-flex gap-2 align-items-center">
@@ -532,7 +532,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   type="button"
                   onClick={() => navigate(`/product/${productId}/edit`)}
                   className="border border-2 bg-white rounded-2 py-2 px-4 fw-semibold d-flex align-items-center gap-2"
-                  style={{ color: "var(--main-color)" }}
+                  style={{ color: "var(--brand-ink)" }}
                 >
                   <FontAwesomeIcon icon={faPen} />
                   {t("تعديل")}
@@ -552,9 +552,9 @@ const ProductDetails = ({ className, details, error, loading }) => {
             ) : rented ? (
               <div
                 className="my-3 p-3 rounded-3"
-                style={{ backgroundColor: "#FFF1E1" }}
+                style={{ backgroundColor: "var(--gold-wash)" }}
               >
-                <p className="fw-semibold mb-1" style={{ color: "#424750" }}>
+                <p className="fw-semibold mb-1" style={{ color: "var(--ink)" }}>
                   {rentUntil
                     ? t("الإعلان ده متأجر لحد {date}.", { date: rentUntil })
                     : t("الإعلان ده متأجر دلوقتي.")}
@@ -627,7 +627,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
               ) : authedUser && reviewOpen ? (
                 <div
                   className="p-3 my-4 rounded-3"
-                  style={{ backgroundColor: "#FFF1E1" }}
+                  style={{ backgroundColor: "var(--gold-wash)" }}
                 >
                   <h6 className="text-main mb-2">{t("قيّم المنتج")}</h6>
                   <div className="d-flex gap-1 mb-2">
@@ -690,7 +690,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   onClick={() => setPage((prev) => prev + 1)}
                   className={`btn text-main d-block border-0 mx-auto my-5 fw-semibold`}
                   style={{
-                    backgroundColor: "#D9D9D9",
+                    backgroundColor: "var(--line)",
                   }}
                 >
                   {t("مشاهدة المزيد")}

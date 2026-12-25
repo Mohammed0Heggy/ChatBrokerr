@@ -110,13 +110,18 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
         </div>
         <div className={`${classes.body} ${styles.body} flex-grow-1 d-flex flex-column p-2`}>
           <ListingStateBadge product={product} className="align-self-start mb-1" />
-          <h5 className={styles.title}>{product.title}</h5>
-          <p className="fw-semibold overflow-hidden text-ellipsis mt-2 mb-1">
+          <h5 className={styles.title} dir="auto">
+              {product.title}
+            </h5>
+          <p
+            className="fw-semibold overflow-hidden text-ellipsis mt-2 mb-1"
+            dir="auto"
+          >
             {product.desc}
           </p>
           <div className={classes.location}>
             <FontAwesomeIcon className="ms-1" icon={faLocationDot} />
-            {product.city}{" "}
+            <span dir="auto">{product.city}</span>{" "}
           </div>
           <div
             className={`d-flex gap-2 my-1 align-items-center ${classes.deal}`}
@@ -186,7 +191,9 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
           loading={deleting}
         >
           {t("هل تريد حقًا حذف هذا المنتج")}{" "}
-          <span className="fw-semibold">({product.title})</span>
+          <span className="fw-semibold" dir="auto">
+                ({product.title})
+              </span>
           {t("؟")}
         </Confirm>
       )}

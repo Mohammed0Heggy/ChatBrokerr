@@ -34,7 +34,7 @@ const CartRow = ({ item, onRemove }) => {
         className={`d-flex gap-3 align-items-center p-3 rounded-3${
           leaving ? " cb-leaving" : ""
         }`}
-        style={{ border: "1px solid #EADFD2", backgroundColor: "white" }}
+        style={{ border: "1px solid var(--line-soft)", backgroundColor: "var(--surface-2)" }}
       >
         <Link to={`/product/${item.id}`} className="flex-shrink-0">
           <img
@@ -83,13 +83,13 @@ const CartRow = ({ item, onRemove }) => {
 // sync did. It has to be readable on the page itself, without a console: a cart
 // that silently stayed on this device is exactly the problem it exists to end.
 const SYNC_ROWS = {
-  mock: ["#a3271c", "بيانات ديمو: مفيش REACT_APP_SUPABASE_URL في المشروع — العربة مش بتتزامن"],
+  mock: ["var(--danger)", "بيانات ديمو: مفيش REACT_APP_SUPABASE_URL في المشروع — العربة مش بتتزامن"],
   "signed-out": ["#8a6d3b", "مش مسجل دخول — العربة على الجهاز بس"],
-  syncing: ["#6d7f8a", "بيتم التزامن مع حسابك..."],
+  syncing: ["var(--ink-muted)", "بيتم التزامن مع حسابك..."],
   ok: ["#1f8a5b", "متزامنة مع حسابك"],
-  "missing-sql": ["#a3271c", "جدول cart_items مش موجود في سوبابيز — شغّل سكربت cart-shared"],
-  error: ["#a3271c", "المزامنة فشلت"],
-  idle: ["#6d7f8a", "المزامنة لسه ما اشتغلتش"],
+  "missing-sql": ["var(--danger)", "جدول cart_items مش موجود في سوبابيز — شغّل سكربت cart-shared"],
+  error: ["var(--danger)", "المزامنة فشلت"],
+  idle: ["var(--ink-muted)", "المزامنة لسه ما اشتغلتش"],
 };
 
 const CartSyncLine = () => {
@@ -99,7 +99,7 @@ const CartSyncLine = () => {
     <div
       dir="rtl"
       className="rounded-3 px-3 py-2 mb-3"
-      style={{ backgroundColor: "white", border: `1px solid ${color}`, fontSize: "0.85rem" }}
+      style={{ backgroundColor: "var(--surface-2)", border: `1px solid ${color}`, fontSize: "0.85rem" }}
     >
       <span className="fw-bold" style={{ color }}>
         حالة المزامنة: {label}
@@ -149,7 +149,7 @@ const Cart = () => {
         <div className="text-center my-5 py-5">
           <FontAwesomeIcon
             icon={faCartShopping}
-            style={{ fontSize: "3rem", color: "var(--secondary-color)" }}
+            style={{ fontSize: "3rem", color: "var(--gold-ink)" }}
           />
           <p className="fw-semibold mt-3 mb-1">{t("العربة فاضية.")}</p>
           <p className="text-sec fw-semibold" style={{ fontSize: "0.9rem" }}>
@@ -177,7 +177,7 @@ const Cart = () => {
 
           <div
             className="d-flex align-items-center justify-content-between mt-4 p-3 rounded-3"
-            style={{ backgroundColor: "#FFF1E1" }}
+            style={{ backgroundColor: "var(--gold-wash)" }}
           >
             <span className="fw-semibold">{t("الإجمالي")}</span>
             <span className="fw-bold text-main" style={{ fontSize: "1.1rem" }}>

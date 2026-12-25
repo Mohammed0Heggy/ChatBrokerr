@@ -101,7 +101,7 @@ const ReportsPanel = ({ token, onChanged }) => {
                   border: `1px solid ${open ? C.gold : C.line}`,
                   borderRadius: 14,
                   padding: "0.8rem 0.9rem",
-                  background: open ? "#fffdf8" : "#fafafa",
+                  background: open ? "var(--surface-2)" : "var(--surface-2)",
                 }}
               >
                 <div style={{ display: "flex", gap: "0.7rem", flexWrap: "wrap" }}>

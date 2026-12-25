@@ -106,7 +106,7 @@ const ProductPreview = ({ className, images, setImages, invalid }) => {
             onDragOver={handleDragOver}
             onDrop={handleDragDropImage}
             style={{ height: "400px", cursor: "pointer" }}
-            className={`${
+            className={`cb-dropzone ${
               images.length ? "" : "bg-white p-3"
             } rounded-2  d-flex flex-column position-relative gap-3 justify-content-between`}
           >
@@ -119,14 +119,14 @@ const ProductPreview = ({ className, images, setImages, invalid }) => {
                 />
                 <h4
                   style={{
-                    backgroundColor: "#f0f0f0",
+                    backgroundColor: "var(--surface-3)",
                     opacity: dragging ? 0.8 : 0,
                   }}
                   className="user-select-none d-block transition-main position-absolute top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
                 >
                   <img
                     style={{ width: "2.5rem" }}
-                    className="d-block ms-3"
+                    className="cb-drop-icon d-block ms-3"
                     src={require("../../assets/add_photo_alternate.png")}
                     alt=""
                   />
@@ -143,7 +143,7 @@ const ProductPreview = ({ className, images, setImages, invalid }) => {
                 <div className="d-flex gap-3 align-items-center justify-content-center">
                   <img
                     style={{ width: "2.75rem" }}
-                    className="d-block"
+                    className="cb-drop-icon d-block"
                     src={require("../../assets/add_photo_alternate.png")}
                     alt=""
                   />

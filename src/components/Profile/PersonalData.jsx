@@ -152,20 +152,20 @@ const PersonalData = ({ loading, data, error }) => {
             {!photoUrl && !uploadingImage && (
               <div
                 className="d-flex align-items-start gap-2 rounded-3 p-3 mb-3"
-                style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+                style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
               >
                 <FontAwesomeIcon
                   icon={faCamera}
-                  style={{ color: "var(--secondary-color)", marginTop: 3 }}
+                  style={{ color: "var(--gold-ink)", marginTop: 3 }}
                 />
                 <div className="flex-grow-1">
                   <p
                     className="fw-bold mb-1"
-                    style={{ color: "var(--main-color)", fontSize: "0.9rem" }}
+                    style={{ color: "var(--brand-ink)", fontSize: "0.9rem" }}
                   >
                     {t("لسه مفيش صورة شخصية")}
                   </p>
-                  <p className="mb-2" style={{ fontSize: "0.82rem", color: "#6b5b4a" }}>
+                  <p className="mb-2" style={{ fontSize: "0.82rem", color: "var(--ink-muted)" }}>
                     {t("الصورة بتخلي اللي بتتعامل معاه يطمن. مش شرط، بس بتفرق كتير.")}
                   </p>
                   <label
@@ -258,7 +258,7 @@ const PersonalData = ({ loading, data, error }) => {
                 >
                   {t("الاسم الأخير")}
                   <span
-                    style={{ color: "#aaa" }}
+                    style={{ color: "var(--ink-faint)" }}
                     className="d-inline-block me-2"
                   >
                     {t("(اختياري)")}

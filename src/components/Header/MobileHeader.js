@@ -6,6 +6,7 @@ import { memo, useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Aside from "./Aside";
 import SearchBox from "./SearchBox";
+import ThemeToggle from "./ThemeToggle";
 
 const MobileHeader = () => {
   const [dispalyAside, setDisplayAside] = useState(false);
@@ -39,6 +40,7 @@ const MobileHeader = () => {
         <span className="text-main">Broker</span>
       </Link>
       <SearchBox className={classes.search} />
+      <ThemeToggle />
       <button
         onClick={() => setDisplayAside(true)}
         className={`px-2 py-1 bg-transparent d-flex align-items-center gap-2 text-nowrap ${classes.button}`}

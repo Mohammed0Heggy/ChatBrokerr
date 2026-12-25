@@ -39,7 +39,7 @@ const ConfirmDialog = ({
       >
         <FontAwesomeIcon
           icon={faCircleQuestion}
-          style={{ fontSize: "2rem", color: "var(--secondary-color)" }}
+          style={{ fontSize: "2rem", color: "var(--gold-ink)" }}
         />
         <h6 className="text-main fw-bold mt-3 mb-2">{title}</h6>
         {message && (
@@ -60,7 +60,7 @@ const ConfirmDialog = ({
             type="button"
             onClick={onCancel}
             className="border-0 rounded-2 py-2 px-4 fw-semibold text-main flex-grow-1"
-            style={{ backgroundColor: "#eee" }}
+            style={{ backgroundColor: "var(--surface-3)" }}
           >
             {cancelLabel || t("إلغاء")}
           </button>

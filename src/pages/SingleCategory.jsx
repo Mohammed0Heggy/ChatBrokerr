@@ -10,7 +10,7 @@ import { backend } from "../App";
 import { useI18n } from "../i18n";
 
 const SingleCategory = () => {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const { categoryId } = useParams();
   const dispatch = useDispatch();
   const { categories } = useSelector((state) => state.categories);
@@ -46,7 +46,7 @@ const SingleCategory = () => {
   return (
     <>
       <p className={SCategory.title}>
-        {category ? category.title : t("المنتجات")}
+        {category ? tc(category.title) : t("المنتجات")}
       </p>
       <div className={SCategory.offersContainer}>
         {loading &&

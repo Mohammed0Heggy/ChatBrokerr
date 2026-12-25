@@ -5,7 +5,7 @@ const NotFound = () => {
   const { t } = useI18n();
   return (
   <main className="container my-5 text-center">
-    <p className="fw-bold mb-1" style={{ fontSize: "4rem", color: "var(--main-color)" }}>
+    <p className="fw-bold mb-1" style={{ fontSize: "4rem", color: "var(--brand-ink)" }}>
       404
     </p>
     <h5 className="text-main mb-2">{t("الصفحة دي مش موجودة")}</h5>

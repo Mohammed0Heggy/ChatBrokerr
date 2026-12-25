@@ -40,7 +40,7 @@ class ErrorBoundary extends Component {
               window.location.href = "/";
             }}
             className="border-0 rounded-2 py-2 px-4 fw-semibold text-main ms-2"
-            style={{ backgroundColor: "#eee" }}
+            style={{ backgroundColor: "var(--surface-3)" }}
           >
             {translate("الرئيسية")}
           </button>

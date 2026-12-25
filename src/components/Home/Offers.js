@@ -25,7 +25,7 @@ const Offers = () => {
         <Link
           to="/offers"
           style={{
-            color: "var(--main-color)",
+            color: "var(--brand-ink)",
             border: "2px solid var(--main-color)",
           }}
           className="btn text-decoration-none fw-semibold"

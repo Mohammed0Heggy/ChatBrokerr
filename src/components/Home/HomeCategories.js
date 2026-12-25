@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useEffect } from "react";
 import { fetchCategories } from "../../store/categories-slice";
 import Skeleton from "../Skeleton/Skeleton";
+import { useI18n } from "../../i18n";
 
 const settings = {
   dots: false,
@@ -55,6 +56,7 @@ const settings = {
 };
 
 const HomeCategory = () => {
+  const { tc } = useI18n();
   const { categories, error, loading } = useSelector(
     (state) => state.categories
   );
@@ -94,7 +96,7 @@ const HomeCategory = () => {
                       alt={item.title}
                     />
                   </div>
-                  <p className={classes.title}>{item.title}</p>
+                  <p className={classes.title}>{tc(item.title)}</p>
                 </div>
               </Link>
             );

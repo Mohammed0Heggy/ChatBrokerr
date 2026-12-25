@@ -11,11 +11,11 @@ import { statusLabel } from "./orderStatus";
 
 const TONE = {
   agreed: "var(--secondary-color)",
-  paid: "#1b7f4b",
-  completed: "#1b7f4b",
-  disputed: "#c62828",
-  cancelled: "#9aa0a6",
-  created: "#9aa0a6",
+  paid: "var(--success)",
+  completed: "var(--success)",
+  disputed: "var(--danger)",
+  cancelled: "var(--ink-muted)",
+  created: "var(--ink-muted)",
 };
 
 const when = (value) => {
@@ -41,13 +41,13 @@ const OrderTimeline = ({ events, limit = 3 }) => {
   const shown = open ? list : list.slice(-limit);
 
   return (
-    <div style={{ marginTop: "0.55rem", borderTop: "1px dashed #EADFD2", paddingTop: "0.5rem" }}>
+    <div style={{ marginTop: "0.55rem", borderTop: "1px dashed var(--line-soft)", paddingTop: "0.5rem" }}>
       <div
         style={{
           display: "flex",
           alignItems: "center",
           gap: "0.35rem",
-          color: "var(--main-color)",
+          color: "var(--brand-ink)",
           fontWeight: 800,
           fontSize: "0.78rem",
           marginBottom: "0.35rem",
@@ -65,19 +65,19 @@ const OrderTimeline = ({ events, limit = 3 }) => {
           >
             <FontAwesomeIcon
               icon={faCircle}
-              style={{ fontSize: "0.4rem", marginTop: "0.45rem", color: TONE[event.to_status] || "#9aa0a6" }}
+              style={{ fontSize: "0.4rem", marginTop: "0.45rem", color: TONE[event.to_status] || "var(--ink-muted)" }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ margin: 0, fontSize: "0.8rem", fontWeight: 700, color: "#424750" }}>
+              <p style={{ margin: 0, fontSize: "0.8rem", fontWeight: 700, color: "var(--ink)" }}>
                 {statusLabel(t, event.to_status)}
                 {event.actor ? (
-                  <span style={{ fontWeight: 500, color: "#7a6a55" }}> · {event.actor}</span>
+                  <span style={{ fontWeight: 500, color: "var(--ink-muted)" }}> · {event.actor}</span>
                 ) : null}
               </p>
               {event.reason ? (
-                <p style={{ margin: 0, fontSize: "0.75rem", color: "#7a6a55" }}>{event.reason}</p>
+                <p style={{ margin: 0, fontSize: "0.75rem", color: "var(--ink-muted)" }}>{event.reason}</p>
               ) : null}
-              <p style={{ margin: 0, fontSize: "0.7rem", color: "#9aa0a6" }}>{when(event.at)}</p>
+              <p style={{ margin: 0, fontSize: "0.7rem", color: "var(--ink-muted)" }}>{when(event.at)}</p>
             </div>
           </li>
         ))}
@@ -90,7 +90,7 @@ const OrderTimeline = ({ events, limit = 3 }) => {
           style={{
             border: 0,
             background: "transparent",
-            color: "var(--main-color)",
+            color: "var(--brand-ink)",
             fontWeight: 700,
             fontSize: "0.75rem",
             padding: "0.2rem 0",

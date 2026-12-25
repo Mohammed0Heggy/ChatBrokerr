@@ -11,9 +11,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border: 2px solid #08324b;
-  background-color: #fff;
-  color: #08324b;
+  border: 2px solid var(--ink-strong);
+  background-color: var(--surface-2);
+  color: var(--ink-strong);
   border-radius: 999px;
   padding: 0.25rem 0.9rem;
   font-size: 0.82rem;
@@ -24,8 +24,8 @@
 }
 
 .button:hover:not(:disabled) {
-  background-color: #08324b;
-  color: #fff;
+  background-color: var(--surface-inverse);
+  color: var(--ink-on-inverse);
 }
 
 .button:disabled {
@@ -40,11 +40,11 @@
   gap: 0.35rem;
   margin: 0;
   font-size: 0.82rem;
-  color: #08324b;
+  color: var(--ink-strong);
 }
 
 .link {
-  color: #a9743d;
+  color: var(--gold-ink);
   font-weight: 700;
   text-decoration: none;
 }

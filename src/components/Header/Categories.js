@@ -7,7 +7,7 @@ import Skeleton from "../Skeleton/Skeleton";
 import { useI18n } from "../../i18n";
 
 const Categories = (props) => {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const { categories, error } = useSelector((state) => state.categories);
   const dispatch = useDispatch();
 
@@ -30,7 +30,7 @@ const Categories = (props) => {
             className="text-decoration-none d-block text-nowrap p-2 d-inline-block"
             to={`/category/${cat.id}`}
           >
-            {cat.title}
+            {tc(cat.title)}
           </Link>
         ))
       ) : (

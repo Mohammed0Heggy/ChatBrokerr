@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: radius.sm,
   },
-  buttonText: { color: "#ffffff", fontWeight: "700", fontSize: 14 },
+  buttonText: { color: "var(--ink-on-inverse)", fontWeight: "700", fontSize: 14 },
 });

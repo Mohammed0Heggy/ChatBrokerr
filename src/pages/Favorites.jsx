@@ -33,7 +33,7 @@ const Favorites = () => {
         style={{
           fontSize: "1.1rem",
           fontWeight: 600,
-          color: "#424750",
+          color: "var(--ink)",
           marginBottom: "1rem",
         }}
       >
@@ -55,7 +55,7 @@ const Favorites = () => {
             <div
               key={`loading-${key}`}
               className="d-flex gap-3 p-3 rounded-4"
-              style={{ border: "1px solid #eadfd2", backgroundColor: "#fff" }}
+              style={{ border: "1px solid var(--line-soft)", backgroundColor: "var(--surface-2)" }}
             >
               <Skeleton
                 style={{
@@ -80,7 +80,7 @@ const Favorites = () => {
         <div className="text-center my-5 py-5">
           <FontAwesomeIcon
             icon={faHeart}
-            style={{ fontSize: "2.5rem", color: "var(--secondary-color)" }}
+            style={{ fontSize: "2.5rem", color: "var(--gold-ink)" }}
           />
           <p className="fw-semibold mt-3 mb-1">
             {t("مفيش حاجة في المفضلة لسه.")}

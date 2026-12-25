@@ -48,8 +48,8 @@ const Recommends = () => {
                 onClick={() => dispatch(fetchProducts(page))}
                 className={`btn d-block border-0 mx-auto my-5 fw-semibold`}
                 style={{
-                  color: "var(--main-color)",
-                  backgroundColor: "#D9D9D9",
+                  color: "var(--brand-ink)",
+                  backgroundColor: "var(--line)",
                 }}
               >
                 {t("مشاهدة المزيد")}

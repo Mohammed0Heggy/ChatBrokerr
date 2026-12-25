@@ -250,7 +250,7 @@ const ChatArea = ({
       {editing && (
         <div className="d-flex align-items-center gap-2 px-3 pt-1">
           <span
-            style={{ fontSize: "0.8rem", color: "var(--secondary-color)" }}
+            style={{ fontSize: "0.8rem", color: "var(--gold-ink)" }}
           >
             بتعدّل رسالتك
           </span>
@@ -285,7 +285,7 @@ const ChatArea = ({
             <button
               type="button"
               className="border-0 bg-transparent px-2"
-              style={{ color: "#c0392b" }}
+              style={{ color: "var(--danger)" }}
               title="إلغاء التسجيل"
               onClick={() => finishRecording(false)}
             >
@@ -296,7 +296,7 @@ const ChatArea = ({
               className="fw-semibold"
               style={{
                 fontSize: "0.9rem",
-                color: "#c0392b",
+                color: "var(--danger)",
                 direction: "ltr",
                 whiteSpace: "nowrap",
                 flexShrink: 0,

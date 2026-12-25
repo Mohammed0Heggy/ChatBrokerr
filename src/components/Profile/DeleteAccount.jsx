@@ -68,7 +68,7 @@ const DeleteAccount = ({ onClose, onDeleted }) => {
       } position-fixed top-50 start-50 bg-white p-3 rounded-2 shadow`}
     >
       <h3 className="text-main d-flex align-items-center gap-2">
-        <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: "#d00" }} />
+        <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: "var(--danger)" }} />
         {t("حذف الحساب")}
       </h3>
 
@@ -94,7 +94,7 @@ const DeleteAccount = ({ onClose, onDeleted }) => {
               type="button"
               onClick={() => setStep("password")}
               className="btn text-white"
-              style={{ backgroundColor: "#d00" }}
+              style={{ backgroundColor: "var(--danger)" }}
             >
               {t("احذف حسابي")}
             </button>
@@ -131,14 +131,14 @@ const DeleteAccount = ({ onClose, onDeleted }) => {
           )}
           <div className="d-flex align-items-center gap-2 mt-4">
             {loading ? (
-              <Spinner side={40} color="#d00" stroke={4} />
+              <Spinner side={40} color="var(--danger)" stroke={4} />
             ) : (
               <>
                 <button
                   type="button"
                   onClick={remove}
                   className="btn text-white"
-                  style={{ backgroundColor: "#d00" }}
+                  style={{ backgroundColor: "var(--danger)" }}
                 >
                   {t("احذف الحساب نهائيًا")}
                 </button>

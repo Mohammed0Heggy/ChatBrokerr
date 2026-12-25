@@ -87,13 +87,13 @@ const Notifications = ({ className, style, mobile, onUnreadChange }) => {
           style={{
             right: "10px",
             border: "10px solid transparent",
-            borderBottomColor: "white",
+            borderBottomColor: "var(--line)",
           }}
           className="d-block position-absolute bottom-100"
         ></span>
       )}
       <div className="d-flex justify-content-center align-items-center gap-2 px-3">
-        <h5 style={{ color: "#424750", margin: 0 }}>{t("الإشعارات")}</h5>
+        <h5 style={{ color: "var(--ink)", margin: 0 }}>{t("الإشعارات")}</h5>
         <button
           onClick={markAllRead}
           style={{ border: "1px solid var(--main-color)" }}

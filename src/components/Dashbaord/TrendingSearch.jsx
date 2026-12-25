@@ -25,7 +25,7 @@ const TopListings = ({
       className="bg-white rounded-4 p-3 h-100"
       style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}
     >
-      <p className="fw-bold mb-3" style={{ color: "#1f2937" }}>
+      <p className="fw-bold mb-3" style={{ color: "var(--ink-strong)" }}>
         {heading}
       </p>
       {items.length === 0 ? (
@@ -42,7 +42,7 @@ const TopListings = ({
               <Link
                 to={to(item.id)}
                 className="text-decoration-none fw-semibold text-truncate"
-                style={{ fontSize: "0.85rem", color: "#1f2937" }}
+                style={{ fontSize: "0.85rem", color: "var(--ink-strong)" }}
               >
                 {item.title}
               </Link>

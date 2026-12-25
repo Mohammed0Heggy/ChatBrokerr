@@ -48,10 +48,10 @@ const STATE_LABEL = {
 };
 
 const STATE_STYLE = {
-  active: { color: "#0a7d4f", backgroundColor: "#e6f7ee" },
-  sold: { color: "#6b7280", backgroundColor: "#eef0f2" },
-  swapped: { color: "#6b7280", backgroundColor: "#eef0f2" },
-  rented: { color: "#8a5a12", backgroundColor: "#FFF1E1" },
+  active: { color: "var(--success)", backgroundColor: "var(--success-bg)" },
+  sold: { color: "var(--ink-muted)", backgroundColor: "var(--surface-3)" },
+  swapped: { color: "var(--ink-muted)", backgroundColor: "var(--surface-3)" },
+  rented: { color: "var(--gold-ink)", backgroundColor: "var(--gold-wash)" },
 };
 
 const Dashboard = () => {
@@ -97,7 +97,7 @@ const Dashboard = () => {
               <div
                 className="rounded-4 p-3 h-100"
                 style={{
-                  backgroundColor: "#fff",
+                  backgroundColor: "var(--surface-2)",
                   boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
                 }}
               >
@@ -131,9 +131,9 @@ const Dashboard = () => {
       <main className="container my-4">
         <div
           className="rounded-4 p-4 text-center"
-          style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+          style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
         >
-          <p className="fw-bold mb-3" style={{ color: "var(--main-color)" }}>
+          <p className="fw-bold mb-3" style={{ color: "var(--brand-ink)" }}>
             {error}
           </p>
           <button
@@ -161,20 +161,20 @@ const Dashboard = () => {
   if (!listings.length) {
     return (
       <main className="container my-4" dir="rtl">
-        <h1 className="fs-4 fw-bold mb-3" style={{ color: "var(--main-color)" }}>
+        <h1 className="fs-4 fw-bold mb-3" style={{ color: "var(--brand-ink)" }}>
           {t("لوحة البائع")}
         </h1>
         <div
           className="rounded-4 p-4 text-center"
-          style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+          style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
         >
           <div className="fs-1 mb-2">
-            <FontAwesomeIcon icon={faChartSimple} style={{ color: "var(--secondary-color)" }} />
+            <FontAwesomeIcon icon={faChartSimple} style={{ color: "var(--gold-ink)" }} />
           </div>
-          <p className="fw-bold mb-2" style={{ color: "var(--main-color)" }}>
+          <p className="fw-bold mb-2" style={{ color: "var(--brand-ink)" }}>
             {t("لسه مفيش أرقام تتحسب")}
           </p>
-          <p className="mb-3" style={{ color: "#6b5b4a", fontSize: "0.9rem" }}>
+          <p className="mb-3" style={{ color: "var(--ink-muted)", fontSize: "0.9rem" }}>
             {t(
               "أول ما تنشر إعلان، هنا هتشوف كام واحد شافه، وكام واحد حفظه، والرسايل والصفقات — شهر بشهر."
             )}
@@ -195,10 +195,10 @@ const Dashboard = () => {
   return (
     <main className="container my-4" dir="rtl">
       <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-        <h1 className="fs-4 fw-bold mb-0" style={{ color: "var(--main-color)" }}>
+        <h1 className="fs-4 fw-bold mb-0" style={{ color: "var(--brand-ink)" }}>
           {t("لوحة البائع")}
           {name ? (
-            <span className="fw-normal fs-6 me-2" style={{ color: "#6b5b4a" }}>
+            <span className="fw-normal fs-6 me-2" style={{ color: "var(--ink-muted)" }}>
               — {name}
             </span>
           ) : null}
@@ -206,7 +206,7 @@ const Dashboard = () => {
         <Link
           to="/new-product"
           className="text-decoration-none fw-semibold d-flex align-items-center gap-2 rounded-pill px-3 py-2"
-          style={{ backgroundColor: "#FFF1E1", color: "var(--main-color)" }}
+          style={{ backgroundColor: "var(--gold-wash)", color: "var(--brand-ink)" }}
         >
           <FontAwesomeIcon icon={faPlus} />
           {t("إعلان جديد")}
@@ -262,10 +262,10 @@ const Dashboard = () => {
 
       <div className="bg-white rounded-4 p-3 mb-3" style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}>
         <div className="d-flex align-items-center justify-content-between mb-3">
-          <p className="fw-bold mb-0" style={{ color: "#1f2937" }}>
+          <p className="fw-bold mb-0" style={{ color: "var(--ink-strong)" }}>
             {t("إعلاناتك")}
           </p>
-          <span style={{ fontSize: "0.8rem", color: "#6b7280" }}>
+          <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
             {t("الإعلانات: {count}", { count: totals.listings ?? listings.length })}
           </span>
         </div>
@@ -277,7 +277,7 @@ const Dashboard = () => {
               key={item.id}
               to={`/product/${item.id}`}
               className="text-decoration-none rounded-3 border p-2"
-              style={{ borderColor: "#EADFD2", color: "inherit" }}
+              style={{ borderColor: "var(--line-soft)", color: "inherit" }}
             >
               <div className="d-flex align-items-center gap-2">
                 {item.image ? (
@@ -288,7 +288,7 @@ const Dashboard = () => {
                   />
                 ) : (
                   <div
-                    style={{ width: 46, height: 46, borderRadius: 10, backgroundColor: "#FFF1E1" }}
+                    style={{ width: 46, height: 46, borderRadius: 10, backgroundColor: "var(--gold-wash)" }}
                   />
                 )}
                 <div className="flex-grow-1">
@@ -302,9 +302,9 @@ const Dashboard = () => {
                     {t(STATE_LABEL[item.state] || "معروض")}
                   </span>
                 </div>
-                <FontAwesomeIcon icon={faArrowLeft} style={{ color: "#9ca3af" }} />
+                <FontAwesomeIcon icon={faArrowLeft} style={{ color: "var(--ink-faint)" }} />
               </div>
-              <div className="d-flex gap-3 mt-2" style={{ fontSize: "0.78rem", color: "#4b5563" }}>
+              <div className="d-flex gap-3 mt-2" style={{ fontSize: "0.78rem", color: "var(--ink)" }}>
                 <span>{t("مشاهدات: {n}", { n: item.views })}</span>
                 <span>{t("مفضلة: {n}", { n: item.favorites })}</span>
                 <span>{t("رسايل: {n}", { n: item.messages })}</span>
@@ -317,7 +317,7 @@ const Dashboard = () => {
         <div className="table-responsive d-none d-lg-block">
           <table className="table align-middle mb-0">
             <thead>
-              <tr style={{ fontSize: "0.8rem", color: "#6b7280" }}>
+              <tr style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
                 <th scope="col">{t("الإعلان")}</th>
                 <th scope="col">{t("الحالة")}</th>
                 <th scope="col">{t("مشاهدات")}</th>
@@ -334,7 +334,7 @@ const Dashboard = () => {
                     <Link
                       to={`/product/${item.id}`}
                       className="text-decoration-none fw-semibold"
-                      style={{ color: "#1f2937" }}
+                      style={{ color: "var(--ink-strong)" }}
                     >
                       {item.title}
                     </Link>

@@ -55,8 +55,8 @@ const AddToCartButton = ({ product, className = "", label, compact }) => {
             : `d-block text-center rounded-2 py-2 fw-semibold ${className}`
         }
         style={{
-          color: "#6b7280",
-          backgroundColor: "#EEF0F2",
+          color: "var(--ink-muted)",
+          backgroundColor: "var(--surface-3)",
           width: compact ? "32px" : undefined,
           height: compact ? "32px" : undefined,
           cursor: "default",
@@ -81,8 +81,8 @@ const AddToCartButton = ({ product, className = "", label, compact }) => {
         aria-label={rentedText}
         className={`rounded-circle d-flex align-items-center justify-content-center ${className}`}
         style={{
-          color: "#7a6a55",
-          backgroundColor: "#EADFD2",
+          color: "var(--ink-muted)",
+          backgroundColor: "var(--surface-3)",
           width: "32px",
           height: "32px",
           cursor: "default",
@@ -100,7 +100,7 @@ const AddToCartButton = ({ product, className = "", label, compact }) => {
         disabled
         title={rentedText}
         className={`border-0 rounded-2 py-2 px-4 fw-semibold d-flex align-items-center justify-content-center gap-2 ${className}`}
-        style={{ backgroundColor: "#EADFD2", color: "#7a6a55", cursor: "default" }}
+        style={{ backgroundColor: "var(--surface-3)", color: "var(--ink-muted)", cursor: "default" }}
       >
         <FontAwesomeIcon icon={faKey} />
         {rentedText}
@@ -117,8 +117,8 @@ const AddToCartButton = ({ product, className = "", label, compact }) => {
         aria-label={text}
         className={`border-0 rounded-circle d-flex align-items-center justify-content-center ${className}`}
         style={{
-          color: inCart ? "white" : "var(--main-color)",
-          backgroundColor: inCart ? "var(--main-color)" : "#FFF1E1",
+          color: inCart ? "var(--ink-on-inverse)" : "var(--brand-ink)",
+          backgroundColor: inCart ? "var(--main-color)" : "var(--gold-wash)",
           width: "32px",
           height: "32px",
         }}
@@ -134,8 +134,8 @@ const AddToCartButton = ({ product, className = "", label, compact }) => {
       onClick={handleClick}
       className={`border-0 rounded-2 py-2 px-4 fw-semibold d-flex align-items-center justify-content-center gap-2 ${className}`}
       style={{
-        backgroundColor: inCart ? "#FFF1E1" : "var(--main-color)",
-        color: inCart ? "var(--main-color)" : "white",
+        backgroundColor: inCart ? "var(--gold-wash)" : "var(--main-color)",
+        color: inCart ? "var(--brand-ink)" : "var(--ink-on-inverse)",
       }}
     >
       <FontAwesomeIcon icon={inCart ? faCheck : faCartPlus} />

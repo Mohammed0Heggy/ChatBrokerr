@@ -1,0 +1,16 @@
+/* The moon/sun sits in the row like the other header buttons. Its colour
+   comes from .button in Header.module.css; this only keeps the icon from
+   shrinking when the row is tight. */
+.toggle {
+  border: none;
+  color: var(--brand-ink);
+}
+.toggle svg {
+  flex: 0 0 auto;
+}
+.toggle:hover {
+  color: var(--gold-ink);
+}
+.label {
+  white-space: nowrap;
+}

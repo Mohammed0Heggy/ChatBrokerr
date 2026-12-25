@@ -962,14 +962,22 @@ export const consumeAuthRedirect = () => {
 };
 
 // Where the mail links come back to. Supabase appends the session (or the
-// recovery token) to whatever is set as the project's Site URL, and that is
-// still `localhost` on a fresh project — which is why a reset requested on one
-// device landed on localhost on another. Sending the site's own address here
-// overrides it, as long as that address is in Authentication → URL
-// Configuration → Redirect URLs.
+// recovery token) to whatever address we send with the request, and it honours
+// that address only while it is in Authentication → URL Configuration →
+// Redirect URLs; anything else silently falls back to the project's Site URL.
+//
+// The address is the one the request was made from, which is the live site in
+// production and localhost:3000 on the dev server. That is right for both —
+// except when the page is not the address the mail should return to (a Vercel
+// preview build, or a local build that has to mail the live site). There
+// REACT_APP_SITE_URL pins it: set it in Vercel to the live address, leave it
+// out of a local .env so the dev server keeps mailing localhost.
 const authRedirectUrl = () => {
   if (typeof window === "undefined") return "";
-  return `${window.location.origin}/`;
+  const pinned = String(process.env.REACT_APP_SITE_URL || "")
+    .trim()
+    .replace(/\/+$/, "");
+  return `${pinned || window.location.origin}/`;
 };
 
 const signUp = async (body) => {

@@ -48,7 +48,7 @@ const StatisticsPerMonth = ({ data = [] }) => {
       style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}
     >
       <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <p className="fw-bold mb-0" style={{ color: "#1f2937" }}>
+        <p className="fw-bold mb-0" style={{ color: "var(--ink-strong)" }}>
           {t("آخر ٦ شهور")}
         </p>
         <div className="d-flex gap-3">
@@ -56,7 +56,7 @@ const StatisticsPerMonth = ({ data = [] }) => {
             <span
               key={series.key}
               className="d-flex align-items-center gap-1"
-              style={{ fontSize: "0.75rem", color: "#6b7280" }}
+              style={{ fontSize: "0.75rem", color: "var(--ink-muted)" }}
             >
               <span
                 style={{
@@ -74,7 +74,7 @@ const StatisticsPerMonth = ({ data = [] }) => {
       </div>
 
       {allZero ? (
-        <p className="mb-0 text-center py-4" style={{ fontSize: "0.85rem", color: "#6b7280" }}>
+        <p className="mb-0 text-center py-4" style={{ fontSize: "0.85rem", color: "var(--ink-muted)" }}>
           {t("لسه مفيش حركة في الشهور دي.")}
         </p>
       ) : (
@@ -100,7 +100,7 @@ const StatisticsPerMonth = ({ data = [] }) => {
                   );
                 })}
               </div>
-              <span style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 6 }}>
+              <span style={{ fontSize: "0.7rem", color: "var(--ink-muted)", marginTop: 6 }}>
                 {label(row.month)}
               </span>
             </div>

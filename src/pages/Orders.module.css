@@ -15,7 +15,7 @@
   gap: 0.5rem;
   font-size: 1.35rem;
   font-weight: 800;
-  color: var(--main-color);
+  color: var(--brand-ink);
   margin: 0 0 0.35rem;
 }
 
@@ -23,7 +23,7 @@
   margin: 0;
   font-size: 0.85rem;
   line-height: 1.9;
-  color: #5b6470;
+  color: var(--ink-muted);
 }
 
 /* ------------------------------- the tabs ------------------------------- */
@@ -33,7 +33,7 @@
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-bottom: 1rem;
-  border-bottom: 1px solid #ecebe8;
+  border-bottom: 1px solid var(--line-soft);
   padding-bottom: 0.6rem;
 }
 
@@ -41,9 +41,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border: 1px solid #e3e0da;
-  background-color: #fff;
-  color: var(--main-color);
+  border: 1px solid var(--line);
+  background-color: var(--surface-2);
+  color: var(--brand-ink);
   border-radius: 999px;
   padding: 0.3rem 0.9rem;
   font-size: 0.85rem;
@@ -53,13 +53,13 @@
 }
 
 .tab:hover {
-  border-color: var(--secondary-color);
+  border-color: var(--gold-ink);
 }
 
 .tabActive {
-  background-color: var(--main-color);
-  border-color: var(--main-color);
-  color: #fff;
+  background-color: var(--surface-inverse);
+  border-color: var(--surface-inverse);
+  color: var(--ink-on-inverse);
 }
 
 .count {
@@ -71,7 +71,7 @@
   padding: 0 4px;
   border-radius: 999px;
   background-color: var(--pink-color);
-  color: var(--main-color);
+  color: var(--brand-ink);
   font-size: 0.7rem;
   font-weight: 800;
 }
@@ -87,8 +87,8 @@
 .card {
   display: flex;
   gap: 0.85rem;
-  background-color: #fff;
-  border: 1px solid #ecebe8;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-soft);
   border-radius: 18px;
   padding: 0.75rem;
   box-shadow: 0 6px 18px rgba(8, 50, 75, 0.05);
@@ -100,7 +100,7 @@
   height: 92px;
   border-radius: 14px;
   overflow: hidden;
-  background-color: #f4f1ec;
+  background-color: var(--surface-3);
   display: block;
 }
 
@@ -117,7 +117,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--secondary-color);
+  color: var(--gold-ink);
   font-size: 1.5rem;
 }
 
@@ -134,7 +134,7 @@
 }
 
 .title {
-  color: var(--main-color);
+  color: var(--brand-ink);
   font-weight: 700;
   font-size: 0.95rem;
   text-decoration: none;
@@ -145,7 +145,7 @@
 }
 
 .title:hover {
-  color: var(--secondary-color);
+  color: var(--gold-ink);
 }
 
 .meta {
@@ -155,19 +155,19 @@
   gap: 0.45rem;
   margin-top: 0.35rem;
   font-size: 0.78rem;
-  color: #6b7280;
+  color: var(--ink-muted);
 }
 
 .deal {
-  background-color: #fff1e1;
-  color: #a9743d;
+  background-color: var(--gold-wash);
+  color: var(--gold-ink);
   border-radius: 999px;
   padding: 0.05rem 0.55rem;
   font-weight: 700;
 }
 
 .num {
-  color: #9aa1aa;
+  color: var(--ink-muted);
   font-weight: 600;
 }
 
@@ -184,36 +184,36 @@
 }
 
 .chip_agreed {
-  background-color: #fff1e1;
-  color: #a9743d;
-  border-color: var(--secondary-color);
+  background-color: var(--gold-wash);
+  color: var(--gold-ink);
+  border-color: var(--gold-ink);
 }
 
 .chip_completed {
-  background-color: #08324b;
-  color: #fff;
+  background-color: var(--surface-inverse);
+  color: var(--ink-on-inverse);
 }
 
 .chip_cancelled {
-  background-color: #f2f2f2;
-  color: #6b7280;
+  background-color: var(--surface-3);
+  color: var(--ink-muted);
 }
 
 .chip_disputed {
-  background-color: #fdecec;
-  color: #b3261e;
-  border-color: #f0b4b0;
+  background-color: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger-line);
 }
 
 .chip_created {
-  background-color: #eef3f7;
-  color: var(--main-color);
+  background-color: var(--surface-3);
+  color: var(--brand-ink);
 }
 
 .chip_paid {
-  background-color: #e7f5ee;
-  color: #1f7a4d;
-  border-color: #b7e2c9;
+  background-color: var(--success-bg);
+  color: var(--success);
+  border-color: var(--line);
 }
 
 /* ------------------------------ the actions ----------------------------- */
@@ -241,33 +241,33 @@
 }
 
 .primary {
-  background-color: var(--main-color);
-  color: #fff;
+  background-color: var(--surface-inverse);
+  color: var(--ink-on-inverse);
 }
 
 .primary:hover:not(:disabled) {
-  background-color: #0d4a6e;
+  background-color: var(--navy-mid);
 }
 
 .ghost {
-  background-color: #fff;
-  color: #555;
-  border-color: #dcdcdc;
+  background-color: var(--surface-2);
+  color: var(--ink-muted);
+  border-color: var(--line);
 }
 
 .ghost:hover:not(:disabled) {
-  border-color: #555;
+  border-color: var(--ink-muted);
 }
 
 .danger {
-  background-color: #fff;
-  color: #b3261e;
-  border-color: #f0b4b0;
+  background-color: var(--surface-2);
+  color: var(--danger);
+  border-color: var(--danger-line);
 }
 
 .danger:hover:not(:disabled) {
-  background-color: #b3261e;
-  color: #fff;
+  background-color: var(--danger-solid);
+  color: var(--ink-on-inverse);
 }
 
 .primary:disabled,
@@ -280,12 +280,12 @@
 .soon {
   display: inline-flex;
   align-items: center;
-  border: 1px dashed #cfcac2;
+  border: 1px dashed var(--line);
   border-radius: 10px;
   padding: 0.3rem 0.8rem;
   font-size: 0.78rem;
   font-weight: 700;
-  color: #9aa1aa;
+  color: var(--ink-muted);
   cursor: default;
 }
 
@@ -294,7 +294,7 @@
   margin-top: 0.6rem;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #a9743d;
+  color: var(--gold-ink);
   text-decoration: none;
 }
 
@@ -305,14 +305,14 @@
 .note {
   margin: 0.6rem 0 0;
   font-size: 0.8rem;
-  color: #6b7280;
+  color: var(--ink-muted);
 }
 
 /* ---------------------------- empty and admin --------------------------- */
 
 .emptyBox {
-  background-color: #fff;
-  border: 1px dashed #ddd8d0;
+  background-color: var(--surface-2);
+  border: 1px dashed var(--line);
   border-radius: 18px;
   padding: 2rem 1rem;
   text-align: center;
@@ -322,14 +322,14 @@
   margin: 0;
   text-align: center;
   font-weight: 700;
-  color: var(--main-color);
+  color: var(--brand-ink);
 }
 
 .hint {
   margin: 0.4rem 0 0;
   text-align: center;
   font-size: 0.82rem;
-  color: #6b7280;
+  color: var(--ink-muted);
 }
 
 .adminList {
@@ -343,17 +343,17 @@
   grid-template-columns: 52px 1.6fr 1.4fr 64px 110px 90px;
   align-items: center;
   gap: 0.5rem;
-  background-color: #fff;
-  border: 1px solid #ecebe8;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-soft);
   border-radius: 12px;
   padding: 0.5rem 0.75rem;
   font-size: 0.78rem;
-  color: #444b55;
+  color: var(--ink);
 }
 
 .adminTitle {
   font-weight: 700;
-  color: var(--main-color);
+  color: var(--brand-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -377,22 +377,22 @@
 /* --------------------------- the dispute queue --------------------------- */
 
 .countAlert {
-  background-color: #b3261e;
-  color: #fff;
+  background-color: var(--danger-solid);
+  color: var(--ink-on-inverse);
 }
 
 .reason {
   margin: 0.55rem 0 0;
   font-size: 0.88rem;
   font-weight: 700;
-  color: var(--main-color);
+  color: var(--brand-ink);
   white-space: pre-wrap;
 }
 
 .details {
   margin: 0.25rem 0 0;
   font-size: 0.82rem;
-  color: #6b7280;
+  color: var(--ink-muted);
   white-space: pre-wrap;
 }
 
@@ -402,5 +402,5 @@
   gap: 0.35rem;
   margin: 0.45rem 0 0;
   font-size: 0.76rem;
-  color: #9aa1aa;
+  color: var(--ink-muted);
 }

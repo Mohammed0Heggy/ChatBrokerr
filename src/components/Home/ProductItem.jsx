@@ -26,6 +26,10 @@ import useReveal from "../../hooks/useReveal";
 // does not stop the card growing, because the photo inside sets its width
 // and the flex row then stretches it. Rows that lay the cards out as a grid
 // (منتجات قد تعجبك) still fill their column, so this stays opt-in.
+// A card holds two kinds of text: ours, which follows the page, and the
+// seller's, which is whatever they typed. The seller's lines carry dir="auto"
+// so an Arabic title reads right-to-left inside a left-to-right English page,
+// and an English title in the Arabic page does the same in reverse.
 const ProductItem = ({ minWidth, product, fixedWidth = false }) => {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -128,10 +132,10 @@ const ProductItem = ({ minWidth, product, fixedWidth = false }) => {
                 pulsing ? classes["fav-pulse"] : ""
               }`}
               title={t("أضف إلى المفضلة")}
-              style={{ color: "#707070", backgroundColor: "var(--card-color)" }}
+              style={{ color: "var(--ink-muted)", backgroundColor: "var(--card-color)" }}
             >
               {isFavorite ? (
-                <FontAwesomeIcon icon={heart} style={{ color: "#f00" }} />
+                <FontAwesomeIcon icon={heart} style={{ color: "var(--danger)" }} />
               ) : (
                 <FontAwesomeIcon icon={faHeart} />
               )}
@@ -151,15 +155,20 @@ const ProductItem = ({ minWidth, product, fixedWidth = false }) => {
       </div>
       <div className={`${classes.body} flex-grow-1 d-flex flex-column p-2`}>
         <div className="d-flex align-items-center gap-1 flex-wrap">
-          <h5 className="mb-0">{product.title}</h5>
+          <h5 className="mb-0" dir="auto">
+            {product.title}
+          </h5>
           {product.sellerVerified && <VerifiedBadge iconOnly />}
         </div>
-        <p className="fw-semibold overflow-hidden text-ellipsis mt-2 mb-1">
+        <p
+          className="fw-semibold overflow-hidden text-ellipsis mt-2 mb-1"
+          dir="auto"
+        >
           {product.desc}
         </p>
         <div className={classes.location}>
           <FontAwesomeIcon className="ms-1" icon={faLocationDot} />
-          {product.city}{" "}
+          <span dir="auto">{product.city}</span>{" "}
         </div>
         <div className={`d-flex gap-2 my-1 align-items-center ${classes.deal}`}>
           <FontAwesomeIcon icon={faTag} />

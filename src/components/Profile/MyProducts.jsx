@@ -52,11 +52,11 @@ const MyProducts = ({ products, loading, error, setProfile }) => {
           // this says why and offers the one thing that lifts it.
           <div
             className="mx-3 mx-lg-4 mt-3 p-3 rounded-3"
-            style={{ backgroundColor: "#FFF1E1", border: "1px solid #EADFD2" }}
+            style={{ backgroundColor: "var(--gold-wash)", border: "1px solid var(--line-soft)" }}
           >
             <p
               className="fw-semibold mb-2"
-              style={{ color: "var(--main-color)", fontSize: "0.9rem" }}
+              style={{ color: "var(--brand-ink)", fontSize: "0.9rem" }}
             >
               {pending
                 ? t("طلب التوثيق بتاعك تحت المراجعة، وأول ما يتوافق الحد يترفع.")
@@ -100,7 +100,7 @@ const MyProducts = ({ products, loading, error, setProfile }) => {
         <div className="text-center my-5 py-5 px-3">
           <FontAwesomeIcon
             icon={faBoxOpen}
-            style={{ fontSize: "2.5rem", color: "var(--secondary-color)" }}
+            style={{ fontSize: "2.5rem", color: "var(--gold-ink)" }}
           />
           <p className="fw-semibold mt-3 mb-1">
             {t("لسه مفيش إعلانات ليك.")}
@@ -134,7 +134,7 @@ const MyProducts = ({ products, loading, error, setProfile }) => {
               className="d-none d-lg-block"
               style={{
                 width: "1.5px",
-                backgroundColor: "#ddd",
+                backgroundColor: "var(--surface-3)",
               }}
             ></div>
           )}

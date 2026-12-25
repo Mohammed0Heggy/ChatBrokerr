@@ -68,8 +68,8 @@ const Badge = (props) => {
   return (
     <div
       style={{
-        color: light ? "var(--main-color)" : "white",
-        backgroundColor: light ? "#FFF1E1" : "var(--main-color)",
+        color: light ? "var(--brand-ink)" : "var(--ink-on-inverse)",
+        backgroundColor: light ? "var(--gold-wash)" : "var(--main-color)",
         paddingRight: light ? "6px" : "18px",
       }}
       className={`${classes.badge} ${light ? "z-1" : ""} ${
@@ -78,7 +78,7 @@ const Badge = (props) => {
     >
       <span
         style={{
-          borderRightColor: light ? "#FFF1E1" : "var(--main-color)",
+          borderRightColor: light ? "var(--gold-wash)" : "var(--main-color)",
         }}
         className={`position-absolute end-100 w-0 h-0 ${classes.arrow}`}
       ></span>

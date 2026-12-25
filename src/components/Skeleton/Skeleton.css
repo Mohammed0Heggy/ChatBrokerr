@@ -1,5 +1,5 @@
 .skeleton {
-  background-color: rgba(230, 230, 230, 0.95);
+  background-color: var(--surface-3);
   height: 0.89em;
   width: 100%;
   animation: pulse 1s linear infinite alternate;
@@ -13,6 +13,6 @@
 
 @keyframes pulse {
   100% {
-    background-color: rgba(230, 230, 230, 0.3);
+    background-color: var(--surface-3);
   }
 }

@@ -1,96 +1,58 @@
 .App {
   min-height: 100vh;
 }
-
 .outline-none {
   outline: none;
 }
-
 .z--1 {
   z-index: -1;
 }
-
 .z-1000 {
   z-index: 1000;
 }
-
 .text-sec {
-  color: var(--secondary-color) !important;
+  color: var(--gold-ink) !important;
 }
-
 .text-main {
-  color: var(--main-color);
+  color: var(--brand-ink);
 }
-
 .bg-sec {
-  background-color: var(--secondary-color) !important;
+  background-color: var(--gold-ink) !important;
 }
-
 .bg-main {
-  background-color: var(--main-color);
+  background-color: var(--surface-inverse);
 }
-
 .border-sec {
-  border-color: var(--secondary-color) !important;
+  border-color: var(--gold-ink) !important;
 }
-
 .transition-main {
   transition: 0.15s;
 }
-
 .border-top-sec {
-  border-top-color: var(--secondary-color) !important;
+  border-top-color: var(--gold-ink) !important;
 }
-
 .input-focus:focus {
-  border-color: var(--secondary-color) !important;
+  border-color: var(--gold-ink) !important;
 }
-
 .parent-input-focus:has(input:focus) {
-  border-color: var(--secondary-color) !important;
+  border-color: var(--gold-ink) !important;
 }
-
 .cursor-pointer {
   cursor: pointer !important;
 }
-
 .invalid {
   border-color: red !important;
-  background-color: rgb(255, 230, 230) !important;
+  background-color: var(--danger-bg) !important;
 }
-
 .outline-none {
   outline: none;
 }
-
 .z--1 {
   z-index: -1;
 }
-
 .z-1000 {
   z-index: 1000;
 }
-
 .z-1001 {
   z-index: 1001;
-}
-
-[class*="Chatbot_box"] {
-  height: min(660px, calc(100vh - 120px)) !important;
-}
-
-/* 2) الأيقونة 150px كانت بتاكل نص اللوحة */
-[class*="Chatbot_box"] img {
-  width: 76px !important;
-}
-
-/* 3) الرسالة تاخد عرض اللوحة بدل 85% وتتنفس */
-[class*="Chatbot_bubble"] {
-  max-width: 92% !important;
-}
-
-/* 4) مساحة الرسايل تفضل هي اللي بتسكرول، مش النص جوه نفسه */
-[class*="Chatbot_messages"] {
-  min-height: 0 !important;
-  padding: 0.35rem 0.25rem !important;
 }

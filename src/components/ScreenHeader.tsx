@@ -53,11 +53,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  backArrow: { color: "#ffffff", fontSize: 18, fontWeight: "900", marginTop: -2 },
+  backArrow: { color: "var(--ink-on-inverse)", fontSize: 18, fontWeight: "900", marginTop: -2 },
   spacer: { width: 38, height: 38 },
   titles: { flex: 1 },
   title: {
-    color: "#ffffff",
+    color: "var(--ink-on-inverse)",
     fontSize: 18,
     fontWeight: "900",
     textAlign: "right",

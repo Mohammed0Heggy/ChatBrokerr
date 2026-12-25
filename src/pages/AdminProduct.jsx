@@ -16,7 +16,7 @@ import { backend } from "../App";
 const Stat = ({ icon, label, value, hint }) => (
   <div
     className="p-3 rounded-3 flex-grow-1"
-    style={{ border: "1px solid #EADFD2", minWidth: "140px" }}
+    style={{ border: "1px solid var(--line-soft)", minWidth: "140px" }}
   >
     <p className="mb-1 text-sec fw-semibold" style={{ fontSize: "0.8rem" }}>
       <FontAwesomeIcon icon={icon} className="ms-1" />
@@ -203,7 +203,7 @@ const AdminProduct = () => {
               onClick={() => openConversation(chat)}
               className="border-0 rounded-3 p-3 text-end bg-white"
               style={{
-                border: "1px solid #EADFD2",
+                border: "1px solid var(--line-soft)",
                 outline: openChat && openChat.id === chat.id ? "2px solid var(--secondary-color)" : "none",
               }}
             >
@@ -223,7 +223,7 @@ const AdminProduct = () => {
       {openChat && (
         <div
           className="p-3 rounded-3"
-          style={{ border: "1px solid #EADFD2", backgroundColor: "#FAF7F3" }}
+          style={{ border: "1px solid var(--line-soft)", backgroundColor: "var(--surface-2)" }}
         >
           <h6 className="text-main mb-3">
             محادثة {openChat.buyer ? openChat.buyer.name : ""} مع{" "}

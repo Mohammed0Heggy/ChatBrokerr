@@ -109,31 +109,31 @@ const Admin = () => {
           ...head,
           border: `1px solid ${C.line}`,
           borderRadius: 18,
-          background: "linear-gradient(135deg, var(--main-color) 0%, #0d4a6e 100%)",
-          color: "#fff",
+          background: "linear-gradient(135deg, var(--main-color) 0%, var(--navy-mid) 100%)",
+          color: "var(--ink-on-inverse)",
           borderColor: "transparent",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
           <FontAwesomeIcon icon={faGaugeHigh} />
           <div>
-            <h1 style={{ ...title, color: "#fff", fontSize: "1.1rem" }}>{t("لوحة الإدارة")}</h1>
+            <h1 style={{ ...title, color: "var(--ink-on-inverse)", fontSize: "1.1rem" }}>{t("لوحة الإدارة")}</h1>
             <p style={{ ...sub, color: "rgba(255,255,255,0.8)", fontSize: "0.78rem" }}>
               {t("كل حاجة محتاجة قرار في مكان واحد.")}
             </p>
           </div>
         </div>
         <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
-          <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "#fff" }}>
+          <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "var(--ink-on-inverse)" }}>
             {t("{count} مستخدم", { count: number("users") })}
           </span>
-          <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "#fff" }}>
+          <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "var(--ink-on-inverse)" }}>
             {t("{count} إعلان", { count: number("listings") })}
           </span>
           <button
             type="button"
             onClick={loadCounts}
-            style={{ ...btn("ghost"), background: "rgba(255,255,255,0.14)", color: "#fff", borderColor: "rgba(255,255,255,0.3)" }}
+            style={{ ...btn("ghost"), background: "rgba(255,255,255,0.14)", color: "var(--ink-on-inverse)", borderColor: "rgba(255,255,255,0.3)" }}
           >
             <FontAwesomeIcon icon={faArrowsRotate} /> {t("حدّث")}
           </button>
@@ -158,8 +158,8 @@ const Admin = () => {
               onClick={() => goTab(item.key)}
               style={{
                 border: `1px solid ${active ? C.navy : C.line}`,
-                background: active ? C.navy : "#fff",
-                color: active ? "#fff" : C.navy,
+                background: active ? "var(--surface-inverse)" : "var(--surface-2)",
+                color: active ? "var(--ink-on-inverse)" : "var(--brand-ink)",
                 borderRadius: 14,
                 padding: "0.55rem 0.9rem",
                 fontWeight: 800,
@@ -175,8 +175,8 @@ const Admin = () => {
               {badge > 0 && (
                 <span
                   style={{
-                    background: active ? C.gold : "#fdeaea",
-                    color: active ? "#fff" : C.red,
+                    background: active ? C.gold : "var(--danger-bg)",
+                    color: active ? "var(--ink-on-inverse)" : "var(--danger)",
                     borderRadius: 999,
                     padding: "0.05rem 0.45rem",
                     fontSize: "0.72rem",

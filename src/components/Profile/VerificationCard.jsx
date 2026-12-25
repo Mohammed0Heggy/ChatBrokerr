@@ -104,7 +104,7 @@ const VerificationCard = ({ token, onOpenContact }) => {
             width: 42,
             height: 42,
             borderRadius: 14,
-            background: status === "approved" ? "#e6f4ec" : "var(--cream, #FFF1E1)",
+            background: status === "approved" ? "var(--success-bg)" : "var(--cream, var(--gold-wash))",
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
@@ -156,8 +156,8 @@ const VerificationCard = ({ token, onOpenContact }) => {
         <div
           style={{
             marginTop: "0.7rem",
-            background: "#fdeaea",
-            border: "1px solid #f3c9c9",
+            background: "var(--danger-bg)",
+            border: "1px solid var(--danger-line)",
             borderRadius: 12,
             padding: "0.7rem 0.85rem",
           }}

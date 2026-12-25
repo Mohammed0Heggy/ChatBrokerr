@@ -4,9 +4,9 @@
   display: flex;
   gap: 0.75rem;
   padding: 0.75rem;
-  border: 1px solid #eadfd2;
+  border: 1px solid var(--line-soft);
   border-radius: 16px;
-  background-color: #fff;
+  background-color: var(--surface-2);
   cursor: pointer;
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -69,7 +69,7 @@
 .price {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--main-color);
+  color: var(--brand-ink);
 }
 
 .duration {
@@ -98,13 +98,13 @@
 }
 
 .pillBuy {
-  background-color: var(--main-color);
-  color: #fff;
+  background-color: var(--surface-inverse);
+  color: var(--ink-on-inverse);
 }
 
 .pillLight {
-  background-color: #fff1e1;
-  color: var(--main-color);
+  background-color: var(--gold-wash);
+  color: var(--brand-ink);
 }
 
 .remove {
@@ -113,7 +113,7 @@
   min-width: 32px;
   border: 0;
   border-radius: 50%;
-  background-color: #fff1e1;
+  background-color: var(--gold-wash);
   color: #e0245e;
   display: flex;
   align-items: center;

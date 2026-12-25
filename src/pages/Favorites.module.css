@@ -15,22 +15,22 @@
 
 .title {
   font-size: 25px;
-  color: #3B3B3B;
+  color: var(--ink);
 }
 
 .showMore {
   background-color: transparent;
   padding: 5px 8px;
   font-weight: bold;
-  color: var(--main-color);
-  color: #cb955b;
-  border: 2px solid #cb955b;
+  color: var(--brand-ink);
+  color: var(--gold-ink);
+  border: 2px solid var(--gold);
   border-radius: 8px;
   box-shadow: 1px 2px 10px rgba(0, 0, 0, 0.2);
 }
 
 .showMore:hover {
-  color: #dbb285;
+  color: var(--gold);
   transition: .1s;
   transform: scale(1.02);
 }
