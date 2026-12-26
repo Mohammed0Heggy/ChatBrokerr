@@ -14,6 +14,7 @@ import { backend } from "../../App";
 import { useNavigate, useLocation } from "react-router";
 import { useDispatch } from "react-redux";
 import { authenticateUser, updateUserData } from "../../store/auth-slice";
+import { track } from "../../lib/analytics";
 import { useI18n } from "../../i18n";
 import { GOVS } from "../../utils/govs";
 
@@ -120,6 +121,8 @@ const Register = ({ setAlert, onSent, onExists, initialEmail = "" }) => {
         if (onExists) onExists(email.value.trim());
         return;
       }
+      // حساب جديد: الرقم ده هو اللي بيحسب نسبة التحويل من الزوار.
+      track("signup");
       // With "Confirm email" on there is no session yet: the account exists but
       // cannot sign in until the link in the mail is opened. The form gives way
       // to the «اتعمل حساب» panel, so nothing invites a second sign-up.

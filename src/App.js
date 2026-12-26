@@ -53,6 +53,7 @@ import Dashboard from "./pages/Dashboard";
 import Seller from "./pages/Seller";
 import SignInGate from "./pages/SignInGate";
 import { useI18n } from "./i18n";
+import { useAnalytics } from "./lib/analytics";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHandshake } from "@fortawesome/free-solid-svg-icons";
 
@@ -76,6 +77,8 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [authClosing, setAuthClosing] = useState(false);
+  // عدّاد الزيارات: بيقرا المسار بس وبيبعت في الخلفية، ومش بيستنى أي رد.
+  useAnalytics(location.pathname, Boolean(authedUser));
 
   const closeAuthHandler = useCallback(() => {
     setAuthClosing(true);

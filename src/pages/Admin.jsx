@@ -19,6 +19,7 @@ import {
   faUsers,
   faGaugeHigh,
   faArrowsRotate,
+  faChartColumn,
 } from "@fortawesome/free-solid-svg-icons";
 import Spinner from "../UI/Spinner";
 import { backend } from "../App";
@@ -28,8 +29,10 @@ import ReportsPanel from "../components/Admin/ReportsPanel";
 import VerificationQueue from "../components/Admin/VerificationQueue";
 import InboxPanel from "../components/Admin/InboxPanel";
 import UsersPanel from "../components/Admin/UsersPanel";
+import AnalyticsPanel from "../components/Admin/AnalyticsPanel";
 
 const TABS = [
+  { key: "stats", label: "الإحصائيات", icon: faChartColumn, count: null },
   { key: "reports", label: "البلاغات", icon: faFlag, count: "reports" },
   { key: "verification", label: "التوثيق", icon: faShieldHalved, count: "verifications" },
   { key: "inbox", label: "الرسايل", icon: faInbox, count: "messages" },
@@ -41,9 +44,18 @@ const Admin = () => {
   const authedUser = useSelector((state) => state.auth.user);
   const token = useSelector((state) => state.auth.token);
   const [params, setParams] = useSearchParams();
-  const tab = TABS.some((item) => item.key === params.get("tab"))
+  const isAdmin = Boolean(authedUser && authedUser.isAdmin);
+  // الإحصائيات ليها صلاحية لوحدها (can_view_dashboard): صاحبها بيفتح تاب
+  // الأرقام بس، وباقي التابات تفضل للإدارة.
+  const canSeeStats = Boolean(
+    authedUser && (authedUser.isAdmin || authedUser.canViewDashboard)
+  );
+  const tabs = isAdmin ? TABS : TABS.filter((item) => item.key === "stats");
+  const tab = tabs.some((item) => item.key === params.get("tab"))
     ? params.get("tab")
-    : "reports";
+    : isAdmin
+    ? "reports"
+    : "stats";
 
   const [counts, setCounts] = useState(null);
   const [error, setError] = useState("");
@@ -65,7 +77,9 @@ const Admin = () => {
   }, [t, token]);
 
   useEffect(() => {
-    if (!authedUser) {
+    // عدادات التابات التانية بتيجي من دالة للإدارة بس؛ صاحب الإحصائيات
+    // مش محتاجها ومش هيتعمل له نداء هيفشل.
+    if (!authedUser || !authedUser.isAdmin) {
       setLoading(false);
       return;
     }
@@ -89,7 +103,7 @@ const Admin = () => {
     );
   }
 
-  if (authedUser && !authedUser.isAdmin && !loading) {
+  if (authedUser && !canSeeStats && !loading) {
     return (
       <main className="container my-5 text-center">
         <p className="fw-semibold">{t("الصفحة دي للإدارة بس.")}</p>
@@ -124,12 +138,16 @@ const Admin = () => {
           </div>
         </div>
         <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", flexWrap: "wrap" }}>
-          <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "var(--ink-on-inverse)" }}>
-            {t("{count} مستخدم", { count: number("users") })}
-          </span>
-          <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "var(--ink-on-inverse)" }}>
-            {t("{count} إعلان", { count: number("listings") })}
-          </span>
+          {isAdmin && (
+            <>
+              <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "var(--ink-on-inverse)" }}>
+                {t("{count} مستخدم", { count: number("users") })}
+              </span>
+              <span style={{ ...chip("soft"), background: "rgba(255,255,255,0.16)", color: "var(--ink-on-inverse)" }}>
+                {t("{count} إعلان", { count: number("listings") })}
+              </span>
+            </>
+          )}
           <button
             type="button"
             onClick={loadCounts}
@@ -148,7 +166,7 @@ const Admin = () => {
           margin: "0.9rem 0",
         }}
       >
-        {TABS.map((item) => {
+        {tabs.map((item) => {
           const active = tab === item.key;
           const badge = item.count ? number(item.count) : 0;
           return (
@@ -194,13 +212,18 @@ const Admin = () => {
         <p style={{ ...sub, color: C.red, fontWeight: 700, marginBottom: "0.6rem" }}>{error}</p>
       )}
 
+      {tab === "stats" ? (
+        <AnalyticsPanel token={token} />
+      ) : (
       <section style={panel}>
         <div style={head}>
           <h2 style={title}>
-            {t(TABS.find((item) => item.key === tab).label)}
+            {t((tabs.find((item) => item.key === tab) || tabs[0]).label)}
           </h2>
           <p style={{ ...sub, fontSize: "0.76rem" }}>
-            {tab === "reports"
+            {tab === "stats"
+              ? t("أرقام الموقع: الزيارات، الجلسات، والإعلانات اللي الناس بتفتحها.")
+              : tab === "reports"
               ? t("بلاغات على إعلانات. القرار: اقفل البلاغ، احذف الإعلان، أو احظر صاحبه.")
               : tab === "verification"
               ? t("اللي طلبوا توثيق. الموافقة بتفتح حد الإعلانات وبتحط علامة «موثّق».")
@@ -224,6 +247,7 @@ const Admin = () => {
           )}
         </div>
       </section>
+      )}
     </main>
   );
 };

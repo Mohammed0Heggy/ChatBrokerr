@@ -12,6 +12,7 @@ import SCategory from "./SingleCategory.module.css";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
 import { GOVS } from "../utils/govs";
+import { track } from "../lib/analytics";
 
 // Results for the header search, plus the filters a classifieds site lives on.
 // Every choice lives in the address bar (?q=&city=&min=&max=&condition=&deal=
@@ -74,6 +75,11 @@ const Search = () => {
   }, [filters.min, filters.max]);
 
   const query = params.toString();
+
+  // كلمة البحث اللي الناس بتكتبها: كلمة واحدة، من غير أي حاجة عن اللي كتبها.
+  useEffect(() => {
+    if (term.length > 1) track("search", { path: "/search", term });
+  }, [term]);
 
   useEffect(() => {
     setPage(1);

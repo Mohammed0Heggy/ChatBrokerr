@@ -13,6 +13,7 @@ import {
   loadErrorMessage,
 } from "../../utils/product-finder";
 import { useI18n } from "../../i18n";
+import { track } from "../../lib/analytics";
 
 let messageCounter = 0;
 const nextId = () => (messageCounter += 1);
@@ -55,6 +56,7 @@ const Chatbot = () => {
     } else {
       chatButtonRef.current.classList.add(classes.active);
       setIsChatting(true);
+      track("assistant_open");
     }
   };
 
@@ -103,6 +105,9 @@ const Chatbot = () => {
     const text = String(value ?? input).trim();
     if (!text || !catalogRef.current || sendingRef.current) return;
     sendingRef.current = true;
+    // السؤال نفسه بس (مقطوع عند ١٦٠ حرف) — عشان صاحب الموقع يعرف الناس
+    // بتسأل عن إيه، من غير ما يتخزن أي حاجة عن اللي بيسأل.
+    track("assistant_ask", { term: text });
     setInput("");
     setMessages((prev) => [
       ...prev,

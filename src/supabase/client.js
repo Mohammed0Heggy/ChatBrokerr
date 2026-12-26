@@ -2604,6 +2604,22 @@ const adminOverview = async () => {
   return { ...counts, data: counts, counts };
 };
 
+// The numbers behind the analytics tab: visits, sessions, time on site, the
+// listings people open, the searches and the assistant questions. One call,
+// one round trip — public.admin_analytics() (supabase/analytics.sql) builds the
+// whole answer and refuses anyone without is_admin or can_view_dashboard.
+const adminAnalytics = async (days) => {
+  const profile = await currentProfile({ create: true });
+  if (!profile.isAdmin && !profile.canViewDashboard) {
+    throw new BackendError("لوحة الإحصائيات دي للإدارة بس", 403);
+  }
+  const { data } = await rest("rpc/admin_analytics", {
+    method: "POST",
+    body: { p_days: days },
+  });
+  return data || {};
+};
+
 // -------------------------------------------------- complaints and ideas ----
 // A message to the admin that is not about one listing: a complaint, a
 // suggestion or a question. Listing reports keep their own table and queue.
@@ -2952,6 +2968,9 @@ const answer = async (endpoint, init = {}) => {
   }
   if (path === "admin/overview" && method === "GET") {
     return adminOverview();
+  }
+  if (path === "admin/analytics" && method === "GET") {
+    return adminAnalytics(Number(query.get("days")) || 30);
   }
   if (path === "admin/verification" && method === "GET") {
     return adminVerificationQueue(query.get("status") || "pending");

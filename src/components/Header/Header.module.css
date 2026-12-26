@@ -87,6 +87,39 @@ header {
     max-width: 7rem;
   }
 }
+/* Phone widths: the wordmark, the search, the theme toggle and the menu button
+   all share one row, so at this size the wordmark steps down and the search is
+   the only part that gives and takes. Before this, the row was wider than the
+   screen: the menu button slid off the left edge and the wordmark was cut at
+   the right one. */
+@media (max-width: 767.98px) {
+  .main-header {
+    /* Bootstrap's gap-3 is !important, so this one has to be too: 16px
+       between four items is most of what the search needs. */
+    gap: 0.375rem !important;
+    padding-inline: 0.5rem;
+  }
+  .wordmark {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 1.0625rem !important;
+    line-height: 1.2;
+  }
+  .main-header > div:has(> form) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+/* The smallest phones get one more step down, so the search keeps a usable
+   width instead of the wordmark eating the row. */
+@media (max-width: 400px) {
+  .wordmark {
+    font-size: 1rem !important;
+  }
+}
 .search {
   transition: 0.2s;
 }

@@ -34,7 +34,7 @@ const MobileHeader = () => {
     >
       <Link
         to="/"
-        className="ms-3 fw-semibold text-nowrap fs-4 text-decoration-none"
+        className={`ms-3 fw-semibold text-nowrap fs-4 text-decoration-none ${classes.wordmark}`}
       >
         <span className="text-sec">Chat </span>
         <span className="text-main">Broker</span>
