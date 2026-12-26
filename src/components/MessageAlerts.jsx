@@ -26,6 +26,7 @@ import {
   unlockChime,
 } from "../utils/alertSound";
 import classes from "./MessageAlerts.module.css";
+import Avatar from "./Avatar";
 
 const POLL_MS = 20000; // one small read every 20 seconds
 const SHOW_MS = 9000; // a toast hides itself after this
@@ -118,6 +119,7 @@ const MessageAlerts = () => {
         body: item.body || "",
         link: item.link || "/chat",
         avatar: item.actor && item.actor.image,
+        name,
       };
     }
     if (item.kind === "favorite") {
@@ -126,6 +128,7 @@ const MessageAlerts = () => {
         body: item.body || "",
         link: item.link || "/",
         avatar: item.actor && item.actor.image,
+        name,
       };
     }
     return {
@@ -133,6 +136,7 @@ const MessageAlerts = () => {
       body: item.body || "",
       link: item.link || "/",
       avatar: item.actor && item.actor.image,
+      name,
     };
   }, []);
 
@@ -282,8 +286,6 @@ const MessageAlerts = () => {
 
   if (!toast) return null;
 
-  const avatar = toast.avatar || require("../assets/avatar.png");
-
   return (
     <div className={classes.toast} role="status" aria-live="polite">
       <div
@@ -298,7 +300,7 @@ const MessageAlerts = () => {
           }
         }}
       >
-        <img className={classes.avatar} src={avatar} alt="" />
+        <Avatar src={toast.avatar} name={toast.name} className={classes.avatar} />
         <div className={classes.text}>
           <p className={classes.title}>{toast.title}</p>
           {toast.body && <p className={classes.line}>{toast.body}</p>}

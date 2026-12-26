@@ -12,6 +12,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { memo } from "react";
 import classes from "./NotificationItem.module.css";
+import Avatar from "../Avatar";
 import { useI18n } from "../../i18n";
 
 const timeAgo = (value, t, locale) => {
@@ -54,10 +55,10 @@ const NotificationItem = ({ notification, onOpen }) => {
     >
       <div className={`${classes.avatar} rounded-circle overflow-hidden`}>
         {notification.actor ? (
-          <img
+          <Avatar
             src={notification.actor.image}
-            className="w-100 h-100 object-fit-cover"
-            alt=""
+            name={notification.actor.name}
+            className="w-100 h-100"
           />
         ) : (
           <span

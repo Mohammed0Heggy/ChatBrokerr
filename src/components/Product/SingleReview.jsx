@@ -2,6 +2,7 @@ import { faStar } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React from "react";
 import { useI18n } from "../../i18n";
+import Avatar from "../Avatar";
 
 const SingleReview = ({ review }) => {
   const { t } = useI18n();
@@ -15,10 +16,11 @@ const SingleReview = ({ review }) => {
           className="rounded-circle overfow-hidden"
           style={{ width: "30px", height: "30px" }}
         >
-          <img
-            className="w-100 h-100 d-block object-fit-cover"
-            src={require("../../assets/avatar.png")}
-            alt=""
+          <Avatar
+            name={review.authorName}
+            className="w-100 h-100 d-block"
+            style={{ borderRadius: "50%" }}
+            fontSize="0.85rem"
           />
         </div>
         <h6 className="text-main">{review.authorName}</h6>

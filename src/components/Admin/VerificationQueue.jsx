@@ -14,6 +14,7 @@ import {
 import { backend } from "../../App";
 import { useI18n } from "../../i18n";
 import { C, btn, chip, empty, field, label, sub, when } from "./adminStyles";
+import Avatar from "../Avatar";
 
 const FILTERS = [
   { key: "pending", label: "مستنية قرار" },
@@ -121,10 +122,10 @@ const VerificationQueue = ({ token, onChanged }) => {
               style={{ border: `1px solid ${C.line}`, borderRadius: 14, padding: "0.8rem 0.9rem" }}
             >
               <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
-                <img
-                  src={item.image || require("../../assets/avatar.png")}
-                  alt=""
-                  style={{ width: 42, height: 42, borderRadius: "50%", objectFit: "cover" }}
+                <Avatar
+                  src={item.image}
+                  name={item.name}
+                  style={{ width: 42, height: 42, borderRadius: "50%", fontSize: "0.95rem" }}
                 />
                 <div style={{ flex: 1, minWidth: 150 }}>
                   <strong style={{ color: C.ink }}>{item.name || t("مستخدم")}</strong>

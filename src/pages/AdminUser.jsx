@@ -25,6 +25,7 @@ import {
 import Spinner from "../UI/Spinner";
 import { backend } from "../App";
 import { useI18n } from "../i18n";
+import Avatar from "../components/Avatar";
 import { lastSeenFor } from "../supabase/presence";
 import { isOnline, lastSeenLabel } from "../utils/last-seen";
 import {
@@ -250,10 +251,10 @@ const AdminUser = () => {
         }}
       >
         <div style={{ display: "flex", gap: "0.8rem", alignItems: "center", flexWrap: "wrap" }}>
-          <img
-            src={user.image || require("../assets/avatar.png")}
-            alt=""
-            style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover" }}
+          <Avatar
+            src={user.image}
+            name={user.name}
+            style={{ width: 60, height: 60, borderRadius: "50%", fontSize: "1.3rem" }}
           />
           <div style={{ flex: 1, minWidth: 180 }}>
             <h1 style={{ ...title, color: "var(--ink-on-inverse)", fontSize: "1.1rem", display: "flex", gap: "0.4rem", alignItems: "center" }}>

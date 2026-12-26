@@ -15,6 +15,7 @@ import Spinner from "../../UI/Spinner";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { memo, useEffect, useRef, useState } from "react";
 import classes from "./ChatArea.module.css";
+import Avatar from "../Avatar";
 
 // 0:07 — the recorder counts up in the same shape a voice note shows.
 const clockOf = (total) => {
@@ -205,10 +206,10 @@ const ChatArea = ({
             style={{ width: "40px", height: "40px" }}
             className="position-relative flex-shrink-0"
           >
-            <img
-              className={`rounded-circle d-block w-100 h-100 object-fit-cover`}
+            <Avatar
               src={conversation.other.image}
-              alt=""
+              name={conversation.other.name}
+              className="rounded-circle d-block w-100 h-100"
             />
           </div>
         </div>

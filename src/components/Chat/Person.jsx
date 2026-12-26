@@ -1,5 +1,6 @@
 import { memo } from "react";
 import classes from "./Person.module.css";
+import Avatar from "../Avatar";
 import { useI18n } from "../../i18n";
 
 const timeOf = (value, locale) => {
@@ -36,10 +37,10 @@ const Person = ({ conversation, active, setActive, onToggleAside }) => {
         }}
         className="position-relative"
       >
-        <img
-          className={`rounded-circle d-block w-100 h-100 object-fit-cover`}
+        <Avatar
           src={other.image}
-          alt=""
+          name={other.name}
+          className="rounded-circle d-block w-100 h-100"
         />
       </div>
       <div className="py-2 flex-grow-1 overflow-hidden">

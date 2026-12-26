@@ -13,6 +13,7 @@ import { useDispatch, useSelector } from "react-redux";
 import classes from "./UserMenu.module.css";
 import { backend } from "../../App";
 import ConfirmDialog from "../ConfirmDialog";
+import Avatar from "../Avatar";
 import { logout } from "../../store/auth-slice";
 import { useI18n } from "../../i18n";
 
@@ -101,11 +102,7 @@ const UserMenu = () => {
         }`}
       >
         <span className={`${classes.label} ${classes.name}`}>{name}</span>
-        {photo ? (
-          <img className={classes.avatar} src={photo} alt="" />
-        ) : (
-          <FontAwesomeIcon icon={faUser} className="fs-5" />
-        )}
+        <Avatar src={photo} name={name} className={classes.avatar} />
         <FontAwesomeIcon
           icon={faChevronDown}
           className={`${classes.chevron} ${open ? classes.chevronUp : ""}`}
@@ -115,13 +112,7 @@ const UserMenu = () => {
       {open && (
         <div className={classes.menu} role="menu">
           <div className={classes.head}>
-            {photo ? (
-              <img className={classes.headPhoto} src={photo} alt="" />
-            ) : (
-              <span className={classes.headGlyph}>
-                <FontAwesomeIcon icon={faUser} />
-              </span>
-            )}
+            <Avatar src={photo} name={name} className={classes.headPhoto} />
             <div className={classes.headText}>
               <span className={classes.headName}>{name}</span>
               {authedUser.email && (

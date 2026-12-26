@@ -8,6 +8,7 @@ import Spinner from "../../UI/Spinner";
 import { updateUserData } from "../../store/auth-slice";
 import { useI18n } from "../../i18n";
 import { GOVS } from "../../utils/govs";
+import Avatar from "../Avatar";
 
 const fNameConstraint = (value) => /^[a-zA-Z0-9_]{3,20}$/.test(value);
 const phoneConstraint = (value) => /^\d{6,}$/.test(value);
@@ -41,7 +42,7 @@ const PersonalData = ({ loading, data, error }) => {
   useEffect(() => {
     if (data) {
       setPhotoUrl(data.image || null);
-      setImage(data.image || require("../../assets/person.jpeg"));
+      setImage(data.image || null);
       setFirstName((prev) => ({ ...prev, value: data.name }));
       setPhone((prev) => ({ ...prev, value: data.phone_number }));
       setEmail((prev) => ({ ...prev, value: data.email }));
@@ -196,12 +197,13 @@ const PersonalData = ({ loading, data, error }) => {
                   />
                 </div>
               )}
-              <img
+              <Avatar
+                src={image}
+                name={data && data.name}
                 className={`rounded-circle ${
                   uploadingImage ? "opacity-50" : ""
-                } d-block w-100 h-100 object-fit-cover`}
-                src={image}
-                alt=""
+                } d-block w-100 h-100`}
+                fontSize="1.6rem"
               />
               {!uploadingImage && (
                 <label

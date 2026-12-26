@@ -18,6 +18,7 @@ import { useI18n } from "../../i18n";
 import { lastSeenFor } from "../../supabase/presence";
 import { isOnline, lastSeenLabel } from "../../utils/last-seen";
 import { C, btn, chip, empty, field, sub, waNumber, when } from "./adminStyles";
+import Avatar from "../Avatar";
 
 const UsersPanel = ({ token, onChanged }) => {
   const { t, locale } = useI18n();
@@ -157,7 +158,7 @@ const UsersPanel = ({ token, onChanged }) => {
           {rows.map((user) => (
             <article key={user.id} style={{ border: `1px solid ${C.line}`, borderRadius: 14, padding: "0.75rem 0.9rem" }}>
               <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
-                <img src={user.image} alt="" style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover" }} />
+                <Avatar src={user.image} name={user.name} style={{ width: 40, height: 40, borderRadius: "50%", fontSize: "0.95rem" }} />
                 <div style={{ flex: 1, minWidth: 150 }}>
                   <button
                     type="button"

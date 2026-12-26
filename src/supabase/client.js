@@ -44,7 +44,6 @@ const LOCAL_IMAGES = {
   phones: require("../assets/slider4.png"),
   cookware: require("../assets/prod3.png"),
   haircare: require("../assets/slider1.png"),
-  avatar: require("../assets/avatar.png"),
 };
 
 const imageFor = (row) => {
@@ -56,11 +55,13 @@ const imageFor = (row) => {
   return LOCAL_IMAGES.cookware;
 };
 
-// A person without a photo gets the bundled avatar, never a product picture.
+// A person without a photo has none: nothing stands in for it, and the page
+// shows their first letter in a plain circle instead. A product picture is
+// never used as a person's face either.
 const profileImage = (row) =>
   row && row.image
     ? row.image
-    : (row && row.image_key && LOCAL_IMAGES[row.image_key]) || LOCAL_IMAGES.avatar;
+    : (row && row.image_key && LOCAL_IMAGES[row.image_key]) || null;
 
 const PRODUCT_COLUMNS = [
   "id",
