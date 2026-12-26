@@ -103,7 +103,7 @@
 }
 @media (max-width: 767.98px) {
   .chatbot {
-    bottom: calc(5rem + env(safe-area-inset-bottom));
+    bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }
 @media (max-width: 767.9px) {
