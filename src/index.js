@@ -2,10 +2,6 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
-import "./mock/server";
-// Reads from Supabase when REACT_APP_SUPABASE_URL and
-// REACT_APP_SUPABASE_ANON_KEY are set; otherwise this does nothing and the
-// mock above keeps serving the app.
 import "./supabase/client";
 import reportWebVitals from "./reportWebVitals";
 import { BrowserRouter } from "react-router-dom";

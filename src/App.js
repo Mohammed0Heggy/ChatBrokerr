@@ -506,6 +506,9 @@ function App() {
       <div key={location.pathname} className="cb-page">
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/terms" element={<Legal doc="terms" />} />
+        <Route path="/privacy" element={<Legal doc="privacy" />} />
+        <Route path="/disputes" element={<Legal doc="disputes" />} />
         {authedUser && (
           <>
             <Route path="/profile/*" element={<Profile />} />
@@ -520,9 +523,6 @@ function App() {
             <Route path="/admin/user/:id" element={<AdminUser />} />
             <Route path="/admin/product/:id" element={<AdminProduct />} />
             <Route path="/new-product" element={<NewProduct />} />
-        <Route path="/terms" element={<Legal doc="terms" />} />
-        <Route path="/privacy" element={<Legal doc="privacy" />} />
-        <Route path="/disputes" element={<Legal doc="disputes" />} />
             <Route path="/product/:productId/edit" element={<NewProduct />} />
           </>
         )}
