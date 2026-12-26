@@ -8,7 +8,7 @@
 // itself — no model, no fetch, no Supabase — through the path a shopper takes:
 // say what you want, say where, say your budget.
 //
-// The engine does no I/O (src/lib/assistant-engine.js), which is what makes
+// The engine does no I/O (src/utils/assistant-engine.js), which is what makes
 // this a cheap test: it takes a catalogue and returns the replies.
 
 import {
@@ -16,7 +16,7 @@ import {
   greeting,
   handleMessage,
   normalizeCatalog,
-} from "../lib/assistant-engine";
+} from "../utils/assistant-engine";
 
 const catalog = normalizeCatalog({
   categories: [

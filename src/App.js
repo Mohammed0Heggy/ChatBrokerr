@@ -510,6 +510,12 @@ function App() {
       <div key={location.pathname} className="cb-page">
       <Routes>
         <Route path="/" element={<Home />} />
+        {/* The legal pages are public. The footer and the sign-up card link
+            every visitor here, signed in or not, so these three routes must
+            stay outside the signed-in block below. */}
+        <Route path="/terms" element={<Legal doc="terms" />} />
+        <Route path="/privacy" element={<Legal doc="privacy" />} />
+        <Route path="/disputes" element={<Legal doc="disputes" />} />
         {authedUser && (
           <>
             <Route path="/profile/*" element={<Profile />} />
@@ -524,9 +530,6 @@ function App() {
             <Route path="/admin/user/:id" element={<AdminUser />} />
             <Route path="/admin/product/:id" element={<AdminProduct />} />
             <Route path="/new-product" element={<NewProduct />} />
-        <Route path="/terms" element={<Legal doc="terms" />} />
-        <Route path="/privacy" element={<Legal doc="privacy" />} />
-        <Route path="/disputes" element={<Legal doc="disputes" />} />
             <Route path="/product/:productId/edit" element={<NewProduct />} />
           </>
         )}
