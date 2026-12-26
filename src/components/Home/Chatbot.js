@@ -144,11 +144,11 @@ const Chatbot = () => {
   };
 
   return (
-    <div className={`position-sticky mx-sm-5 mx-3 ${classes.chatbot}`}>
+    <div className={classes.chatbot}>
       {isChatting && (
         <div
           ref={chatRef}
-          className={`position-absolute start-0 mb-3 ms-sm-3 bg-white p-3 rounded-3 ${classes.box}`}
+          className={`position-absolute bg-white p-3 rounded-3 ${classes.box}`}
         >
           <button
             onClick={toggleChatHandler}
@@ -248,16 +248,7 @@ const Chatbot = () => {
       <button
         ref={chatButtonRef}
         onClick={toggleChatHandler}
-        className={`chatbot-launcher rounded-circle border-0`}
-        style={{
-          position: "fixed",
-          bottom: "1rem",
-          left: "1rem",
-          right: "auto",
-          top: "auto",
-          zIndex: 1040,
-          lineHeight: 0,
-        }}
+        className="chatbot-launcher rounded-circle border-0"
       >
         <RobotIcon />
       </button>

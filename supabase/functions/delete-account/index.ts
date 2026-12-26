@@ -249,6 +249,16 @@ Deno.serve(async (req) => {
       const ordered = await rest(
         `orders?or=(buyer_id.eq.${profileId},seller_id.eq.${profileId})&select=product_id`
       );
+      // Which listings an order points at decides which ones have to stay. If
+      // that question cannot be answered, stop here: guessing "none" would try
+      // to delete a listing an order still needs.
+      if (!ordered.ok) {
+        return json(
+          { message: "مش قادر أقرا صفقاتك، جرّب تاني." },
+          500,
+          origin
+        );
+      }
       const orderedIds = new Set(
         (Array.isArray(ordered.data) ? ordered.data : []).map((row: any) =>
           String(row.product_id)

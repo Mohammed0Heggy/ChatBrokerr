@@ -67,17 +67,10 @@ video {
   }
 }
 
-/* The chatbot launcher must float over the page, not sit at the end of the
-   content. Its wrapper is sticky inside an absolutely positioned column, which
-   only works while the body is not a scroll container, so the button is pinned
-   to the viewport directly. Same corner it had before: bottom left. */
+/* The chatbot launcher lives inside a viewport-fixed wrapper. Keeping the
+   button in that wrapper's layout lets the chat panel anchor above it. */
 .chatbot-launcher {
-  position: fixed !important;
-  bottom: 1rem;
-  left: 1rem;
-  right: auto;
-  top: auto;
-  z-index: 1040;
+  position: static !important;
   line-height: 0;
 }
 

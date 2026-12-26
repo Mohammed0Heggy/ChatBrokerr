@@ -4,7 +4,6 @@ import HomeCategories from "../components/Home/HomeCategories";
 import Offers from "../components/Home/Offers";
 import MostRented from "../components/Home/MostRented";
 import Recommends from "../components/Home/Recommends";
-import Chatbot from "../components/Home/Chatbot";
 import { Link } from "react-router-dom";
 import { useI18n } from "../i18n";
 
@@ -50,9 +49,6 @@ const Home = () => {
       <Offers />
       <MostRented />
       <Recommends />
-      <div className="position-absolute start-0 top-0 h-100">
-        <Chatbot />
-      </div>
     </main>
   );
 };

@@ -14,6 +14,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import Home from "./pages/Home";
+import Chatbot from "./components/Home/Chatbot";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Header from "./components/Header/Header";
 import MobileHeader from "./components/Header/MobileHeader";
@@ -549,6 +550,7 @@ function App() {
       </Routes>
       </div>
       </ErrorBoundary>
+      <Chatbot />
       <Footer />
       <MessageAlerts />
       <PresenceHeartbeat />
