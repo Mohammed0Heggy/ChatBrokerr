@@ -2620,6 +2620,22 @@ const adminAnalytics = async (days) => {
   return data || {};
 };
 
+// The errors tab: what broke in the browser, grouped by message with how many
+// times it happened and when it was last seen. public.admin_errors()
+// (supabase/error-monitoring.sql) does the grouping and refuses anyone
+// without is_admin or can_view_dashboard.
+const adminErrors = async (days) => {
+  const profile = await currentProfile({ create: true });
+  if (!profile.isAdmin && !profile.canViewDashboard) {
+    throw new BackendError("سجل الأخطاء ده للإدارة بس", 403);
+  }
+  const { data } = await rest("rpc/admin_errors", {
+    method: "POST",
+    body: { p_days: days },
+  });
+  return data || {};
+};
+
 // -------------------------------------------------- complaints and ideas ----
 // A message to the admin that is not about one listing: a complaint, a
 // suggestion or a question. Listing reports keep their own table and queue.
@@ -2971,6 +2987,9 @@ const answer = async (endpoint, init = {}) => {
   }
   if (path === "admin/analytics" && method === "GET") {
     return adminAnalytics(Number(query.get("days")) || 30);
+  }
+  if (path === "admin/errors" && method === "GET") {
+    return adminErrors(Number(query.get("days")) || 7);
   }
   if (path === "admin/verification" && method === "GET") {
     return adminVerificationQueue(query.get("status") || "pending");

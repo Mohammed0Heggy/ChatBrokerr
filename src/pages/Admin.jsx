@@ -20,6 +20,7 @@ import {
   faGaugeHigh,
   faArrowsRotate,
   faChartColumn,
+  faBug,
 } from "@fortawesome/free-solid-svg-icons";
 import Spinner from "../UI/Spinner";
 import { backend } from "../App";
@@ -30,9 +31,13 @@ import VerificationQueue from "../components/Admin/VerificationQueue";
 import InboxPanel from "../components/Admin/InboxPanel";
 import UsersPanel from "../components/Admin/UsersPanel";
 import AnalyticsPanel from "../components/Admin/AnalyticsPanel";
+import ErrorsPanel from "../components/Admin/ErrorsPanel";
 
 const TABS = [
   { key: "stats", label: "الإحصائيات", icon: faChartColumn, count: null },
+  // الأخطاء جنب الإحصائيات: نفس الصلاحية، وكل حاجة اتكسرت في المتصفح بتظهر
+  // هنا بدل ما تروح في الرملة.
+  { key: "errors", label: "الأخطاء", icon: faBug, count: null },
   { key: "reports", label: "البلاغات", icon: faFlag, count: "reports" },
   { key: "verification", label: "التوثيق", icon: faShieldHalved, count: "verifications" },
   { key: "inbox", label: "الرسايل", icon: faInbox, count: "messages" },
@@ -214,6 +219,8 @@ const Admin = () => {
 
       {tab === "stats" ? (
         <AnalyticsPanel token={token} />
+      ) : tab === "errors" ? (
+        <ErrorsPanel token={token} />
       ) : (
       <section style={panel}>
         <div style={head}>

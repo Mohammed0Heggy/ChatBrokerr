@@ -1,0 +1,41 @@
+name: CI
+
+# Every push and every pull request: the app has to build and the smoke tests
+# have to pass before anything reaches Vercel. A failing test fails the job.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        # CI is off for this step on purpose: react-scripts turns every lint
+        # warning into a build error when CI is true, and a warning about an
+        # unused variable should not block a deploy. Real compile errors still
+        # fail here.
+        env:
+          CI: "false"
+        run: npm run build
+
+      - name: Test
+        # --watchAll=false so the suite runs once and exits. No Supabase
+        # variables are set here: the tests stub the network themselves, so no
+        # secret is needed.
+        env:
+          CI: "true"
+        run: npm test -- --watchAll=false

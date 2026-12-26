@@ -55,6 +55,7 @@ import Seller from "./pages/Seller";
 import SignInGate from "./pages/SignInGate";
 import { useI18n } from "./i18n";
 import { useAnalytics } from "./lib/analytics";
+import { useErrorMonitor } from "./lib/error-monitor";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHandshake } from "@fortawesome/free-solid-svg-icons";
 
@@ -80,6 +81,9 @@ function App() {
   const [authClosing, setAuthClosing] = useState(false);
   // عدّاد الزيارات: بيقرا المسار بس وبيبعت في الخلفية، ومش بيستنى أي رد.
   useAnalytics(location.pathname, Boolean(authedUser));
+  // سجل الأخطاء: بيسمع أخطاء السكربت والـpromises اللي محدش لقطها، وبيبعت
+  // في الخلفية. لو Supabase مش متظبط، مش بيعمل حاجة.
+  useErrorMonitor();
 
   const closeAuthHandler = useCallback(() => {
     setAuthClosing(true);
@@ -506,9 +510,6 @@ function App() {
       <div key={location.pathname} className="cb-page">
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/terms" element={<Legal doc="terms" />} />
-        <Route path="/privacy" element={<Legal doc="privacy" />} />
-        <Route path="/disputes" element={<Legal doc="disputes" />} />
         {authedUser && (
           <>
             <Route path="/profile/*" element={<Profile />} />
@@ -523,6 +524,9 @@ function App() {
             <Route path="/admin/user/:id" element={<AdminUser />} />
             <Route path="/admin/product/:id" element={<AdminProduct />} />
             <Route path="/new-product" element={<NewProduct />} />
+        <Route path="/terms" element={<Legal doc="terms" />} />
+        <Route path="/privacy" element={<Legal doc="privacy" />} />
+        <Route path="/disputes" element={<Legal doc="disputes" />} />
             <Route path="/product/:productId/edit" element={<NewProduct />} />
           </>
         )}

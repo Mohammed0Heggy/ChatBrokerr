@@ -1,5 +1,6 @@
 import { Component } from "react";
 import I18nContext from "../i18n";
+import { reportError } from "../lib/error-monitor";
 
 class ErrorBoundary extends Component {
   // A class cannot use a hook, so it reads the provider's value directly.
@@ -12,6 +13,16 @@ class ErrorBoundary extends Component {
 
   static getDerivedStateFromError() {
     return { hasError: true };
+  }
+
+  // الشاشة اللي وقعت بتتسجل في سجل الأخطاء (supabase/error-monitoring.sql)
+  // مع اسم المكوّن اللي رمى الخطأ، عشان تعرف تصلّحها بعدين. الزائر بيشوف
+  // الرسالة زي ما هي، ومفيش أي حاجة بتتغير لو التسجيل فشل.
+  componentDidCatch(error, info) {
+    reportError(error, {
+      source: "react",
+      stack: info && info.componentStack,
+    });
   }
 
   render() {
