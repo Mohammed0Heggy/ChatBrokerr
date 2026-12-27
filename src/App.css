@@ -56,3 +56,13 @@
 .z-1001 {
   z-index: 1001;
 }
+
+/* The seller card on a listing page. It sat right against the listing column,
+   so it steps a little towards the outer edge of the screen. Its width and its
+   column stay exactly as they are, and nothing below the desktop breakpoint
+   moves. */
+@media (min-width: 992px) {
+  .cb-seller-col {
+    transform: translateX(-1.5rem);
+  }
+}

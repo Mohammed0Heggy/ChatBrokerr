@@ -198,7 +198,7 @@ const SingleProduct = () => {
           </div>
         </div>
         {!isOwner && (
-          <div className="col-12 col-lg-4">
+          <div className="cb-seller-col col-12 col-lg-4">
           {loading ? (
             <div
               className="rounded-3 p-3"
