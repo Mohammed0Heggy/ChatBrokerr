@@ -40,6 +40,7 @@ const Chatbot = () => {
   // The rule-based answer is instant; the optional model is not, so the box
   // says it is thinking instead of looking frozen.
   const [thinking, setThinking] = useState(false);
+  const wrapperRef = useRef();
   const chatRef = useRef();
   const chatButtonRef = useRef();
   const listRef = useRef();
@@ -58,6 +59,39 @@ const Chatbot = () => {
     chatButtonRef.current?.classList.remove(classes.active);
     setIsChatting(false);
   }, []);
+
+  // A phone keyboard covers the bottom of the screen without changing 100vh,
+  // so the panel follows the visual viewport instead: it lifts, and its height
+  // shrinks with it, which keeps the field and the send button above the
+  // keyboard. A browser toolbar sliding away is not a keyboard, hence the floor.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!isChatting || !viewport) return undefined;
+    const sync = () => {
+      const covered = Math.max(
+        0,
+        window.innerHeight - viewport.height - viewport.offsetTop
+      );
+      const keyboard = covered > 140 ? Math.round(covered) : 0;
+      if (wrapperRef.current) {
+        wrapperRef.current.style.setProperty("--cb-keyboard", `${keyboard}px`);
+        // With the keyboard up the panel is short, so the greeting picture
+        // gives its room to the conversation.
+        wrapperRef.current.classList.toggle(classes.keyboardOpen, keyboard > 0);
+      }
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+      if (wrapperRef.current) {
+        wrapperRef.current.style.removeProperty("--cb-keyboard");
+        wrapperRef.current.classList.remove(classes.keyboardOpen);
+      }
+    };
+  }, [isChatting]);
 
   const toggleChatHandler = () => {
     if (isChatting) {
@@ -160,6 +194,7 @@ const Chatbot = () => {
 
   return (
     <div
+      ref={wrapperRef}
       className={`${classes.chatbot} ${aboveBuyBar ? classes.aboveBuyBar : ""}`}
     >
       {isChatting && (

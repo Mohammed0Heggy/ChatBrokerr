@@ -322,3 +322,38 @@
 :global(html[data-theme="dark"]) .messages::-webkit-scrollbar-button {
   display: none;
 }
+
+/* The panel on a phone is sized against the screen that is actually visible,
+   not against 100vh. A phone browser's address bar and toolbars sit outside
+   100vh, so the panel (anchored to the launcher at the bottom) used to be
+   taller than the visible screen: its top ran off the top edge and the first
+   message was cut off. It now keeps a 12px gap at the top, the message list is
+   the only part that scrolls, and the whole panel lifts by the height of the
+   on-screen keyboard (--cb-keyboard, set from the visual viewport in
+   Chatbot.js) so the field and the send button stay above it. */
+@media (max-width: 767.98px) {
+  .chatbot {
+    bottom: calc(
+      3.5rem + env(safe-area-inset-bottom) + var(--cb-keyboard, 0px)
+    );
+  }
+  .aboveBuyBar {
+    bottom: calc(5rem + env(safe-area-inset-bottom) + var(--cb-keyboard, 0px));
+  }
+  .box {
+    /* 9.75rem is the launcher, its gap and the 12px at the top. */
+    height: min(660px, calc(100vh - 9.75rem - env(safe-area-inset-bottom)));
+    height: min(
+      660px,
+      calc(100dvh - 9.75rem - env(safe-area-inset-bottom) - var(--cb-keyboard, 0px))
+    );
+  }
+  .box > div {
+    min-height: 0;
+  }
+  /* The greeting picture steps aside while the keyboard is up, so the
+     conversation keeps the room instead of the mascot. */
+  .keyboardOpen .mascot {
+    display: none;
+  }
+}
