@@ -66,19 +66,20 @@ const Chatbot = () => {
   // keyboard. A browser toolbar sliding away is not a keyboard, hence the floor.
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!isChatting || !viewport) return undefined;
+    // Held in a local so the cleanup below touches the same node the effect
+    // set up, not whatever the ref points at when the effect is torn down.
+    const wrapper = wrapperRef.current;
+    if (!isChatting || !viewport || !wrapper) return undefined;
     const sync = () => {
       const covered = Math.max(
         0,
         window.innerHeight - viewport.height - viewport.offsetTop
       );
       const keyboard = covered > 140 ? Math.round(covered) : 0;
-      if (wrapperRef.current) {
-        wrapperRef.current.style.setProperty("--cb-keyboard", `${keyboard}px`);
-        // With the keyboard up the panel is short, so the greeting picture
-        // gives its room to the conversation.
-        wrapperRef.current.classList.toggle(classes.keyboardOpen, keyboard > 0);
-      }
+      wrapper.style.setProperty("--cb-keyboard", `${keyboard}px`);
+      // With the keyboard up the panel is short, so the greeting picture
+      // gives its room to the conversation.
+      wrapper.classList.toggle(classes.keyboardOpen, keyboard > 0);
     };
     sync();
     viewport.addEventListener("resize", sync);
@@ -86,10 +87,8 @@ const Chatbot = () => {
     return () => {
       viewport.removeEventListener("resize", sync);
       viewport.removeEventListener("scroll", sync);
-      if (wrapperRef.current) {
-        wrapperRef.current.style.removeProperty("--cb-keyboard");
-        wrapperRef.current.classList.remove(classes.keyboardOpen);
-      }
+      wrapper.style.removeProperty("--cb-keyboard");
+      wrapper.classList.remove(classes.keyboardOpen);
     };
   }, [isChatting]);
 
