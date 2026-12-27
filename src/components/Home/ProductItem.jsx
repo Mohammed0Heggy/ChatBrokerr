@@ -30,7 +30,9 @@ import useReveal from "../../hooks/useReveal";
 // seller's, which is whatever they typed. The seller's lines carry dir="auto"
 // so an Arabic title reads right-to-left inside a left-to-right English page,
 // and an English title in the Arabic page does the same in reverse.
-const ProductItem = ({ minWidth, product, fixedWidth = false }) => {
+// onOpen is for a card that lives inside something which has to get out of the
+// way when the listing opens: the assistant's panel closes itself there.
+const ProductItem = ({ minWidth, product, fixedWidth = false, onOpen }) => {
   const { t } = useI18n();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -103,7 +105,10 @@ const ProductItem = ({ minWidth, product, fixedWidth = false }) => {
           ? { minWidth, maxWidth: minWidth, flex: "0 0 auto" }
           : { minWidth }
       }
-      onClick={() => navigate(`/product/${product.productId || product.id}`)}
+      onClick={() => {
+        if (onOpen) onOpen();
+        navigate(`/product/${product.productId || product.id}`);
+      }}
       className={`${classes.product} ${revealClass} d-flex flex-column rounded-3`}
     >
       <div className={`position-relative overflow-hidden ${classes.head}`}>

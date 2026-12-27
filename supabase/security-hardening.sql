@@ -231,7 +231,9 @@ declare
     'is_blocked',           -- called by policies
     'can_view_dashboard',   -- called by policies
     'current_profile_id',   -- called by policies
-    'listing_rented_out'    -- called by policies
+    'listing_rented_out',   -- called by policies
+    'analytics_track',      -- the visit counter: every visitor writes through it
+    'error_report'          -- the browser error report: every visitor writes through it
   ];
   policy_text text;
 begin

@@ -61,6 +61,20 @@ import { faHandshake } from "@fortawesome/free-solid-svg-icons";
 
 export const backend = "https://chat-broker-api.azurewebsites.net/api/v1";
 
+// The same two variables src/supabase/client.js reads. With them set the app
+// talks to Supabase; without them there is no backend behind it at all.
+const SUPABASE_CONFIGURED = Boolean(
+  process.env.REACT_APP_SUPABASE_URL &&
+    process.env.REACT_APP_SUPABASE_ANON_KEY
+);
+
+// The demo account is a local affordance, and this repo is public: its
+// credentials are read from the environment and never written here. With them
+// unset there is no account for the welcome card to offer, so it does not show.
+const DEMO_EMAIL = process.env.REACT_APP_DEMO_EMAIL || "";
+const DEMO_PASSWORD = process.env.REACT_APP_DEMO_PASSWORD || "";
+const DEMO_ACCOUNT = Boolean(DEMO_EMAIL && DEMO_PASSWORD);
+
 function App() {
   // A confirmation mail brings the browser back with the session in the hash
   // (#access_token=…). This runs on the first render, before the search params
@@ -103,6 +117,9 @@ function App() {
   const [showDemo, setShowDemo] = useState(() => {
     if (authRedirect) return false;
     if (window.location.pathname !== "/") return false;
+    // No Supabase project and no demo credentials in the environment: the card
+    // has no account to offer, so it stays out of the way.
+    if (!SUPABASE_CONFIGURED && !DEMO_ACCOUNT) return false;
     try {
       return !window.localStorage.getItem("chatBrokerDemoSeen");
     } catch (err) {
@@ -212,13 +229,9 @@ function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // The same two variables src/supabase/client.js and src/mock/server.js read.
-  // With them set the app talks to Supabase and the demo account below does not
-  // exist, so those credentials are not shown.
-  const supabaseConfigured = Boolean(
-    process.env.REACT_APP_SUPABASE_URL &&
-      process.env.REACT_APP_SUPABASE_ANON_KEY
-  );
+  // The demo account only exists without a Supabase project, and only when its
+  // credentials came from the environment. Both have to hold to offer it.
+  const demoAccount = !SUPABASE_CONFIGURED && DEMO_ACCOUNT;
 
   // «يلا بينا» opens the sign-up card instead of just getting out of the way:
   // the card's whole job is to start somebody off.
@@ -451,13 +464,13 @@ function App() {
               {t("بيع واشتري مستعمل في مصر — كلّم البايع واتفق معاه.")}
             </p>
             <p style={{ opacity: 0.85, marginBottom: "1.25rem", fontSize: "0.9rem" }}>
-              {supabaseConfigured
-                ? t("سجّل حساب جديد أو ادخل بحسابك")
-                : t("جرّب التطبيق بحساب الديمو ده")}
+              {demoAccount
+                ? t("جرّب التطبيق بحساب الديمو ده")
+                : t("سجّل حساب جديد أو ادخل بحسابك")}
             </p>
-            {!supabaseConfigured && [
-              [t("البريد الإلكتروني"), "demo@chatbroker.com"],
-              [t("كلمة السر"), "Demo1234"],
+            {demoAccount && [
+              [t("البريد الإلكتروني"), DEMO_EMAIL],
+              [t("كلمة السر"), DEMO_PASSWORD],
             ].map(([label, value]) => (
               <div
                 key={label}

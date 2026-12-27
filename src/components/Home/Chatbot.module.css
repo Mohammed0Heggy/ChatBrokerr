@@ -106,6 +106,13 @@
     bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }
+/* On a listing page the buy bar takes the bottom 64px of the screen, so the
+   launcher sits above it rather than on top of it. */
+@media (max-width: 991.98px) {
+  .aboveBuyBar {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
 @media (max-width: 767.9px) {
   .box > div {
     min-height: 350px;

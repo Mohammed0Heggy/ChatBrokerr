@@ -325,10 +325,12 @@ const ProductDetails = ({ className, details, error, loading }) => {
         details && (
           <>
             <div
-              className={`d-flex gap-3 my-3 align-items-center justify-content-between`}
+              className={`${classes.head} d-flex gap-3 my-3 align-items-center justify-content-between`}
             >
               <div className="d-flex gap-2 align-items-center">
-                <span className="border-0 d-block text-white bg-sec rounded-pill py-1 px-4">
+                <span
+                  className={`${classes.pill} border-0 d-block text-white bg-sec rounded-pill py-1 px-4`}
+                >
                   <FontAwesomeIcon className="ms-2" icon={faRectangleList} />
                   {t("التفاصيل")}
                 </span>
@@ -336,7 +338,7 @@ const ProductDetails = ({ className, details, error, loading }) => {
                   <button
                     type="button"
                     onClick={() => navigate(`/admin/product/${productId}`)}
-                    className="border-0 rounded-pill py-1 px-3 fw-semibold"
+                    className={`${classes.pill} border-0 rounded-pill py-1 px-3 fw-semibold`}
                     style={{ backgroundColor: "#4a2c2a", color: "var(--ink-on-inverse)" }}
                   >
                     {t("محادثات وإحصائيات")}
@@ -371,14 +373,16 @@ const ProductDetails = ({ className, details, error, loading }) => {
                     setReportOpen((prev) => !prev);
                     setReportError("");
                   }}
-                  className="border-0 bg-transparent text-danger fw-semibold d-flex align-items-center gap-1"
+                  className={`${classes.report} border-0 bg-transparent text-danger fw-semibold d-flex align-items-center gap-1`}
                   style={{ fontSize: "0.8rem" }}
                 >
                   <FontAwesomeIcon icon={faFlag} />
                   {t("بلّغ عن الإعلان")}
                 </button>
                 {listingState === "active" && (
-                  <button className="border-0 bg-sec text-white rounded-pill py-1 px-4">
+                  <button
+                    className={`${classes.pill} border-0 bg-sec text-white rounded-pill py-1 px-4`}
+                  >
                     {t("متاح")}
                   </button>
                 )}
@@ -567,7 +571,12 @@ const ProductDetails = ({ className, details, error, loading }) => {
                 <RentNotifyButton product={listing} />
               </div>
             ) : (
-              <AddToCartButton product={details} className="w-100 my-3" />
+              // A phone already has this button pinned to the bottom of the
+              // screen (SingleProduct's bar); a second copy in the page would
+              // be the same button twice, one under the other.
+              <div className="d-none d-lg-block">
+                <AddToCartButton product={details} className="w-100 my-3" />
+              </div>
             )}
             <div className="my-3">
               <h6 className="text-main">{t("شروط الحجز")}</h6>

@@ -311,10 +311,10 @@ const SingleProduct = () => {
         <>
           <div style={{ height: 84 }} className="d-lg-none" />
           <div
-            className="d-lg-none position-fixed bottom-0 start-0 end-0 bg-white border-top d-flex align-items-center gap-2 px-3 py-2"
+            className="cb-buy-bar d-lg-none position-fixed bottom-0 start-0 end-0 bg-white border-top d-flex align-items-center gap-2 px-3 py-2"
             style={{ zIndex: 1200 }}
           >
-            <div className="flex-grow-1">
+            <div className="cb-buy-bar-price flex-grow-1">
               <p className="mb-0 fw-bold" style={{ color: "var(--brand-ink)" }}>
                 {money(product.price ?? product.amount)} {t("جنيه")}
               </p>
@@ -322,7 +322,10 @@ const SingleProduct = () => {
                 {product.city}
               </span>
             </div>
-            <AddToCartButton product={product} className="px-3 text-nowrap flex-shrink-0" />
+            <AddToCartButton
+              product={product}
+              className="cb-buy-bar-button px-3 text-nowrap flex-shrink-0"
+            />
           </div>
         </>
       ) : null}

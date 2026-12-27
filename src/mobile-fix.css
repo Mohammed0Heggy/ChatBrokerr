@@ -61,9 +61,13 @@ video {
     padding-inline: 0.75rem !important;
   }
 
-  /* Long Arabic titles inside cards wrap instead of widening the card. */
+  /* Long Arabic titles inside cards wrap instead of widening the card.
+     `break-word`, not `anywhere`: `anywhere` also lets a squeezed flex item
+     shrink to a single letter, which is what broke «التفاصيل» into
+     «التفا / صي / ل» on the listing page. This still breaks a word that is
+     wider than its box. */
   h1, h2, h3, h4, h5, h6, p, span, a {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 }
 
@@ -78,4 +82,55 @@ video {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+/* The page fade finishes with `transform: none`, but with fill-mode `both`
+   the browser keeps that finished value as an identity matrix, and an element
+   with a transform becomes the containing block for everything fixed inside
+   it. On the listing page that put the phone's buy bar on the page's own
+   coordinates: it scrolled away with the page and floated over the cards
+   instead of staying at the bottom of the screen. `backwards` gives the same
+   fade and hands the transform back when the animation ends. Scoped to the
+   widths where that bar exists; the desktop layout is left as it is. */
+@media (max-width: 991.98px) {
+  .cb-page {
+    animation-fill-mode: backwards;
+  }
+}
+
+/* The listing page's buy bar (src/pages/SingleProduct.jsx). Now that it really
+   stays at the bottom of the screen, its insides have to fit a phone: the
+   button took most of the width and left the price block about 160px, so
+   «50,000 جنيه» wrapped and the city line was pushed out of the bar. The price
+   keeps one line, the city one line under it, and the bar is one height at
+   every phone width. */
+@media (max-width: 991.98px) {
+  .cb-buy-bar {
+    min-height: 64px;
+    padding: 0.4rem 0.75rem !important;
+  }
+  .cb-buy-bar-price {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .cb-buy-bar-price p {
+    font-size: 0.95rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cb-buy-bar-price span {
+    display: block;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cb-buy-bar-button {
+    padding-left: 0.8rem !important;
+    padding-right: 0.8rem !important;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
 }

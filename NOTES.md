@@ -61,7 +61,7 @@ call is a failure the page shows, never demo data pretending to be yours.
 | `src/components/Auth/Auth.jsx`, `Login.js`, `Register.js` | A failed login or sign-up now says why. |
 | `src/store/auth-slice.js` | `logout` also clears the Supabase session key. One line. |
 | `src/pages/NewProduct.jsx` | One line: sends the chosen governorate as `city`. |
-| `src/App.js` | The welcome modal hides `demo@chatbroker.com` / `Demo1234` when Supabase is configured (they do not exist there) and offers sign-up instead. Unchanged in demo mode, where they still work. |
+| `src/App.js` | The welcome modal hides the demo account when Supabase is configured (it does not exist there) and offers sign-up instead. Unchanged in demo mode, where it still works. |
 | `src/components/Profile/PersonalData.jsx` | Shows the saved avatar when there is one, the old placeholder when there is not. |
 | `supabase/migration-auth-and-writes.sql` | **New.** Paste into the SQL Editor. |
 

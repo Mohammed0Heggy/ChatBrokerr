@@ -7,3 +7,36 @@
   display: block;
   margin: 0 auto;
 }
+
+/* The row of pills above the listing: «التفاصيل», the admin link, the heart,
+   «بلّغ عن الإعلان» and the state pill. On a phone it was one line that could
+   not fit the screen, so every item was squeezed: «التفاصيل» broke inside the
+   word and the last pill was pushed out of view. Below the phone breakpoint
+   the row wraps instead, and each pill keeps the width its own text needs.
+   Desktop keeps the single spread-out line it has. */
+@media (max-width: 767.98px) {
+  div.head {
+    flex-wrap: wrap;
+    justify-content: flex-start !important;
+    gap: 0.5rem 0.6rem !important;
+  }
+  div.head > div {
+    flex-wrap: wrap;
+    gap: 0.5rem !important;
+    min-width: 0;
+  }
+  span.pill,
+  button.pill,
+  button.report {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  /* Bootstrap's px-4 is 1.5rem a side, which is most of a 320px screen for a
+     five-letter word. A little less keeps the same pill, and the row fits in
+     two lines instead of three. */
+  span.pill,
+  button.pill {
+    padding-left: 0.9rem !important;
+    padding-right: 0.9rem !important;
+  }
+}

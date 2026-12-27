@@ -28,19 +28,6 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
   const [deleteError, setDeleteError] = useState("");
   const token = useSelector((state) => state.auth.token);
 
-  if (!product)
-    product = {
-      id: "1",
-      total_rate: 4.5,
-      image: require("../../assets/prod3.png"),
-      title: "إم دبليو",
-      desc: "أكثر السيارات رفاهية وفخامةوجودة حيث أنها تمتلك وجه أمامية",
-      city: "الدقهلية/المنصورة/أجا",
-      amount: 500,
-      duration: 1,
-      enum_durations: "يوم",
-    };
-
   const handleClosure = useCallback(() => {
     setClosing(true);
     setTimeout(() => {
@@ -90,6 +77,10 @@ const ProductItem = ({ minWidth, product, setProfile }) => {
     },
     [setProfile]
   );
+
+  // No listing, no card: this used to stand in a made-up «إم دبليو» listing.
+  // The guard sits after the hooks, so every render calls them in one order.
+  if (!product) return null;
 
   return (
     <>

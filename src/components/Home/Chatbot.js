@@ -3,7 +3,7 @@ import RobotIcon from "../../Icons/RobotIcon";
 import chatbotMascot from "../../assets/Chatbot2x.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faClose, faPaperPlane } from "@fortawesome/free-solid-svg-icons";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ProductItem from "./ProductItem";
 import {
   createSession,
@@ -12,6 +12,7 @@ import {
   loadCatalog,
   loadErrorMessage,
 } from "../../utils/product-finder";
+import { useLocation } from "react-router-dom";
 import { useI18n } from "../../i18n";
 import { track } from "../../lib/analytics";
 
@@ -28,6 +29,10 @@ const toMessage = (reply) => ({
 
 const Chatbot = () => {
   const { t, tc, lang } = useI18n();
+  // A listing page pins its own buy bar to the bottom of the screen, so the
+  // launcher steps up above it there instead of sitting on the bar.
+  const { pathname } = useLocation();
+  const aboveBuyBar = pathname.startsWith("/product/");
   const [isChatting, setIsChatting] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -43,6 +48,16 @@ const Chatbot = () => {
   const startedRef = useRef(false);
   const sendingRef = useRef(false);
   const scrollTargetRef = useRef("bottom");
+
+  // A product card in an answer opens the listing's own page. This panel is
+  // rendered by the app shell, so it is still mounted after that route change
+  // and used to stay open on top of the listing; the card asks for this to
+  // close it, the same way the X does, so the page arrives clean. Kept stable
+  // so the cards (which are memoised) are not re-rendered on every keystroke.
+  const closeChatHandler = useCallback(() => {
+    chatButtonRef.current?.classList.remove(classes.active);
+    setIsChatting(false);
+  }, []);
 
   const toggleChatHandler = () => {
     if (isChatting) {
@@ -144,7 +159,9 @@ const Chatbot = () => {
   };
 
   return (
-    <div className={classes.chatbot}>
+    <div
+      className={`${classes.chatbot} ${aboveBuyBar ? classes.aboveBuyBar : ""}`}
+    >
       {isChatting && (
         <div
           ref={chatRef}
@@ -205,7 +222,11 @@ const Chatbot = () => {
                           className={classes.result}
                           key={product.productId ?? product.id ?? product.title}
                         >
-                          <ProductItem minWidth="150px" product={product} />
+                          <ProductItem
+                            minWidth="150px"
+                            product={product}
+                            onOpen={closeChatHandler}
+                          />
                           {reason && (
                             <p className={`mb-0 ${classes.reason}`}>{reason}</p>
                           )}
