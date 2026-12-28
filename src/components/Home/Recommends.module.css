@@ -1,0 +1,12 @@
+/* The recommended row: a grid of real cards. The gap is the same as before on
+   a desktop and a phone's own gap on a phone, so two columns of a 390px screen
+   do not eat the width in gutters. */
+.grid {
+  gap: 1.5rem;
+}
+@media (max-width: 575.98px) {
+  .grid {
+    gap: 0.75rem;
+    justify-content: stretch !important;
+  }
+}

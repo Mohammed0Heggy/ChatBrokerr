@@ -3,8 +3,28 @@
   left: 1rem;
   bottom: 1.25rem;
   z-index: 1040;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+/* Scrolling down takes the launcher off the content; it comes back the moment
+   the page stops or turns up (Chatbot.js owns the timing). */
+.scrolledAway {
+  transform: translateY(150%);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chatbot {
+    transition: none;
+  }
 }
 .chatbot > button {
+  /* 52px: the robot used to be drawn at its own 65px, which is a lot of a
+     phone's width for a button that floats over the page. */
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   background-color: var(--surface-inverse);
   /* The robot is drawn in the current colour, so the button decides it:
      white on the navy disc by day. */
@@ -106,11 +126,13 @@
     bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }
-/* On a listing page the buy bar takes the bottom 64px of the screen, so the
-   launcher sits above it rather than on top of it. */
+/* On a listing page the buy bar takes the bottom 64px of the screen, and the
+   row of pills («التفاصيل», the heart, «بلّغ عن الإعلان», the state) is the
+   first thing under the photo, which is exactly where a launcher at 80px used
+   to land. It sits at 10rem there: above the bar, and above that row. */
 @media (max-width: 991.98px) {
   .aboveBuyBar {
-    bottom: calc(5rem + env(safe-area-inset-bottom));
+    bottom: calc(10rem + env(safe-area-inset-bottom));
   }
 }
 @media (max-width: 767.9px) {
@@ -275,10 +297,55 @@
   font-size: 0.8rem;
   color: var(--address-color);
 }
-.thinking {
-  font-size: 0.8rem;
-  font-style: italic;
-  color: var(--gold-ink);
+/* Three dots while the answer is on its way: the steps take a few seconds and
+   the chips look dead until the reply lands, which is what made people tap
+   twice. */
+.typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.15rem 0;
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--brand-ink);
+  opacity: 0.3;
+  animation: cbTyping 1.1s infinite ease-in-out;
+}
+.dot:nth-of-type(2) {
+  animation-delay: 0.16s;
+}
+.dot:nth-of-type(3) {
+  animation-delay: 0.32s;
+}
+@keyframes cbTyping {
+  0%,
+  70%,
+  100% {
+    opacity: 0.28;
+    transform: translateY(0);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+/* A chip that cannot be tapped says so instead of taking a second tap. */
+.chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.chip:disabled:hover {
+  background-color: var(--surface-2);
+  color: var(--brand-ink);
 }
 
 /* The field inside the panel: without a background of its own the browser
@@ -338,7 +405,7 @@
     );
   }
   .aboveBuyBar {
-    bottom: calc(5rem + env(safe-area-inset-bottom) + var(--cb-keyboard, 0px));
+    bottom: calc(10rem + env(safe-area-inset-bottom) + var(--cb-keyboard, 0px));
   }
   .box {
     /* 9.75rem is the launcher, its gap and the 12px at the top. */

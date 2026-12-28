@@ -194,6 +194,7 @@ export const EN = {
   "الحساب موقوف": "Account suspended",
   "تقييمات: {n}": "Reviews: {n}",
   "لسه مفيش تقييمات": "No reviews yet",
+  "لسه مفيش تقييم": "No reviews yet",
   "آخر التقييمات": "Latest reviews",
   "مفيش تقييمات على الإعلان ده.": "No reviews on this listing yet.",
   "معانا من {date}": "Member since {date}",

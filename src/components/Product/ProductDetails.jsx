@@ -106,7 +106,7 @@ const itemsPerPage = 2;
 // ];
 
 const ProductDetails = ({ className, details, error, loading }) => {
-  const { t, tc, locale } = useI18n();
+  const { t, tc, lang, locale } = useI18n();
   const [page, setPage] = useState(1);
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -523,7 +523,10 @@ const ProductDetails = ({ className, details, error, loading }) => {
                 {showsDuration(details) && (
                   <p className="text-sec mb-0">
                     {t("لمدة {duration} {unit}", {
-                      duration: arabicDigits(details.duration),
+                      duration:
+                        lang === "ar"
+                          ? arabicDigits(details.duration)
+                          : details.duration,
                       unit: t(unitLabel(details.enum_durations)),
                     })}
                   </p>

@@ -33,7 +33,7 @@ import useReveal from "../../hooks/useReveal";
 // onOpen is for a card that lives inside something which has to get out of the
 // way when the listing opens: the assistant's panel closes itself there.
 const ProductItem = ({ minWidth, product, fixedWidth = false, onOpen }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const favoritesList = useSelector((state) => state.favorites.list);
@@ -183,7 +183,12 @@ const ProductItem = ({ minWidth, product, fixedWidth = false, onOpen }) => {
           {showsDuration(product) && (
             <span className={classes.duration}>
               {t("لمدة {duration} {unit}", {
-                duration: arabicDigits(product.duration),
+                // Arabic-Indic digits belong to the Arabic page; in English
+                // «لمدة ١ أسبوع» read as "for ١ week".
+                duration:
+                  lang === "ar"
+                    ? arabicDigits(product.duration)
+                    : product.duration,
                 unit: t(unitLabel(product.enum_durations)),
               })}
             </span>

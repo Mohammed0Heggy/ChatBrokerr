@@ -2,6 +2,14 @@
   background-color: var(--surface-inverse);
   padding: 60px 0;
 }
+/* The launcher floats over the bottom of the page at phone widths, and the last
+   thing down here is the CTA «سجّل الدخول وكلّم الإدارة». The extra padding
+   keeps that button out from under it. */
+@media (max-width: 767.98px) {
+  .footer {
+    padding-bottom: calc(60px + 4.5rem + env(safe-area-inset-bottom));
+  }
+}
 .right a {
   transition: 0.2s;
 }

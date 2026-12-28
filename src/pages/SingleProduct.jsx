@@ -20,7 +20,10 @@ import {
 } from "../components/Product/ListingState";
 
 const SingleProduct = () => {
-  const { t, locale } = useI18n();
+  const { t, lang, locale } = useI18n();
+  // Arabic-Indic digits belong to the Arabic page only: "Posted ١١ days ago"
+  // was what an English visitor got.
+  const digits = (value) => (lang === "ar" ? arabicDigits(value) : value);
   const authedUser = useSelector((state) => state.auth.user);
   const [product, setProduct] = useState(null);
   const { productId } = useParams();
@@ -90,11 +93,11 @@ const SingleProduct = () => {
     if (!Number.isFinite(days) || days < 0) return "";
     if (days === 0) return t("نُشر النهاردة");
     if (days === 1) return t("نُشر إمبارح");
-    if (days < 30) return t("نُشر قبل {n} يوم", { n: arabicDigits(days) });
+    if (days < 30) return t("نُشر قبل {n} يوم", { n: digits(days) });
     const months = Math.floor(days / 30);
     return months === 1
       ? t("نُشر قبل شهر")
-      : t("نُشر قبل {n} شهر", { n: arabicDigits(months) });
+      : t("نُشر قبل {n} شهر", { n: digits(months) });
   })();
 
   const share = async () => {
@@ -118,7 +121,7 @@ const SingleProduct = () => {
   const sellerSince = seller?.memberSince
     ? t("معانا من {date}", {
         date: new Date(seller.memberSince).toLocaleDateString(
-          locale === "en" ? "en-GB" : "ar-EG",
+          lang === "en" ? "en-GB" : "ar-EG",
           { year: "numeric", month: "long" }
         ),
       })
@@ -136,7 +139,7 @@ const SingleProduct = () => {
           {views != null ? (
             <span>
               <FontAwesomeIcon icon={faEye} className="ms-1" />
-              {t("مشاهدات: {n}", { n: arabicDigits(views) })}
+              {t("مشاهدات: {n}", { n: digits(views) })}
             </span>
           ) : null}
           <button

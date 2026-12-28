@@ -40,6 +40,10 @@ const Chatbot = () => {
   // The rule-based answer is instant; the optional model is not, so the box
   // says it is thinking instead of looking frozen.
   const [thinking, setThinking] = useState(false);
+  // The launcher steps out of the way while the page is scrolling down and
+  // comes back the moment the page stops or turns up, so it never sits on the
+  // content the shopper is reading.
+  const [scrolledAway, setScrolledAway] = useState(false);
   const wrapperRef = useRef();
   const chatRef = useRef();
   const chatButtonRef = useRef();
@@ -114,6 +118,28 @@ const Chatbot = () => {
   useEffect(() => {
     sessionRef.current = { ...sessionRef.current, lang };
   }, [lang]);
+
+  // Down the page hides the launcher, up or standing still brings it back. The
+  // timer is what makes "stopped scrolling" count as still: a finger that lifts
+  // leaves no event, so the launcher would stay hidden for good.
+  useEffect(() => {
+    let last = window.scrollY;
+    let idle;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 80) setScrolledAway(false);
+      else if (y > last + 6) setScrolledAway(true);
+      else if (y < last - 6) setScrolledAway(false);
+      last = y;
+      clearTimeout(idle);
+      idle = setTimeout(() => setScrolledAway(false), 320);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(idle);
+    };
+  }, []);
 
   // Load the app's own products the first time the box is opened.
   useEffect(() => {
@@ -194,7 +220,9 @@ const Chatbot = () => {
   return (
     <div
       ref={wrapperRef}
-      className={`${classes.chatbot} ${aboveBuyBar ? classes.aboveBuyBar : ""}`}
+      className={`${classes.chatbot} ${
+        aboveBuyBar ? classes.aboveBuyBar : ""
+      } ${scrolledAway && !isChatting ? classes.scrolledAway : ""}`}
     >
       {isChatting && (
         <div
@@ -242,6 +270,7 @@ const Chatbot = () => {
                           type="button"
                           key={chip}
                           className={classes.chip}
+                          disabled={thinking}
                           onClick={() => send(chip)}
                         >
                           {tc(chip)}
@@ -276,7 +305,19 @@ const Chatbot = () => {
                 </p>
               )}
               {thinking && (
-                <p className={`mb-0 ${classes.thinking}`}>{t("بيفكر...")}</p>
+                <div
+                  className={`${classes.row} ${classes.bot}`}
+                  aria-live="polite"
+                >
+                  <div className={`${classes.bubble} ${classes.botBubble}`}>
+                    <span className={classes.typing} role="status">
+                      <span className={classes.dot} />
+                      <span className={classes.dot} />
+                      <span className={classes.dot} />
+                      <span className="visually-hidden">{t("بيفكر...")}</span>
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
             <form
@@ -292,6 +333,7 @@ const Chatbot = () => {
               />
               <button
                 type="submit"
+                disabled={thinking}
                 className={`bg-transparent border-0 p-2 ${classes.send}`}
               >
                 <FontAwesomeIcon icon={faPaperPlane} />

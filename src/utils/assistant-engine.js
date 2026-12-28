@@ -785,6 +785,10 @@ export const createSession = (lang = "ar") => ({
   picks: [],
   // Short transcript for the model: [{ role: "user"|"bot", text }].
   history: [],
+  // The words of the last message that named a thing with no section settled
+  // («ساعة رولكس»). While it is set, the opening question is not asked again:
+  // he has already said what he is after.
+  named: [],
 });
 
 const isRestart = (value) =>
@@ -1261,6 +1265,24 @@ const TEXT = {
     ar: "مفيش عندنا {type} دلوقتي. تحب نغيّر طريقة العرض ولا ندور في منطقة تانية؟",
     en: "We don't have {type} right now. Want to change the way of dealing, or look in another area?",
   },
+  // A message that named a thing we have no section for: «عندك ساعة رولكس؟».
+  // The answer is the search that message deserved, not the opening question.
+  namedFound: {
+    ar: "أه، عندنا {things} قريبة من «{term}»:",
+    en: "Yes, we have {things} close to \"{term}\":",
+  },
+  namedOtherDeal: {
+    ar: "مفيش «{term}» {wanted}، بس عندنا {things} {available}:",
+    en: "There is no \"{term}\" {wanted}, but we have {things} {available}:",
+  },
+  namedNone: {
+    ar: "مفيش عندنا «{term}» دلوقتي. دي شوية حاجات موجودة عندنا فعلًا:",
+    en: "We don't have \"{term}\" right now. Here is some of what we do have:",
+  },
+  namedNoneEmpty: {
+    ar: "مفيش عندنا «{term}» دلوقتي، ومفيش حاجة تانية أعرضها. تحب تدور في قسم تاني؟",
+    en: "We don't have \"{term}\" right now, and there is nothing else to show. Look in another section?",
+  },
   noDeal: {
     ar: "مفيش عندنا {type} {deal} دلوقتي. تحب نغيّر طريقة العرض ولا ندور في منطقة تانية؟",
     en: "We don't have {type} {deal} right now. Want to change the way of dealing, or look in another area?",
@@ -1498,7 +1520,14 @@ const nextSlot = (session, catalog) => {
   const { criteria, skipped } = session;
   return (
     slots.find((slot) => {
-      if (slot === "type") return !criteria.categoryKey && !criteria.typeWord;
+      if (slot === "type")
+        return (
+          !criteria.categoryKey &&
+          !criteria.typeWord &&
+          // He already named a thing and it was searched for, so the opening
+          // question has been answered by that search and is not asked again.
+          !(session.named && session.named.length)
+        );
       if (skipped[slot]) return false;
       if (slot === "deal") {
         // A section that is only ever sold (or only ever rented) needs no
@@ -2133,6 +2162,199 @@ const isOverReject = (value) =>
     value
   );
 
+// ======================= a message that names a thing ======================
+// «عندك ساعة رولكس للبيع؟» names no section: there is no رولكس section and no
+// word for it in the section map. The rules used to fall through to the opening
+// question «بتدور على إيه؟», which reads as if the box had not heard the
+// message at all. The words are a search, so they are searched: the listings
+// whose own words carry them are shown, and when there are none the answer says
+// so plainly and shows what the marketplace does have.
+
+// The listings whose title, section or description really carries one of the
+// words he used.
+const namedHits = (catalog, terms, criteria) => {
+  const titles = categoryTitles(catalog);
+  const deal = criteria.deal || "";
+  return catalog.products
+    .filter((product) => product.available !== false)
+    .map((product) => relevance(product, terms, criteria, titles, ""))
+    .filter(Boolean)
+    // A city on its own is not a match for a thing: "المنصورة" names a place.
+    .filter((entry) => entry.words > 0)
+    .filter((entry) => !deal || offersDeal(entry.product, deal))
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        ratingOf(b.product) - ratingOf(a.product) ||
+        priceOf(a.product) - priceOf(b.product)
+    )
+    .map((entry) => entry.product);
+};
+
+// What the marketplace does have, when it has nothing of the thing he named.
+// A word that names a kind ("ساعة", "بلايستيشن") leads to that kind wherever it
+// lives; otherwise the best rated listings are shown. Either way the cards are
+// real listings, never a promise.
+const namedFallback = (catalog, terms, criteria) => {
+  const dealOk = (product) => !criteria.deal || offersDeal(product, criteria.deal);
+  const kinds = KINDS.filter((kind) =>
+    terms.some((term) => kind.words.test(term))
+  );
+  const ofKind = (test) =>
+    catalog.products
+      .filter(
+        (product) =>
+          product.available !== false &&
+          test(product) &&
+          kinds.some((kind) => kind.words.test(String(product._text || "")))
+      )
+      .sort((a, b) => ratingOf(b) - ratingOf(a))
+      .slice(0, 6);
+
+  const withDeal = ofKind(dealOk);
+  if (withDeal.length) return withDeal;
+  const anyDeal = ofKind(() => true);
+  if (anyDeal.length) return anyDeal;
+
+  const best = catalog.products
+    .filter((product) => product.available !== false && dealOk(product))
+    .sort(
+      (a, b) => ratingOf(b) - ratingOf(a) || priceOf(a) - priceOf(b)
+    )
+    .slice(0, 6);
+  if (best.length) return best;
+  return catalog.products
+    .filter((product) => product.available !== false)
+    .sort((a, b) => ratingOf(b) - ratingOf(a))
+    .slice(0, 6);
+};
+
+// The reply to a message that named a thing, or null when the turn is not one
+// (no section settled yet, a greeting, a word about buying rather than about a
+// thing).
+const namedItemReply = (session, catalog, text, lang, before) => {
+  const criteria = session.criteria || {};
+  // A section is already settled: the normal search owns the turn.
+  if (criteria.categoryKey || criteria.typeWord) return null;
+  // Anything else was read out of the sentence (a place, a price, a size, a
+  // room count): that is an answer to a question, not a search.
+  if (
+    before &&
+    (criteria.location !== before.location ||
+      criteria.budget !== before.budget ||
+      criteria.size !== before.size ||
+      criteria.rooms !== before.rooms)
+  ) {
+    return null;
+  }
+  // A greeting, "شكرًا" or "انت مين" is not a search.
+  if (isSmallTalk(text)) return null;
+
+  const terms = itemTerms(text);
+  if (!terms.length) return null;
+  // The opening questions (what, and how it is dealt) are replaced by a search
+  // whatever the words are. While another question is on the table, only words
+  // that really land on something we sell replace it: "ميت غمر" is an area, not
+  // a thing, and must stay an answer to "which area?".
+  const slot = nextSlot(session, catalog);
+  const opening = slot === "type" || slot === "deal";
+  const hits = namedHits(catalog, terms, criteria);
+  // The same words without the buy/rent/swap gate. A Rolex that is only for
+  // rent is still an answer to "do you have a Rolex for sale?": it is there,
+  // it is just not for sale.
+  const anyDealHits = hits.length ? hits : namedHits(catalog, terms, {});
+  const namesAKind = KINDS.some((kind) =>
+    terms.some((term) => kind.words.test(term))
+  );
+  if (!opening && !hits.length && !anyDealHits.length && !namesAKind) return null;
+  // The words as he typed them: normalize() strips the hamza and the taa
+  // marbuta, and «ساعه رولكس» is not how a shopper writes his own question.
+  const said = String(text)
+    .split(/\s+/)
+    .map((word) => word.replace(/[؟?،,.!:;«»"']/g, "").trim())
+    .filter((word) => word && terms.includes(normalize(word)))
+    .slice(0, 3)
+    .join(" ");
+  const term = said || terms.slice(0, 3).join(" ");
+
+  const shown = anyDealHits.length
+    ? anyDealHits
+    : namedFallback(catalog, terms, criteria);
+  const cards = shown.slice(0, PAGE);
+  const rest = shown.slice(PAGE);
+
+  // The conversation keeps what it just answered, so "more" pages through the
+  // rest of the same list without asking anything again.
+  session.named = terms;
+  session.matched = null;
+  session.pending = null;
+  session.mode = "matches";
+  session.alternatives = [];
+  session.other = [];
+  session.shown = 0;
+  session.picks = rest.map((product) => ({
+    product,
+    reason: plainReason(product, lang),
+  }));
+  session.seenIds = [
+    ...(session.seenIds || []),
+    ...cards.map((product) => String(idOf(product))),
+  ];
+
+  const moreChips = rest.length
+    ? lang === "ar"
+      ? ["نتائج أكتر", say("restartChip", lang)]
+      : ["Show more", say("restartChip", lang)]
+    : [say("restartChip", lang)];
+
+  if (!cards.length) {
+    return [
+      {
+        text: say("namedNoneEmpty", lang, { term }),
+        chips: chipsFor("type", catalog, {}, lang).slice(0, 6),
+      },
+    ];
+  }
+
+  // How the ones it does have are offered, when the one he asked for is not
+  // offered that way: "بس عندنا حاجة واحدة للإيجار".
+  const ways = listOf(
+    [...new Set(anyDealHits.flatMap((product) => dealKindsOf(product)))].map(
+      (kind) => DEAL_WORD[kind][lang]
+    ),
+    lang,
+    "or"
+  );
+
+  let answer;
+  if (hits.length) {
+    answer = say("namedFound", lang, {
+      things: plural(hits.length, lang, THINGS_IN_SECTION),
+      term,
+    });
+  } else if (anyDealHits.length) {
+    answer = say("namedOtherDeal", lang, {
+      term,
+      wanted: DEAL_WORD[criteria.deal] ? DEAL_WORD[criteria.deal][lang] : "",
+      things: plural(anyDealHits.length, lang, THINGS_IN_SECTION),
+      available: ways,
+    });
+  } else {
+    answer = say("namedNone", lang, { term });
+  }
+
+  return [
+    {
+      text: answer,
+      chips: moreChips,
+      results: cards.map((product) => ({
+        product,
+        reason: plainReason(product, lang),
+      })),
+    },
+  ];
+};
+
 // The rule-based dialogue: no model, always available. Async only because a
 // budget in another currency needs one live rate lookup.
 const rulesHandle = async (session, rawText, catalog, io) => {
@@ -2262,6 +2484,7 @@ const rulesHandle = async (session, rawText, catalog, io) => {
     return { session: next, replies };
   }
 
+  const criteriaBefore = { ...next.criteria };
   const applied = await applyExtraction(next, text, catalog, io);
   const extracted = applied.extracted;
 
@@ -2340,6 +2563,21 @@ const rulesHandle = async (session, rawText, catalog, io) => {
         conversion: null,
       };
     }
+  }
+
+  // A message that named a thing, before any section was settled: answered
+  // with what the marketplace has of it, or with what it does have instead.
+  const namedReply = namedItemReply(next, catalog, text, lang, criteriaBefore);
+  if (namedReply) {
+    // `handled` keeps the turn away from the model: the search is done, and a
+    // model that answers "we have nothing" in its own words would hide the
+    // listings this reply is holding.
+    return {
+      session: next,
+      replies: namedReply,
+      conversion: applied.conversion,
+      handled: true,
+    };
   }
 
   const slot = nextSlot(next, catalog);
@@ -2594,6 +2832,31 @@ const queryTokens = (value) =>
         .split(/\s+/)
         .filter((token) => token.length > 1 && !STOPWORDS.has(token))
     )
+  );
+
+// Words that describe the shopping rather than the thing being shopped for.
+// A message made only of these ("عايز اشتري", "بكام؟") names no item, so it is
+// answered with a question instead of a search for the word "buy".
+const NOT_AN_ITEM = new Set(
+  `اشتري اشتري شراء اشتريه ببيع ابيع بيع اشتغل ابيع
+  ايجار استئجار استاجر اجر تاجير استبدال تبديل مقايضه مقايض
+  سعر اسعار سعرها سعره اسعارها بكام كام تكلفه تكلفتها
+  مواصفات ضمان توصيل شحن دفع دفعا تقسيط كاش فلوس ميزانيه حدود
+  اسال سؤال مساعده مساعدة اقتراح نصيحه مقارنه توصيه ترشيح
+  جوده حاله جديده مستعمله اصلي تقليد مضمون
+  price cost buy rent swap sell warranty delivery shipping payment installment
+  cash money budget help question advice compare comparison recommendation
+  quality condition original`
+    .split(/\s+/)
+    .map((word) => normalize(word))
+    .filter(Boolean)
+);
+
+// The words in the message that could name a thing. Empty when the message is
+// only about buying, renting, the price or the condition.
+const itemTerms = (text) =>
+  queryTokens(text).filter(
+    (term) => !NOT_AN_ITEM.has(term) && !/^\d+$/.test(term)
   );
 
 const categoryTitles = (catalog) => {
