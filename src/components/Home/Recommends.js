@@ -5,7 +5,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchProducts } from "../../store/products-slice";
 import CardSkeleton from "../Skeleton/CardSkeleton";
 import { useI18n } from "../../i18n";
-import classes from "./Recommends.module.css";
 
 const mySkeleton = (
   <div className="d-flex gap-4 my-4 flex-wrap">
@@ -31,17 +30,14 @@ const Recommends = () => {
         <p className="flex-grow-1 text-center fw-semibold my-2">{error}</p>
       ) : products ? (
         <>
-          {/* min(230px, 44%) is what keeps a phone on two columns: the track
-              can shrink under 230px, so two of them fit the screen instead of
-              one 230px card floating in the middle of it. */}
           <div
-            className={`d-grid justify-content-center ${classes.grid}`}
+            className="d-grid gap-4 justify-content-center"
             style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(230px, 44%), 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
             }}
           >
             {products.map((product, index) => (
-              <ProductItem minWidth="0" key={index} product={product} />
+              <ProductItem minWidth="230px" key={index} product={product} />
             ))}
           </div>
           {page <= lastPage &&
